@@ -56,7 +56,7 @@ if defined?(AppDemo::Message)
     { content: "Q3 performance report generated.", author: "Analytics", status: "active" },
     { content: "Database backup completed at 03:00 UTC.", author: "Cron Scheduler", status: "archived" },
     { content: "New feature flag enabled for beta users.", author: "Product Team", status: "pending" },
-    { content: "SSL certificate renewal failed.", author: "DevOps Monitor", status: "failed" },
+    { content: "SSL certificate renewal failed.", author: "DevOps Monitor", status: "failed" }
   ]
 
   demo_messages.each do |attrs|

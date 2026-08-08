@@ -146,11 +146,12 @@ module Admin
     def admin_detail_item(label:, value: nil, &block)
       content_tag(:div) do
         dt = content_tag(:dt, label, class: "admin-detail-label")
-        dd = if block_given?
-               content_tag(:dd, class: "admin-detail-value", &block)
-             else
-               content_tag(:dd, value, class: "admin-detail-value")
-             end
+        dd =
+          if block_given?
+            content_tag(:dd, class: "admin-detail-value", &block)
+          else
+            content_tag(:dd, value, class: "admin-detail-value")
+          end
         safe_join([dt, dd])
       end
     end

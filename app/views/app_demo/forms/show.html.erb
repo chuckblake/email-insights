@@ -5,7 +5,7 @@
 <p class="text-sm text-gray-500 mb-8">Press <kbd class="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs font-mono">Esc</kbd> to return to app demo index.</p>
 
 <%# ──────────────────────────────────────────────────────────────────────── %>
-<%# Section 1: Character Count Textarea                                     %>
+<%# Section 1: Character Count Textarea %>
 <%# ──────────────────────────────────────────────────────────────────────── %>
 
 <section class="admin-card p-6 mb-8">
@@ -35,7 +35,7 @@
 </section>
 
 <%# ──────────────────────────────────────────────────────────────────────── %>
-<%# Section 2: Reveal Controller                                            %>
+<%# Section 2: Reveal Controller %>
 <%# ──────────────────────────────────────────────────────────────────────── %>
 
 <section class="admin-card p-6 mb-8">
@@ -58,7 +58,7 @@
       <h3 class="text-sm font-semibold text-gray-700">Advanced Options</h3>
       <div class="admin-form__group">
         <label class="admin-label" for="demo-api-key">API Key</label>
-        <input type="text" id="demo-api-key" class="admin-input" placeholder="sk-..." readonly>
+        <input type="text" id="demo-api-key" class="admin-input" placeholder="sk-..." autocomplete="off" readonly>
         <p class="admin-field-help">Your secret API key for external integrations.</p>
       </div>
       <div class="admin-form__group">
@@ -71,7 +71,7 @@
       </div>
       <div class="admin-form__group">
         <label class="admin-label" for="demo-webhook-url">Webhook URL</label>
-        <input type="url" id="demo-webhook-url" class="admin-input" placeholder="https://example.com/webhooks">
+        <input type="url" id="demo-webhook-url" class="admin-input" placeholder="https://example.com/webhooks" autocomplete="off">
         <p class="admin-field-help">We'll POST event payloads to this URL.</p>
       </div>
     </div>
@@ -79,7 +79,7 @@
 </section>
 
 <%# ──────────────────────────────────────────────────────────────────────── %>
-<%# Section 3: Form Component Classes                                       %>
+<%# Section 3: Form Component Classes %>
 <%# ──────────────────────────────────────────────────────────────────────── %>
 
 <section class="admin-card p-6 mb-8">
@@ -96,7 +96,7 @@
       <label class="admin-label" for="demo-name">Full Name
         <span class="text-xs font-normal text-gray-400 ml-1">.admin-input</span>
       </label>
-      <input type="text" id="demo-name" class="admin-input" placeholder="Jane Doe">
+      <input type="text" id="demo-name" class="admin-input" placeholder="Jane Doe" autocomplete="name">
       <p class="admin-field-help">.admin-field-help &mdash; Help text below the input</p>
     </div>
 
@@ -105,7 +105,7 @@
       <label class="admin-label" for="demo-email">Email Address
         <span class="text-xs font-normal text-gray-400 ml-1">.admin-input</span>
       </label>
-      <input type="email" id="demo-email" class="admin-input" value="not-an-email">
+      <input type="email" id="demo-email" class="admin-input" value="not-an-email" autocomplete="email">
       <p class="admin-field-error">.admin-field-error &mdash; Please enter a valid email address</p>
     </div>
 
@@ -140,7 +140,7 @@
 </section>
 
 <%# ──────────────────────────────────────────────────────────────────────── %>
-<%# Section 4: Button Variants                                              %>
+<%# Section 4: Button Variants %>
 <%# ──────────────────────────────────────────────────────────────────────── %>
 
 <section class="admin-card p-6 mb-8">
@@ -208,7 +208,7 @@
 </section>
 
 <%# ──────────────────────────────────────────────────────────────────────── %>
-<%# Section 5: Escape Redirect                                              %>
+<%# Section 5: Escape Redirect %>
 <%# ──────────────────────────────────────────────────────────────────────── %>
 
 <section class="admin-card p-6">

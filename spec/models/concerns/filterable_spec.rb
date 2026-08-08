@@ -108,7 +108,7 @@ RSpec.describe Filterable, type: :model do
       end
 
       expect {
-        model.filterable_by(:"role DESC NULLS LAST" => :enum)
+        model.filterable_by("role DESC NULLS LAST": :enum)
       }.to raise_error(ArgumentError, /Unknown filterable column/)
     end
   end

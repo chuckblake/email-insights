@@ -15,4 +15,4 @@ first) — swapped gems, replaced subsystems, deleted features. This is the
 ledger that answers "how far is this app from the template?" when deciding
 whether an improvement here should be backported to the generator.
 
-- _None yet._
+- Added the Email Insights account-scoped concierge analysis, recommendation, and pilot-reporting domain; retained the generator's auth, admin, AI, mailer, jobs, and test architecture.

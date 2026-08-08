@@ -179,16 +179,15 @@ class InstallPromptEngineConsolidated < ActiveRecord::Migration[8.0]
       t.integer :status, default: 0, null: false
       t.decimal :execution_time, precision: 8, scale: 3
       t.text :error_message
-      
+
       t.timestamps
     end
-    
+
     add_index :prompt_engine_workflow_runs, :status unless index_exists?(:prompt_engine_workflow_runs, :status)
     add_index :prompt_engine_workflow_runs, :created_at unless index_exists?(:prompt_engine_workflow_runs, :created_at)
 
     # Add title column to workflow_runs if it doesn't exist
     add_column :prompt_engine_workflow_runs, :title, :string unless column_exists?(:prompt_engine_workflow_runs, :title)
-    
   end
 
   def down

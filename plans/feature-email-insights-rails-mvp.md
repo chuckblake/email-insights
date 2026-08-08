@@ -1031,17 +1031,17 @@ git commit -m "feat: evaluate the concierge pilot"
 **Interfaces:**
 - A staff operator can complete onboarding → evidence snapshot → agent analysis → qualification → delivery → decision → artifact → outcome → pilot report.
 
-- [ ] **Step 1: Write the failing critical-path system spec**
+- [x] **Step 1: Write the failing critical-path system spec**
 
 Use Cuprite and the generated admin sign-in helper. Stub the AI boundary with the same valid JSON used in the analyzer spec. Exercise the UI from pilot profile through evidence and weekly review, perform the analysis job, qualify, enqueue mail, record Approve, download the brief, and verify the report reflects the decision. Assert the customer never needs a session or customer-facing dashboard.
 
-- [ ] **Step 2: Run the system spec and fix only integration gaps**
+- [x] **Step 2: Run the system spec and fix only integration gaps**
 
 Run: `bin/agent-rspec run spec/system/admin_runs_monday_experiment_spec.rb`
 
 Expected before integration fixes: the first missing link in the operator flow. Add only routing/view wiring required by the already-tested services.
 
-- [ ] **Step 3: Write the operator runbook**
+- [x] **Step 3: Write the operator runbook**
 
 Document:
 
@@ -1061,7 +1061,7 @@ Document:
 
 The qualification checklist verifies source permission, snapshot membership, timestamps/comparisons, observed/inferred separation, alternative explanation, no unsupported performance claims, one bounded change, complete metric/guardrail/sample/kill fields, and absence of customer secrets in the outgoing email.
 
-- [ ] **Step 4: Record generator divergence accurately**
+- [x] **Step 4: Record generator divergence accurately**
 
 Add one line to the newest-first divergence log in `APP_GENERATOR_VERSION.md`:
 
@@ -1071,7 +1071,7 @@ Add one line to the newest-first divergence log in `APP_GENERATOR_VERSION.md`:
 
 Do not describe normal app-specific models as a generator defect.
 
-- [ ] **Step 5: Run full verification**
+- [x] **Step 5: Run full verification**
 
 Run:
 
@@ -1086,7 +1086,7 @@ git status --short
 
 Expected: feature specs pass; no new failures versus baseline; style, security, and CI pass; only intended files remain changed. Inspect one experiment and one no-recommendation email through Letter Opener before claiming completion.
 
-- [ ] **Step 6: Commit the verified MVP**
+- [x] **Step 6: Commit the verified MVP**
 
 ```bash
 git add spec/system/admin_runs_monday_experiment_spec.rb docs/email-insights/operations.md README.md APP_GENERATOR_VERSION.md

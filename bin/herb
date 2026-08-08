@@ -1,2 +1,2 @@
 #!/usr/bin/env sh
-exec npx @herb-tools/linter "$@"
+exec npx @herb-tools/linter@0.8.10 "$@"

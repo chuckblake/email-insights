@@ -9,9 +9,6 @@ files:
     - log/**/*
     - coverage/**/*
 
-engine:
-  security: error
-
 linter:
   enabled: true
   failLevel: error

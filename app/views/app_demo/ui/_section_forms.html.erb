@@ -15,30 +15,30 @@
       <%# Text inputs — all 3 sizes %>
       <div class="admin-form__group">
         <label class="admin-label">Text Input <code class="text-xs font-mono text-gray-400 font-normal">.admin-input</code></label>
-        <input type="text" class="admin-input" placeholder="Default size input">
+        <input type="text" class="admin-input" placeholder="Default size input" autocomplete="off">
       </div>
 
       <div class="admin-form__group">
         <label class="admin-label">Small Input <code class="text-xs font-mono text-gray-400 font-normal">.admin-input .admin-input--sm</code></label>
-        <input type="text" class="admin-input admin-input--sm" placeholder="Small size input">
+        <input type="text" class="admin-input admin-input--sm" placeholder="Small size input" autocomplete="off">
       </div>
 
       <div class="admin-form__group">
         <label class="admin-label">Large Input <code class="text-xs font-mono text-gray-400 font-normal">.admin-input .admin-input--lg</code></label>
-        <input type="text" class="admin-input admin-input--lg" placeholder="Large size input">
+        <input type="text" class="admin-input admin-input--lg" placeholder="Large size input" autocomplete="off">
       </div>
 
       <%# Input with help text %>
       <div class="admin-form__group">
         <label class="admin-label">Email with Help Text</label>
-        <input type="email" class="admin-input" placeholder="user@example.com">
+        <input type="email" class="admin-input" placeholder="user@example.com" autocomplete="email">
         <p class="admin-field-help">We'll never share your email with anyone else.</p>
       </div>
 
       <%# Input with error %>
       <div class="admin-form__group">
         <label class="admin-label">Password with Error</label>
-        <input type="password" class="admin-input border-red-300" value="short">
+        <input type="password" class="admin-input border-red-300" value="short" autocomplete="current-password">
         <p class="admin-field-error">Password must be at least 8 characters long.</p>
       </div>
 

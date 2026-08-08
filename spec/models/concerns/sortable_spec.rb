@@ -22,7 +22,7 @@ RSpec.describe Sortable, type: :model do
   describe ".sorted_by" do
     it "sorts by a declared model column" do
       expect(Account.sorted_by(sort: "name", direction: "asc").pluck(:name))
-        .to eq(["Other Company", "Test Company"])
+        .to eq(Account.pluck(:name).sort)
     end
 
     it "sorts by a declared association column" do

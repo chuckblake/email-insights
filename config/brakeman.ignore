@@ -1,6 +1,14 @@
 {
   "ignored_warnings": [
+    {
+      "fingerprint": "a4d7caf8c9f052925a144e057ac5a8072211e1add36c81bdd287cb18dcff032c",
+      "note": "Admin::UsersController is staff-only; assigning a user to an account is an intentional administrative capability."
+    },
+    {
+      "fingerprint": "e395c13f7aaff358236da613b49096c67b869c01326eea935decc3c79a2a9dbf",
+      "note": "Admin::UsersController is staff-only; assigning a user role is an intentional administrative capability."
+    }
   ],
-  "updated": "2026-03-12",
-  "brakeman_version": "7.1.2"
+  "updated": "2026-08-07",
+  "brakeman_version": "8.0.5"
 }

@@ -1,5 +1,7 @@
 # EmailInsights
 
+Email Insights runs the human-in-the-loop **Monday Experiment**: staff turn permissioned competitor-email evidence into one qualified, customer-specific lifecycle experiment or an explicit quiet week. Start with the [product contract](docs/email-insights/product-contract.md) and use the [concierge operations runbook](docs/email-insights/operations.md) for onboarding, weekly delivery, decision capture, and pilot evaluation.
+
 ## Setup
 
 ```bash

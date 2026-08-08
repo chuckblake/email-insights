@@ -29,7 +29,7 @@ bundle exec rubocop
 echo ""
 
 echo "==> Herb (ERB lint)"
-npx @herb-tools/linter
+bin/herb
 echo ""
 
 echo "==> Solutions frontmatter lint"
