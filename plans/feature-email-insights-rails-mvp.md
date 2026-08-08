@@ -859,7 +859,7 @@ POST /admin/weekly_reviews/:weekly_review_id/recommendation_decisions
 POST /admin/weekly_reviews/:weekly_review_id/revision
 ```
 
-- [ ] **Step 1: Write failing decision request specs**
+- [x] **Step 1: Write failing decision request specs**
 
 Cover exact transitions:
 
@@ -879,17 +879,17 @@ Allowed revision keys are exactly:
 %w[customer_relevance hypothesis audience primary_metric duration_or_sample_rule]
 ```
 
-- [ ] **Step 2: Write the failing experiment-brief specs**
+- [x] **Step 2: Write the failing experiment-brief specs**
 
 Assert Approve creates one `ExperimentBrief`, uses revised values where present, contains the original observed/inferred/alternative text and all original evidence URLs, is idempotent, and never creates a campaign or external task.
 
-- [ ] **Step 3: Run focused specs and verify failures**
+- [x] **Step 3: Run focused specs and verify failures**
 
 Run: `bin/agent-rspec run spec/requests/admin/recommendation_decisions_spec.rb spec/services/weekly_experiment/experiment_brief_builder_spec.rb`
 
 Expected: missing routes/controllers/service.
 
-- [ ] **Step 4: Implement transactional decision transitions**
+- [x] **Step 4: Implement transactional decision transitions**
 
 Extend the existing admin routes:
 
@@ -904,17 +904,17 @@ Use `review.with_lock`. Decision IDs are ordinary Active Record IDs; sequence is
 
 Reject keys outside the revision allowlist before persistence. Store changes as a string-keyed JSON object and move the review from `delivery_enqueued` back to `qualified`. Render the revised email for operator preview, but require a second explicit delivery confirmation before enqueueing it.
 
-- [ ] **Step 5: Implement the Markdown experiment brief**
+- [x] **Step 5: Implement the Markdown experiment brief**
 
 The builder writes Markdown to `ExperimentBrief.content`, not the filesystem. Include account, week, lifecycle stage, hypothesis, audience, trigger, bounded change, exclusions, primary metric, guardrails, duration/sample rule, kill condition, expected effect, observed fact, inference, alternative explanation, confidence, and citations. Add a controller response to download it as `{account-slug}-{week_of}-experiment.md`.
 
 The artifact is the MVP planning handoff; do not integrate Linear, an ESP, or another task system.
 
-- [ ] **Step 6: Add eventual result capture**
+- [x] **Step 6: Add eventual result capture**
 
 On the admin review page, add a form for a customer-provided result and notes after approval. Store the text verbatim with `recorded_at`; never calculate or infer lift. Add fields for `paid_or_budgeted` and `asked_to_continue` on the pilot profile closeout form.
 
-- [ ] **Step 7: Pass focused specs and commit**
+- [x] **Step 7: Pass focused specs and commit**
 
 Run: `bin/agent-rspec run spec/requests/admin/recommendation_decisions_spec.rb spec/services/weekly_experiment/experiment_brief_builder_spec.rb`
 

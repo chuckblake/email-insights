@@ -8,6 +8,8 @@
       <div class="admin-form__group"><%= form.label "#{field}_text", label, class: "admin-label" %><%= text_area_tag "pilot_profile[#{field}_text]", pilot_profile.public_send(field).join("\n"), rows: 4, class: "admin-input" %><p class="text-xs text-gray-500">One item per line.</p></div>
     <% end %>
     <div class="admin-form__group"><%= form.label :status, class: "admin-label" %><%= form.select :status, PilotProfile.statuses.keys.map { |status| [status.humanize, status] }, {}, class: "admin-input" %></div>
+    <label class="flex items-center gap-2 text-sm"><%= form.check_box :paid_or_budgeted %> Customer paid or set aside budget</label>
+    <label class="flex items-center gap-2 text-sm"><%= form.check_box :asked_to_continue %> Customer asked to continue</label>
     <h2 class="mt-8 text-lg font-semibold text-gray-900">Competitor watchlist</h2>
     <% competitor_programs.each_with_index do |program, index| %>
       <div class="mt-4 grid grid-cols-12 gap-3">

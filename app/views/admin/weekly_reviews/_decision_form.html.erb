@@ -1,0 +1,12 @@
+<div class="admin-card mt-6 p-6">
+  <h2 class="text-lg font-semibold text-gray-900">Record customer decision</h2>
+  <p class="mt-1 text-sm text-gray-500">Capture the customer’s reply manually; no inbound-email parser is active.</p>
+  <%= form_with url: admin_weekly_review_recommendation_decisions_path(weekly_review), scope: :recommendation_decision, class: "admin-form mt-4" do |form| %>
+    <div class="admin-form__group"><%= form.label :action, class: "admin-label" %><%= form.select :action, actions.map { |action| [action.humanize, action] }, {}, class: "admin-input" %></div>
+    <div class="admin-form__group"><%= form.label :feedback, "Improve feedback", class: "admin-label" %><%= form.text_area :feedback, rows: 3, class: "admin-input" %></div>
+    <div class="admin-form__group"><%= form.label :pass_reason, class: "admin-label" %><%= form.select :pass_reason, RecommendationDecision.pass_reasons.keys.map { |reason| [reason.humanize, reason] }, { include_blank: true }, class: "admin-input" %></div>
+    <div class="admin-form__group"><%= form.label :review_seconds, class: "admin-label" %><%= form.number_field :review_seconds, min: 1, class: "admin-input" %></div>
+    <label class="flex items-center gap-2 text-sm"><%= form.check_box :judged_new_or_reframed %> Customer judged this new or meaningfully reframed</label>
+    <div class="admin-form__actions"><%= form.submit "Record decision", class: "admin-button admin-button--primary admin-button--md" %></div>
+  <% end %>
+</div>

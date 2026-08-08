@@ -8,7 +8,8 @@ module Admin
       "No candidate cleared the evidence, novelty, and relevance threshold."
 
     before_action :set_pilot_profile, only: [:new, :create]
-    before_action :set_weekly_review, only: [:show, :analyze, :qualify, :deliver]
+    before_action :set_weekly_review,
+      only: [:show, :analyze, :qualify, :deliver, :experiment_brief, :record_outcome]
 
     def index
       @weekly_reviews = WeeklyReview.includes(:account, :selected_candidate).order(week_of: :desc)
@@ -104,6 +105,29 @@ module Admin
       render :show, status: :unprocessable_content
     end
 
+    def experiment_brief
+      brief = @weekly_review.experiment_brief
+      return redirect_to(admin_weekly_review_path(@weekly_review), alert: "No approved experiment brief exists.") unless brief
+
+      filename = "#{@weekly_review.account.name.parameterize}-#{@weekly_review.week_of.iso8601}-experiment.md"
+      send_data brief.content, filename:, type: "text/markdown", disposition: "attachment"
+    end
+
+    def record_outcome
+      unless @weekly_review.terminal_decision&.action_approve?
+        return redirect_to admin_weekly_review_path(@weekly_review),
+          alert: "A customer outcome can be recorded only after approval."
+      end
+
+      @weekly_review.with_lock do
+        outcome = @weekly_review.test_outcome || @weekly_review.build_test_outcome
+        outcome.update!(test_outcome_params.merge(recorded_at: Time.current))
+      end
+      redirect_to admin_weekly_review_path(@weekly_review), notice: "Customer-provided outcome recorded."
+    rescue ActiveRecord::RecordInvalid => error
+      redirect_to admin_weekly_review_path(@weekly_review), alert: error.message
+    end
+
     private
 
     def set_pilot_profile
@@ -116,6 +140,10 @@ module Admin
 
     def weekly_review_params
       params.require(:weekly_review).permit(:week_of)
+    end
+
+    def test_outcome_params
+      params.require(:test_outcome).permit(:result, :notes)
     end
 
     def requested_evidence_ids

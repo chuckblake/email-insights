@@ -40,6 +40,15 @@ RSpec.describe "Admin pilot profiles", type: :request do
       expect(profile.priorities).to eq([ "Increase repeat purchase" ])
     end
 
+    it "captures pilot closeout intent" do
+      patch admin_pilot_profile_path(profile), params: {
+        pilot_profile: { paid_or_budgeted: "1", asked_to_continue: "1" }
+      }
+
+      expect(profile.reload).to be_paid_or_budgeted
+      expect(profile).to be_asked_to_continue
+    end
+
     it "adds and deactivates account-scoped competitor programs" do
       alpha = competitor_programs(:alpha)
 

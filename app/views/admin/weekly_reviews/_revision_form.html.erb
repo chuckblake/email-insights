@@ -1,0 +1,10 @@
+<div class="admin-card mt-6 p-6">
+  <h2 class="text-lg font-semibold text-gray-900">Constrained revision</h2>
+  <p class="mt-1 text-sm text-gray-500">Observed evidence, inference, alternative explanation, scores, trigger, and bounded change remain immutable.</p>
+  <%= form_with url: admin_weekly_review_revision_path(weekly_review), scope: :revision, class: "admin-form mt-4" do |form| %>
+    <% CandidateRevision::ALLOWED_FIELDS.each do |field| %>
+      <div class="admin-form__group"><%= form.label field, class: "admin-label" %><%= form.text_area field, value: weekly_review.selected_candidate.public_send(field), rows: 2, class: "admin-input" %></div>
+    <% end %>
+    <div class="admin-form__actions"><%= form.submit "Save revision", class: "admin-button admin-button--primary admin-button--md" %></div>
+  <% end %>
+</div>

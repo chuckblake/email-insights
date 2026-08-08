@@ -59,6 +59,10 @@ Rails.application.routes.draw do
       post :analyze, on: :member
       post :qualify, on: :member
       post :deliver, on: :member
+      get :experiment_brief, on: :member
+      post :record_outcome, on: :member
+      resource :revision, only: :create, controller: "weekly_review_revisions"
+      resources :recommendation_decisions, only: :create
     end
     resources :invite_codes
     resources :payments, only: [:index, :show] do

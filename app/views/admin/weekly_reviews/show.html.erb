@@ -42,6 +42,35 @@
   </div>
 </section>
 
+<% if @weekly_review.status_delivery_enqueued? && @weekly_review.decision_open? %>
+  <% if @weekly_review.recommendation_decisions.last&.action_improve? && @weekly_review.candidate_revision.nil? %>
+    <%= render "revision_form", weekly_review: @weekly_review %>
+  <% else %>
+    <% actions = @weekly_review.recommendation_decisions.empty? ? %w[approve improve pass] : %w[approve pass] %>
+    <%= render "decision_form", weekly_review: @weekly_review, actions: %>
+  <% end %>
+<% end %>
+
+<% if @weekly_review.experiment_brief %>
+  <div class="admin-card mt-6 p-6">
+    <h2 class="text-lg font-semibold text-gray-900">Experiment brief</h2>
+    <p class="mt-1 text-sm text-gray-500">Markdown planning handoff generated from the approved recommendation.</p>
+    <%= link_to "Download Markdown brief", experiment_brief_admin_weekly_review_path(@weekly_review), class: "admin-button admin-button--secondary admin-button--md mt-4" %>
+  </div>
+<% end %>
+
+<% if @weekly_review.terminal_decision&.action_approve? %>
+  <div class="admin-card mt-6 p-6">
+    <h2 class="text-lg font-semibold text-gray-900">Customer-provided result</h2>
+    <p class="mt-1 text-sm text-gray-500">Store the customer’s wording verbatim. Email Insights does not infer lift.</p>
+    <%= form_with url: record_outcome_admin_weekly_review_path(@weekly_review), scope: :test_outcome, class: "admin-form mt-4" do |form| %>
+      <div class="admin-form__group"><%= form.label :result, class: "admin-label" %><%= form.text_field :result, value: @weekly_review.test_outcome&.result, class: "admin-input" %></div>
+      <div class="admin-form__group"><%= form.label :notes, class: "admin-label" %><%= form.text_area :notes, value: @weekly_review.test_outcome&.notes, rows: 4, class: "admin-input" %></div>
+      <div class="admin-form__actions"><%= form.submit "Record result", class: "admin-button admin-button--primary admin-button--md" %></div>
+    <% end %>
+  </div>
+<% end %>
+
 <section class="admin-card mt-6 p-6">
   <h2 class="text-lg font-semibold text-gray-900">Qualification checklist</h2>
   <ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-gray-600"><li>Every observed claim is supported by the snapshot.</li><li>Observation, inference, and alternative explanation remain distinct.</li><li>The winner clears all deterministic thresholds and fits current customer priorities.</li><li>Qualification does not send email; delivery requires a separate confirmation.</li></ul>
