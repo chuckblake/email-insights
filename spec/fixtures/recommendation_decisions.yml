@@ -32,3 +32,83 @@ improve_request:
   review_seconds: 180
   judged_new_or_reframed: true
   decided_at: 2026-08-17 16:00:00 Z
+
+pilot_alpha_one_approve:
+  weekly_review: pilot_alpha_week_one
+  sequence: 1
+  action: 0
+  review_seconds: 120
+  judged_new_or_reframed: true
+  decided_at: 2026-07-27 15:00:00 Z
+
+pilot_alpha_two_approve:
+  weekly_review: pilot_alpha_week_two
+  sequence: 1
+  action: 0
+  review_seconds: 150
+  judged_new_or_reframed: true
+  decided_at: 2026-08-03 15:00:00 Z
+
+pilot_beta_one_approve:
+  weekly_review: pilot_beta_week_one
+  sequence: 1
+  action: 0
+  review_seconds: 180
+  judged_new_or_reframed: true
+  decided_at: 2026-07-27 15:00:00 Z
+
+pilot_beta_two_approve:
+  weekly_review: pilot_beta_week_two
+  sequence: 1
+  action: 0
+  review_seconds: 210
+  judged_new_or_reframed: true
+  decided_at: 2026-08-03 15:00:00 Z
+
+pilot_gamma_one_approve:
+  weekly_review: pilot_gamma_week_one
+  sequence: 1
+  action: 0
+  review_seconds: 240
+  judged_new_or_reframed: true
+  decided_at: 2026-07-27 15:00:00 Z
+
+pilot_gamma_two_approve:
+  weekly_review: pilot_gamma_week_two
+  sequence: 1
+  action: 0
+  review_seconds: 270
+  judged_new_or_reframed: false
+  decided_at: 2026-08-03 15:00:00 Z
+
+pilot_delta_one_approve:
+  weekly_review: pilot_delta_week_one
+  sequence: 1
+  action: 0
+  review_seconds: 180
+  judged_new_or_reframed: false
+  decided_at: 2026-07-27 15:00:00 Z
+
+pilot_delta_two_approve:
+  weekly_review: pilot_delta_week_two
+  sequence: 1
+  action: 0
+  review_seconds: 210
+  judged_new_or_reframed: false
+  decided_at: 2026-08-03 15:00:00 Z
+
+pilot_epsilon_one_approve:
+  weekly_review: pilot_epsilon_week_one
+  sequence: 1
+  action: 0
+  review_seconds: 240
+  judged_new_or_reframed: false
+  decided_at: 2026-07-27 15:00:00 Z
+
+pilot_epsilon_two_approve:
+  weekly_review: pilot_epsilon_week_two
+  sequence: 1
+  action: 0
+  review_seconds: 270
+  judged_new_or_reframed: true
+  decided_at: 2026-08-03 15:00:00 Z

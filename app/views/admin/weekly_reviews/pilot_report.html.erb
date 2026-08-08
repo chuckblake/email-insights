@@ -1,0 +1,38 @@
+<%= render "admin/shared/breadcrumb", title: "Pilot report" %>
+<%= admin_page_header(title: "Pilot verdict: #{@report.verdict.to_s.upcase}", description: "Product-contract scorecard from stored customer behavior") %>
+
+<% unless @report.reasons.empty? %>
+  <div class="admin-card border-l-4 border-amber-500 p-6">
+    <h2 class="text-lg font-semibold text-gray-900">Why this verdict</h2>
+    <ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-gray-700"><% @report.reasons.each do |reason| %><li><%= reason %></li><% end %></ul>
+  </div>
+<% end %>
+
+<div class="admin-table mt-6">
+  <%= render "admin/shared/table_header", columns: [
+    { label: "Metric", col_span: "col-span-4" },
+    { label: "Contract target", col_span: "col-span-3" },
+    { label: "Actual", col_span: "col-span-3" },
+    { label: "Gate", col_span: "col-span-2" }
+  ] %>
+  <div class="admin-table__body">
+    <% [
+      ["Complete cohort", "5 teams / 10 customer-weeks", "#{@report.metrics[:teams]} teams / #{@report.metrics[:customer_weeks]} weeks", :complete],
+      ["Approve or Improve", "At least 6 weeks", @report.metrics[:approved_or_improved], :engagement],
+      ["Teams approving twice", "At least 3 teams", @report.metrics[:teams_approving_both_weeks], :repeat_approval],
+      ["New or reframed", "At least 50% of approvals", number_to_percentage(@report.metrics[:new_or_reframed_ratio] * 100, precision: 0), :novelty],
+      ["Brief within 7 days", "At least 50% of approvals", number_to_percentage(@report.metrics[:artifact_within_seven_days_ratio] * 100, precision: 0), :handoff],
+      ["Median review time", "Under 300 seconds", @report.metrics[:median_review_seconds] || "No decisions", :median_usability],
+      ["Maximum review time", "At most 600 seconds", @report.metrics[:maximum_review_seconds] || "No decisions", :maximum_usability],
+      ["Budget action", "At least 2 teams", @report.metrics[:teams_paid_or_budgeted], :budget],
+      ["Asked to continue", "At least 3 teams", @report.metrics[:teams_asking_to_continue], :continuation]
+    ].each do |label, target, actual, gate| %>
+      <div class="admin-table__row"><div class="grid grid-cols-12 gap-4 items-center"><div class="col-span-4 text-sm font-medium text-gray-900"><%= label %></div><div class="col-span-3 text-sm text-gray-600"><%= target %></div><div class="col-span-3 text-sm text-gray-600"><%= actual %></div><div class="col-span-2"><%= render "admin/shared/status_badge", present: @report.gates[gate], label: @report.gates[gate] ? "Pass" : "Fail" %></div></div></div>
+    <% end %>
+  </div>
+</div>
+
+<div class="admin-card mt-6 p-6">
+  <h2 class="text-lg font-semibold text-gray-900">Denominator checks</h2>
+  <p class="mt-2 text-sm text-gray-600">Quiet weeks: <strong><%= @report.metrics[:quiet_weeks] %></strong> of <strong><%= @report.metrics[:customer_weeks] %></strong> customer-weeks. Revised and awaiting a final decision: <strong><%= @report.metrics[:revised_awaiting_final_decision] %></strong>.</p>
+</div>

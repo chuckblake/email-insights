@@ -51,3 +51,83 @@ quiet:
   selection_reason: No candidate cleared the evidence, novelty, and relevance threshold.
   reply_code: EI87654321
   prepared_at: 2026-08-10 15:00:00 Z
+
+pilot_alpha_week_one:
+  account: pilot_alpha
+  week_of: 2026-07-27
+  status: 5
+  outcome_kind: 0
+  reply_code: PALPHA01
+  prepared_at: 2026-07-27 13:00:00 Z
+
+pilot_alpha_week_two:
+  account: pilot_alpha
+  week_of: 2026-08-03
+  status: 5
+  outcome_kind: 0
+  reply_code: PALPHA02
+  prepared_at: 2026-08-03 13:00:00 Z
+
+pilot_beta_week_one:
+  account: pilot_beta
+  week_of: 2026-07-27
+  status: 5
+  outcome_kind: 0
+  reply_code: PBETA001
+  prepared_at: 2026-07-27 13:00:00 Z
+
+pilot_beta_week_two:
+  account: pilot_beta
+  week_of: 2026-08-03
+  status: 5
+  outcome_kind: 0
+  reply_code: PBETA002
+  prepared_at: 2026-08-03 13:00:00 Z
+
+pilot_gamma_week_one:
+  account: pilot_gamma
+  week_of: 2026-07-27
+  status: 5
+  outcome_kind: 0
+  reply_code: PGAMMA01
+  prepared_at: 2026-07-27 13:00:00 Z
+
+pilot_gamma_week_two:
+  account: pilot_gamma
+  week_of: 2026-08-03
+  status: 5
+  outcome_kind: 0
+  reply_code: PGAMMA02
+  prepared_at: 2026-08-03 13:00:00 Z
+
+pilot_delta_week_one:
+  account: pilot_delta
+  week_of: 2026-07-27
+  status: 5
+  outcome_kind: 0
+  reply_code: PDELTA01
+  prepared_at: 2026-07-27 13:00:00 Z
+
+pilot_delta_week_two:
+  account: pilot_delta
+  week_of: 2026-08-03
+  status: 5
+  outcome_kind: 0
+  reply_code: PDELTA02
+  prepared_at: 2026-08-03 13:00:00 Z
+
+pilot_epsilon_week_one:
+  account: pilot_epsilon
+  week_of: 2026-07-27
+  status: 5
+  outcome_kind: 0
+  reply_code: PEPSLN01
+  prepared_at: 2026-07-27 13:00:00 Z
+
+pilot_epsilon_week_two:
+  account: pilot_epsilon
+  week_of: 2026-08-03
+  status: 5
+  outcome_kind: 0
+  reply_code: PEPSLN02
+  prepared_at: 2026-08-03 13:00:00 Z

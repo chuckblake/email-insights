@@ -1,5 +1,7 @@
 <%= render "admin/shared/breadcrumb", title: "Weekly reviews" %>
-<%= admin_page_header(title: "Weekly reviews", description: "Analyze, qualify, and deliver one explicit outcome per account-week") %>
+<%= admin_page_header(title: "Weekly reviews", description: "Analyze, qualify, and deliver one explicit outcome per account-week") do %>
+  <%= link_to "Pilot report", pilot_report_admin_weekly_reviews_path, class: "admin-button admin-button--secondary admin-button--md" %>
+<% end %>
 
 <div class="admin-card divide-y divide-gray-200">
   <% @weekly_reviews.each do |review| %>

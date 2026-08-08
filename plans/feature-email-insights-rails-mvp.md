@@ -945,7 +945,7 @@ Result#metrics -> Hash
 Result#reasons -> Array<String>
 ```
 
-- [ ] **Step 1: Write failing threshold specs**
+- [x] **Step 1: Write failing threshold specs**
 
 Define one fixture-backed ten-customer-week scope and mutate its decision fixtures inside transactional examples to represent a passing pilot, hard stop, and borderline reframe:
 
@@ -981,13 +981,13 @@ end
 
 Do not add a production-only cohort column. Each example rolls back its fixture mutations.
 
-- [ ] **Step 2: Run focused specs and verify missing service**
+- [x] **Step 2: Run focused specs and verify missing service**
 
 Run: `bin/agent-rspec run spec/services/weekly_experiment/pilot_report_spec.rb`
 
 Expected: missing `WeeklyExperiment::PilotReport`.
 
-- [ ] **Step 3: Implement metric calculations**
+- [x] **Step 3: Implement metric calculations**
 
 Calculate distinct accounts and account-weeks, latest decision per review, terminal approvals, revised-but-awaiting-final-decision reviews, accounts approving in both weeks, approved cards judged new/reframed, experiment briefs created within seven days of approval, median/max review seconds, budget actions, and continuation requests.
 
@@ -1003,11 +1003,11 @@ commercial = teams_paid_or_budgeted >= 2 && teams_asking_to_continue >= 3
 
 Apply hard stops first: fewer than three terminal approvals after the allowed Improve opportunity, zero experiment briefs, or zero concrete budget actions. If any hard stop fires, verdict is Stop. If all proceed gates pass, verdict is Proceed. Otherwise verdict is Reframe. Return every failed gate as a plain-language reason.
 
-- [ ] **Step 4: Render the internal report**
+- [x] **Step 4: Render the internal report**
 
 Add an admin-only report route and a table with metric, contract target, actual, and pass/fail. Show quiet weeks in the denominator. Display the uppercase verdict and every reason; do not obscure a Stop verdict with engagement vanity metrics.
 
-- [ ] **Step 5: Pass focused specs and commit**
+- [x] **Step 5: Pass focused specs and commit**
 
 Run: `bin/agent-rspec run spec/services/weekly_experiment/pilot_report_spec.rb`
 

@@ -20,3 +20,14 @@
 approved_brief:
   weekly_review: ready
   content: "# Teach before the second offer"
+
+pilot_alpha_one_brief: { weekly_review: pilot_alpha_week_one, content: "# Alpha week one", created_at: 2026-07-28 15:00:00 Z }
+pilot_alpha_two_brief: { weekly_review: pilot_alpha_week_two, content: "# Alpha week two", created_at: 2026-08-04 15:00:00 Z }
+pilot_beta_one_brief: { weekly_review: pilot_beta_week_one, content: "# Beta week one", created_at: 2026-07-28 15:00:00 Z }
+pilot_beta_two_brief: { weekly_review: pilot_beta_week_two, content: "# Beta week two", created_at: 2026-08-04 15:00:00 Z }
+pilot_gamma_one_brief: { weekly_review: pilot_gamma_week_one, content: "# Gamma week one", created_at: 2026-07-28 15:00:00 Z }
+pilot_gamma_two_brief: { weekly_review: pilot_gamma_week_two, content: "# Gamma week two", created_at: 2026-08-04 15:00:00 Z }
+pilot_delta_one_brief: { weekly_review: pilot_delta_week_one, content: "# Delta week one", created_at: 2026-07-28 15:00:00 Z }
+pilot_delta_two_brief: { weekly_review: pilot_delta_week_two, content: "# Delta week two", created_at: 2026-08-04 15:00:00 Z }
+pilot_epsilon_one_brief: { weekly_review: pilot_epsilon_week_one, content: "# Epsilon week one", created_at: 2026-07-28 15:00:00 Z }
+pilot_epsilon_two_brief: { weekly_review: pilot_epsilon_week_two, content: "# Epsilon week two", created_at: 2026-08-04 15:00:00 Z }

@@ -56,6 +56,7 @@ Rails.application.routes.draw do
       resources :weekly_reviews, only: [:new, :create]
     end
     resources :weekly_reviews, only: [:index, :show] do
+      get :pilot_report, on: :collection
       post :analyze, on: :member
       post :qualify, on: :member
       post :deliver, on: :member

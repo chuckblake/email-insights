@@ -14,3 +14,18 @@ default_account:
 
 other_account:
   name: Other Company
+
+pilot_alpha:
+  name: Pilot Alpha
+
+pilot_beta:
+  name: Pilot Beta
+
+pilot_gamma:
+  name: Pilot Gamma
+
+pilot_delta:
+  name: Pilot Delta
+
+pilot_epsilon:
+  name: Pilot Epsilon

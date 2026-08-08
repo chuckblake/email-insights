@@ -15,6 +15,13 @@ module Admin
       @weekly_reviews = WeeklyReview.includes(:account, :selected_candidate).order(week_of: :desc)
     end
 
+    def pilot_report
+      scope = WeeklyReview.all
+      scope = scope.where("week_of >= ?", params[:from]) if params[:from].present?
+      scope = scope.where("week_of <= ?", params[:to]) if params[:to].present?
+      @report = WeeklyExperiment::PilotReport.call(scope:)
+    end
+
     def show
       prepare_show
     end

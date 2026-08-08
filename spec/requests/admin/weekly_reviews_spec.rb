@@ -135,6 +135,14 @@ RSpec.describe "Admin weekly reviews", type: :request do
 
       expect(response.body).to include("Send this recommendation to lifecycle@example.com?")
     end
+
+    it "renders the internal pilot scorecard" do
+      get pilot_report_admin_weekly_reviews_path
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Pilot verdict")
+      expect(response.body).to include("Contract target")
+    end
   end
 
   context "as a regular user" do

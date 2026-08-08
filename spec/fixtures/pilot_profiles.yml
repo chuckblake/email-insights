@@ -53,3 +53,43 @@ other_profile:
   status: 1
   paid_or_budgeted: false
   asked_to_continue: false
+
+pilot_alpha_profile:
+  account: pilot_alpha
+  lifecycle_lead_email: alpha@example.com
+  data: { lifecycle_flows: [Welcome], priorities: [Activation], constraints: [One test], preferred_metrics: [Activation rate] }
+  status: 1
+  paid_or_budgeted: true
+  asked_to_continue: true
+
+pilot_beta_profile:
+  account: pilot_beta
+  lifecycle_lead_email: beta@example.com
+  data: { lifecycle_flows: [Welcome], priorities: [Activation], constraints: [One test], preferred_metrics: [Activation rate] }
+  status: 1
+  paid_or_budgeted: true
+  asked_to_continue: true
+
+pilot_gamma_profile:
+  account: pilot_gamma
+  lifecycle_lead_email: gamma@example.com
+  data: { lifecycle_flows: [Welcome], priorities: [Activation], constraints: [One test], preferred_metrics: [Activation rate] }
+  status: 1
+  paid_or_budgeted: false
+  asked_to_continue: true
+
+pilot_delta_profile:
+  account: pilot_delta
+  lifecycle_lead_email: delta@example.com
+  data: { lifecycle_flows: [Welcome], priorities: [Activation], constraints: [One test], preferred_metrics: [Activation rate] }
+  status: 1
+  paid_or_budgeted: false
+  asked_to_continue: false
+
+pilot_epsilon_profile:
+  account: pilot_epsilon
+  lifecycle_lead_email: epsilon@example.com
+  data: { lifecycle_flows: [Welcome], priorities: [Activation], constraints: [One test], preferred_metrics: [Activation rate] }
+  status: 1
+  paid_or_budgeted: false
+  asked_to_continue: false
