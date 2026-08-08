@@ -1,0 +1,53 @@
+# == Schema Information
+#
+# Table name: weekly_reviews
+# Database name: primary
+#
+#  id                    :bigint           not null, primary key
+#  lock_version          :integer          default(0), not null
+#  outcome_kind          :integer
+#  prepared_at           :datetime
+#  reply_code            :string
+#  selection_reason      :text
+#  status                :integer          default(0), not null
+#  week_of               :date             not null
+#  created_at            :datetime         not null
+#  updated_at            :datetime         not null
+#  account_id            :bigint           not null
+#  selected_candidate_id :bigint
+#
+# Indexes
+#
+#  index_weekly_reviews_on_account_id              (account_id)
+#  index_weekly_reviews_on_account_id_and_week_of  (account_id,week_of) UNIQUE
+#  index_weekly_reviews_on_reply_code              (reply_code) UNIQUE WHERE (reply_code IS NOT NULL)
+#  index_weekly_reviews_on_selected_candidate_id   (selected_candidate_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id)
+#  fk_rails_...  (selected_candidate_id => experiment_candidates.id)
+#
+collecting:
+  account: default_account
+  week_of: 2026-08-10
+  status: 0
+
+ready:
+  account: default_account
+  week_of: 2026-08-17
+  status: 2
+  outcome_kind: 0
+  selected_candidate: qualifying
+  selection_reason: Highest-ranked candidate cleared evidence, novelty, and relevance thresholds.
+  reply_code: EI12345678
+  prepared_at: 2026-08-17 15:00:00 Z
+
+quiet:
+  account: other_account
+  week_of: 2026-08-10
+  status: 3
+  outcome_kind: 1
+  selection_reason: No candidate cleared the evidence, novelty, and relevance threshold.
+  reply_code: EI87654321
+  prepared_at: 2026-08-10 15:00:00 Z

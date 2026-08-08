@@ -19,6 +19,10 @@ class Account < ApplicationRecord
   # reassign the users first, then delete the account.
   has_many :users, dependent: :restrict_with_error
   has_many :payments, dependent: :destroy
+  has_one :pilot_profile, dependent: :destroy
+  has_many :competitor_programs, dependent: :destroy
+  has_many :evidence_items, dependent: :destroy
+  has_many :weekly_reviews, dependent: :destroy
 
   validates :name, presence: true
 

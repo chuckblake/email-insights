@@ -1,0 +1,25 @@
+# == Schema Information
+#
+# Table name: candidate_revisions
+# Database name: primary
+#
+#  id               :bigint           not null, primary key
+#  revised_at       :datetime         not null
+#  revision_data    :jsonb            not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  weekly_review_id :bigint           not null
+#
+# Indexes
+#
+#  index_candidate_revisions_on_weekly_review_id  (weekly_review_id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (weekly_review_id => weekly_reviews.id)
+#
+audience_revision:
+  weekly_review: ready
+  revision_data:
+    audience: Repeat purchasers
+  revised_at: 2026-08-17 16:30:00 Z

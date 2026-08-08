@@ -1,0 +1,33 @@
+# == Schema Information
+#
+# Table name: weekly_review_evidences
+# Database name: primary
+#
+#  id               :bigint           not null, primary key
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  evidence_item_id :bigint           not null
+#  weekly_review_id :bigint           not null
+#
+# Indexes
+#
+#  index_weekly_review_evidence_uniqueness            (weekly_review_id,evidence_item_id) UNIQUE
+#  index_weekly_review_evidences_on_evidence_item_id  (evidence_item_id)
+#  index_weekly_review_evidences_on_weekly_review_id  (weekly_review_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (evidence_item_id => evidence_items.id)
+#  fk_rails_...  (weekly_review_id => weekly_reviews.id)
+#
+collecting_welcome:
+  weekly_review: collecting
+  evidence_item: welcome_change
+
+collecting_post_purchase:
+  weekly_review: collecting
+  evidence_item: post_purchase_change
+
+ready_welcome:
+  weekly_review: ready
+  evidence_item: welcome_change

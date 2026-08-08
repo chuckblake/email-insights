@@ -1,0 +1,55 @@
+# == Schema Information
+#
+# Table name: pilot_profiles
+# Database name: primary
+#
+#  id                   :bigint           not null, primary key
+#  asked_to_continue    :boolean          default(FALSE), not null
+#  data                 :jsonb            not null
+#  lifecycle_lead_email :string           not null
+#  paid_or_budgeted     :boolean          default(FALSE), not null
+#  status               :integer          default(0), not null
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  account_id           :bigint           not null
+#
+# Indexes
+#
+#  index_pilot_profiles_on_account_id  (account_id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id)
+#
+default_profile:
+  account: default_account
+  lifecycle_lead_email: lifecycle@example.com
+  data:
+    lifecycle_flows:
+      - Welcome
+      - Post-purchase
+    priorities:
+      - Improve second-purchase rate
+    constraints:
+      - One test at a time
+    preferred_metrics:
+      - 90-day repeat purchase rate
+  status: 1
+  paid_or_budgeted: true
+  asked_to_continue: true
+
+other_profile:
+  account: other_account
+  lifecycle_lead_email: other-lifecycle@example.com
+  data:
+    lifecycle_flows:
+      - Welcome
+    priorities:
+      - Improve activation
+    constraints:
+      - No discounting
+    preferred_metrics:
+      - Activation rate
+  status: 1
+  paid_or_budgeted: false
+  asked_to_continue: false

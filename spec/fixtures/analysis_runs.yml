@@ -1,0 +1,35 @@
+# == Schema Information
+#
+# Table name: analysis_runs
+# Database name: primary
+#
+#  id               :bigint           not null, primary key
+#  completed_at     :datetime
+#  error_message    :text
+#  model            :string           not null
+#  response_payload :jsonb            not null
+#  started_at       :datetime
+#  status           :integer          default(0), not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  initiated_by_id  :bigint           not null
+#  weekly_review_id :bigint           not null
+#
+# Indexes
+#
+#  index_analysis_runs_on_initiated_by_id   (initiated_by_id)
+#  index_analysis_runs_on_weekly_review_id  (weekly_review_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (initiated_by_id => users.id)
+#  fk_rails_...  (weekly_review_id => weekly_reviews.id)
+#
+succeeded:
+  weekly_review: ready
+  initiated_by: admin_user
+  status: 2
+  model: claude-sonnet-4-5
+  response_payload: {}
+  started_at: 2026-08-17 14:58:00 Z
+  completed_at: 2026-08-17 14:59:00 Z

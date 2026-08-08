@@ -1,0 +1,31 @@
+# == Schema Information
+#
+# Table name: recommendation_deliveries
+# Database name: primary
+#
+#  id               :bigint           not null, primary key
+#  enqueued_at      :datetime         not null
+#  recipient        :string           not null
+#  sequence         :integer          not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
+#  enqueued_by_id   :bigint           not null
+#  weekly_review_id :bigint           not null
+#
+# Indexes
+#
+#  idx_on_weekly_review_id_sequence_2ef8bfdad6          (weekly_review_id,sequence) UNIQUE
+#  index_recommendation_deliveries_on_enqueued_by_id    (enqueued_by_id)
+#  index_recommendation_deliveries_on_weekly_review_id  (weekly_review_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (enqueued_by_id => users.id)
+#  fk_rails_...  (weekly_review_id => weekly_reviews.id)
+#
+initial_delivery:
+  weekly_review: ready
+  sequence: 1
+  recipient: lifecycle@example.com
+  enqueued_at: 2026-08-17 15:01:00 Z
+  enqueued_by: admin_user

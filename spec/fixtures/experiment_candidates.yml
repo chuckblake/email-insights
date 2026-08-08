@@ -1,0 +1,99 @@
+# == Schema Information
+#
+# Table name: experiment_candidates
+# Database name: primary
+#
+#  id                      :bigint           not null, primary key
+#  alternative_explanation :text             not null
+#  audience                :string           not null
+#  bounded_change          :text             not null
+#  confidence              :integer          not null
+#  customer_relevance      :text             not null
+#  data                    :jsonb            not null
+#  durable_learning        :boolean          default(FALSE), not null
+#  duration_or_sample_rule :string           not null
+#  evidence_score          :integer          not null
+#  expected_effect         :text             not null
+#  hypothesis              :text             not null
+#  inference               :text             not null
+#  kill_condition          :text             not null
+#  lifecycle_stage         :string           not null
+#  novelty_score           :integer          not null
+#  observed                :text             not null
+#  position                :integer          not null
+#  primary_metric          :string           not null
+#  relevance_score         :integer          not null
+#  title                   :string           not null
+#  trigger                 :text             not null
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#  analysis_run_id         :bigint           not null
+#  weekly_review_id        :bigint           not null
+#
+# Indexes
+#
+#  index_experiment_candidates_on_analysis_run_id                (analysis_run_id)
+#  index_experiment_candidates_on_weekly_review_id               (weekly_review_id)
+#  index_experiment_candidates_on_weekly_review_id_and_position  (weekly_review_id,position) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (analysis_run_id => analysis_runs.id)
+#  fk_rails_...  (weekly_review_id => weekly_reviews.id)
+#
+qualifying:
+  weekly_review: ready
+  analysis_run: succeeded
+  title: Teach before the second offer
+  lifecycle_stage: Welcome
+  observed: Alpha added a second educational message to its welcome sequence.
+  inference: The added education may reduce uncertainty before an offer.
+  alternative_explanation: The message may simply fill a seasonal content slot.
+  confidence: 1
+  customer_relevance: The customer wants to improve second-purchase behavior.
+  hypothesis: Adding education before the offer will improve qualified engagement.
+  audience: New subscribers who have not purchased
+  trigger: Two days after welcome signup
+  bounded_change: Add one educational email before the first offer.
+  data:
+    exclusions:
+      - Recent purchasers
+    guardrails:
+      - Unsubscribe rate
+  primary_metric: First-purchase conversion rate
+  duration_or_sample_rule: Run for two weeks or 5,000 recipients.
+  kill_condition: Stop if unsubscribe rate rises by 20 percent.
+  expected_effect: Customer estimate required.
+  evidence_score: 2
+  novelty_score: 2
+  relevance_score: 1
+  durable_learning: true
+  position: 1
+
+weak:
+  weekly_review: ready
+  analysis_run: succeeded
+  title: Copy a seasonal subject line
+  lifecycle_stage: Welcome
+  observed: Alpha changed one seasonal subject line.
+  inference: The phrase may draw attention.
+  alternative_explanation: The change may be normal seasonal rotation.
+  confidence: 0
+  customer_relevance: The customer sends seasonal campaigns.
+  hypothesis: A similar phrase may change engagement.
+  audience: New subscribers
+  trigger: Welcome signup
+  bounded_change: Change one subject line.
+  data:
+    exclusions: []
+    guardrails:
+      - Unsubscribe rate
+  primary_metric: Open rate
+  duration_or_sample_rule: Run for one send.
+  kill_condition: Stop if complaints rise.
+  expected_effect: Customer estimate required.
+  evidence_score: 1
+  novelty_score: 1
+  relevance_score: 1
+  durable_learning: false
+  position: 2

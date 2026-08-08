@@ -297,7 +297,7 @@ git commit -m "docs: add Email Insights product contract and build plan"
 - `WeeklyReview#terminal_decision -> RecommendationDecision | nil`
 - `WeeklyReview#decision_open? -> true | false`
 
-- [ ] **Step 1: Write fixtures and failing model specs**
+- [x] **Step 1: Write fixtures and failing model specs**
 
 Use existing `accounts(:default)` and `users(:admin)` fixtures. Add two weekly reviews for the week of `2026-08-10`: one with a qualifying candidate and one quiet-week fixture. Cover these behaviors exactly:
 
@@ -331,13 +331,13 @@ end
 
 Also test complete lifecycle context, account/competitor consistency, HTTP(S)-only evidence URLs, timezone-aware capture values, 0–2 score validation, five-to-ten active competitors, one review per account/week, decision sequencing, structured Pass reasons, and positive `review_seconds`.
 
-- [ ] **Step 2: Run the focused specs and verify failure**
+- [x] **Step 2: Run the focused specs and verify failure**
 
 Run: `bin/agent-rspec run spec/models/pilot_profile_spec.rb spec/models/evidence_item_spec.rb spec/models/weekly_review_spec.rb spec/models/recommendation_decision_spec.rb`
 
 Expected: failures for missing tables/constants.
 
-- [ ] **Step 3: Add the consolidated migration**
+- [x] **Step 3: Add the consolidated migration**
 
 Run `bin/rails generate migration CreateMondayExperimentDomain`, then edit the one emitted `db/migrate/*_create_monday_experiment_domain.rb` file. Do not hardcode a timestamp because it must sort after the generator's account and user migrations.
 
@@ -372,7 +372,7 @@ recommendation_deliveries: weekly_review_id, sequence integer, recipient,
 recommendation_decisions: weekly_review_id, sequence integer, action integer,
   feedback text, pass_reason integer, review_seconds integer,
   judged_new_or_reframed boolean, decided_at
-candidate_revisions: weekly_review_id, changes jsonb, revised_at
+candidate_revisions: weekly_review_id, revision_data jsonb, revised_at
 experiment_briefs: weekly_review_id, content text
 test_outcomes: weekly_review_id, result, notes text, recorded_at
 ```
@@ -394,7 +394,7 @@ add_index :test_outcomes, :weekly_review_id, unique: true
 
 Add the selected-candidate foreign key after creating `experiment_candidates` to avoid the circular table order. `recommendation_deliveries.enqueued_by_id` is a non-null foreign key to users.
 
-- [ ] **Step 4: Implement validations and state queries**
+- [x] **Step 4: Implement validations and state queries**
 
 Use Active Record enums with the exact Domain Contracts values. Implement `effective_candidate` without mutating the selected record:
 
@@ -404,7 +404,7 @@ def effective_candidate
   return selected_candidate unless candidate_revision
 
   selected_candidate.dup.tap do |copy|
-    candidate_revision.changes.each { |attribute, value| copy.public_send("#{attribute}=", value) }
+    candidate_revision.revision_data.each { |attribute, value| copy.public_send("#{attribute}=", value) }
   end
 end
 
@@ -419,7 +419,7 @@ end
 
 `PilotProfile` validates nonblank lifecycle arrays and exactly 5–10 active competitor programs. `EvidenceItem` accepts only the four enum methods and validates source/comparison URLs with `URI.parse`, allowing only HTTP(S). Models validate account consistency so evidence cannot cross tenants.
 
-- [ ] **Step 5: Migrate and pass focused specs**
+- [x] **Step 5: Migrate and pass focused specs**
 
 Run: `bin/rails db:migrate && bin/rails db:test:prepare`
 
@@ -427,7 +427,7 @@ Run: `bin/agent-rspec run spec/models/pilot_profile_spec.rb spec/models/evidence
 
 Expected: all focused model specs pass.
 
-- [ ] **Step 6: Commit the domain foundation**
+- [x] **Step 6: Commit the domain foundation**
 
 ```bash
 git add app/models db/migrate/*_create_monday_experiment_domain.rb db/schema.rb spec/fixtures spec/models

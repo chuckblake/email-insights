@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
+ActiveRecord::Schema[8.2].define(version: 2026_08_08_002315) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -80,6 +80,21 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
     t.index ["user_id"], name: "index_ai_calls_on_user_id"
   end
 
+  create_table "analysis_runs", force: :cascade do |t|
+    t.bigint "weekly_review_id", null: false
+    t.bigint "initiated_by_id", null: false
+    t.integer "status", default: 0, null: false
+    t.string "model", null: false
+    t.jsonb "response_payload", default: {}, null: false
+    t.text "error_message"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["initiated_by_id"], name: "index_analysis_runs_on_initiated_by_id"
+    t.index ["weekly_review_id"], name: "index_analysis_runs_on_weekly_review_id"
+  end
+
   create_table "app_demo_ai_responses", force: :cascade do |t|
     t.string "method_name", null: false
     t.string "prompt_label"
@@ -113,6 +128,25 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
     t.string "status", default: "active", null: false
   end
 
+  create_table "candidate_evidences", force: :cascade do |t|
+    t.bigint "experiment_candidate_id", null: false
+    t.bigint "evidence_item_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["evidence_item_id"], name: "index_candidate_evidences_on_evidence_item_id"
+    t.index ["experiment_candidate_id", "evidence_item_id"], name: "index_candidate_evidence_uniqueness", unique: true
+    t.index ["experiment_candidate_id"], name: "index_candidate_evidences_on_experiment_candidate_id"
+  end
+
+  create_table "candidate_revisions", force: :cascade do |t|
+    t.bigint "weekly_review_id", null: false
+    t.jsonb "revision_data", default: {}, null: false
+    t.datetime "revised_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["weekly_review_id"], name: "index_candidate_revisions_on_weekly_review_id", unique: true
+  end
+
   create_table "chats", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -120,6 +154,17 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
     t.bigint "user_id"
     t.index ["model_id"], name: "index_chats_on_model_id"
     t.index ["user_id"], name: "index_chats_on_user_id"
+  end
+
+  create_table "competitor_programs", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", null: false
+    t.boolean "active", default: true, null: false
+    t.text "source_notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "name"], name: "index_competitor_programs_on_account_id_and_name", unique: true
+    t.index ["account_id"], name: "index_competitor_programs_on_account_id"
   end
 
   create_table "connected_services", force: :cascade do |t|
@@ -131,6 +176,61 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
     t.datetime "updated_at", null: false
     t.index ["provider", "uid"], name: "index_connected_services_on_provider_and_uid", unique: true
     t.index ["user_id"], name: "index_connected_services_on_user_id"
+  end
+
+  create_table "evidence_items", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "competitor_program_id", null: false
+    t.string "source_url", null: false
+    t.string "comparison_url"
+    t.datetime "captured_at", null: false
+    t.text "observation", null: false
+    t.integer "collection_method", null: false
+    t.date "retained_until"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "captured_at"], name: "index_evidence_items_on_account_id_and_captured_at"
+    t.index ["account_id"], name: "index_evidence_items_on_account_id"
+    t.index ["competitor_program_id"], name: "index_evidence_items_on_competitor_program_id"
+  end
+
+  create_table "experiment_briefs", force: :cascade do |t|
+    t.bigint "weekly_review_id", null: false
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["weekly_review_id"], name: "index_experiment_briefs_on_weekly_review_id", unique: true
+  end
+
+  create_table "experiment_candidates", force: :cascade do |t|
+    t.bigint "weekly_review_id", null: false
+    t.bigint "analysis_run_id", null: false
+    t.string "title", null: false
+    t.string "lifecycle_stage", null: false
+    t.text "observed", null: false
+    t.text "inference", null: false
+    t.text "alternative_explanation", null: false
+    t.integer "confidence", null: false
+    t.text "customer_relevance", null: false
+    t.text "hypothesis", null: false
+    t.string "audience", null: false
+    t.text "trigger", null: false
+    t.text "bounded_change", null: false
+    t.jsonb "data", default: {}, null: false
+    t.string "primary_metric", null: false
+    t.string "duration_or_sample_rule", null: false
+    t.text "kill_condition", null: false
+    t.text "expected_effect", null: false
+    t.integer "evidence_score", null: false
+    t.integer "novelty_score", null: false
+    t.integer "relevance_score", null: false
+    t.boolean "durable_learning", default: false, null: false
+    t.integer "position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["analysis_run_id"], name: "index_experiment_candidates_on_analysis_run_id"
+    t.index ["weekly_review_id", "position"], name: "index_experiment_candidates_on_weekly_review_id_and_position", unique: true
+    t.index ["weekly_review_id"], name: "index_experiment_candidates_on_weekly_review_id"
   end
 
   create_table "invite_codes", force: :cascade do |t|
@@ -213,6 +313,18 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
     t.index ["payer_id"], name: "index_payments_on_payer_id"
     t.index ["stripe_checkout_session_id"], name: "index_payments_on_stripe_checkout_session_id", unique: true
     t.index ["stripe_payment_intent_id"], name: "index_payments_on_stripe_payment_intent_id"
+  end
+
+  create_table "pilot_profiles", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "lifecycle_lead_email", null: false
+    t.jsonb "data", default: {}, null: false
+    t.integer "status", default: 0, null: false
+    t.boolean "paid_or_budgeted", default: false, null: false
+    t.boolean "asked_to_continue", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_pilot_profiles_on_account_id", unique: true
   end
 
   create_table "prompt_engine_eval_results", force: :cascade do |t|
@@ -585,6 +697,34 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
     t.index ["slug"], name: "index_railspress_tags_on_slug", unique: true
   end
 
+  create_table "recommendation_decisions", force: :cascade do |t|
+    t.bigint "weekly_review_id", null: false
+    t.integer "sequence", null: false
+    t.integer "action", null: false
+    t.text "feedback"
+    t.integer "pass_reason"
+    t.integer "review_seconds", null: false
+    t.boolean "judged_new_or_reframed", default: false, null: false
+    t.datetime "decided_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["weekly_review_id", "sequence"], name: "idx_on_weekly_review_id_sequence_8a9f27e811", unique: true
+    t.index ["weekly_review_id"], name: "index_recommendation_decisions_on_weekly_review_id"
+  end
+
+  create_table "recommendation_deliveries", force: :cascade do |t|
+    t.bigint "weekly_review_id", null: false
+    t.integer "sequence", null: false
+    t.string "recipient", null: false
+    t.datetime "enqueued_at", null: false
+    t.bigint "enqueued_by_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["enqueued_by_id"], name: "index_recommendation_deliveries_on_enqueued_by_id"
+    t.index ["weekly_review_id", "sequence"], name: "idx_on_weekly_review_id_sequence_2ef8bfdad6", unique: true
+    t.index ["weekly_review_id"], name: "index_recommendation_deliveries_on_weekly_review_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "ip_address"
@@ -725,6 +865,16 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "test_outcomes", force: :cascade do |t|
+    t.bigint "weekly_review_id", null: false
+    t.string "result", null: false
+    t.text "notes", null: false
+    t.datetime "recorded_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["weekly_review_id"], name: "index_test_outcomes_on_weekly_review_id", unique: true
+  end
+
   create_table "tool_calls", force: :cascade do |t|
     t.string "tool_call_id", null: false
     t.string "name", null: false
@@ -774,13 +924,52 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
     t.index ["staff"], name: "index_users_on_staff", where: "staff"
   end
 
+  create_table "weekly_review_evidences", force: :cascade do |t|
+    t.bigint "weekly_review_id", null: false
+    t.bigint "evidence_item_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["evidence_item_id"], name: "index_weekly_review_evidences_on_evidence_item_id"
+    t.index ["weekly_review_id", "evidence_item_id"], name: "index_weekly_review_evidence_uniqueness", unique: true
+    t.index ["weekly_review_id"], name: "index_weekly_review_evidences_on_weekly_review_id"
+  end
+
+  create_table "weekly_reviews", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.date "week_of", null: false
+    t.integer "status", default: 0, null: false
+    t.integer "outcome_kind"
+    t.bigint "selected_candidate_id"
+    t.text "selection_reason"
+    t.string "reply_code"
+    t.datetime "prepared_at"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "week_of"], name: "index_weekly_reviews_on_account_id_and_week_of", unique: true
+    t.index ["account_id"], name: "index_weekly_reviews_on_account_id"
+    t.index ["reply_code"], name: "index_weekly_reviews_on_reply_code", unique: true, where: "(reply_code IS NOT NULL)"
+    t.index ["selected_candidate_id"], name: "index_weekly_reviews_on_selected_candidate_id"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "ai_calls", "accounts"
   add_foreign_key "ai_calls", "users"
+  add_foreign_key "analysis_runs", "users", column: "initiated_by_id"
+  add_foreign_key "analysis_runs", "weekly_reviews"
+  add_foreign_key "candidate_evidences", "evidence_items"
+  add_foreign_key "candidate_evidences", "experiment_candidates"
+  add_foreign_key "candidate_revisions", "weekly_reviews"
   add_foreign_key "chats", "models"
   add_foreign_key "chats", "users"
+  add_foreign_key "competitor_programs", "accounts"
   add_foreign_key "connected_services", "users"
+  add_foreign_key "evidence_items", "accounts"
+  add_foreign_key "evidence_items", "competitor_programs"
+  add_foreign_key "experiment_briefs", "weekly_reviews"
+  add_foreign_key "experiment_candidates", "analysis_runs"
+  add_foreign_key "experiment_candidates", "weekly_reviews"
   add_foreign_key "invite_codes", "users", column: "created_by_user_id"
   add_foreign_key "invite_codes", "users", column: "used_by_user_id"
   add_foreign_key "messages", "chats"
@@ -788,6 +977,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
   add_foreign_key "messages", "tool_calls"
   add_foreign_key "payments", "accounts"
   add_foreign_key "payments", "users", column: "payer_id"
+  add_foreign_key "pilot_profiles", "accounts"
   add_foreign_key "prompt_engine_eval_results", "prompt_engine_eval_runs", column: "eval_run_id"
   add_foreign_key "prompt_engine_eval_results", "prompt_engine_test_cases", column: "test_case_id"
   add_foreign_key "prompt_engine_eval_runs", "prompt_engine_eval_sets", column: "eval_set_id"
@@ -802,6 +992,9 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
   add_foreign_key "railspress_content_elements", "railspress_content_groups", column: "content_group_id"
   add_foreign_key "railspress_posts", "railspress_categories", column: "category_id"
   add_foreign_key "railspress_taggings", "railspress_tags", column: "tag_id"
+  add_foreign_key "recommendation_decisions", "weekly_reviews"
+  add_foreign_key "recommendation_deliveries", "users", column: "enqueued_by_id"
+  add_foreign_key "recommendation_deliveries", "weekly_reviews"
   add_foreign_key "sessions", "users"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
@@ -809,7 +1002,12 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_001877) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "test_outcomes", "weekly_reviews"
   add_foreign_key "tool_calls", "messages"
   add_foreign_key "user_consents", "users"
   add_foreign_key "users", "accounts"
+  add_foreign_key "weekly_review_evidences", "evidence_items"
+  add_foreign_key "weekly_review_evidences", "weekly_reviews"
+  add_foreign_key "weekly_reviews", "accounts"
+  add_foreign_key "weekly_reviews", "experiment_candidates", column: "selected_candidate_id"
 end
