@@ -564,10 +564,10 @@ git commit -m "feat: add permissioned evidence intake"
 ```ruby
 WeeklyExperiment::Analyzer.call(review:, initiated_by:) -> AnalysisRun
 WeeklyExperiment::TrustValidator.call!(review:, payload:) -> true
-WeeklyExperimentAnalysisJob.perform_later(weekly_review, initiated_by)
+WeeklyExperimentAnalysisJob.perform_later(account_id, weekly_review_id, initiated_by_id)
 ```
 
-- [ ] **Step 1: Write the failing trust and analyzer specs**
+- [x] **Step 1: Write the failing trust and analyzer specs**
 
 Stub only the outgoing `Ai::Client.from_prompt(prompt).ask` call. Use a complete JSON response fixture with two candidates and known evidence IDs. Assert the analyzer creates candidates and candidate-evidence joins in one transaction.
 
@@ -593,13 +593,13 @@ end
 
 Also test missing customer context, an empty evidence snapshot, malformed JSON, schema failure, provider failure, account attribution in the prompt, and no partial candidates after a failed transaction.
 
-- [ ] **Step 2: Run focused specs and verify missing constants**
+- [x] **Step 2: Run focused specs and verify missing constants**
 
 Run: `bin/agent-rspec run spec/services/weekly_experiment/trust_validator_spec.rb spec/services/weekly_experiment/analyzer_spec.rb spec/jobs/weekly_experiment_analysis_job_spec.rb`
 
 Expected: failures for missing services/job.
 
-- [ ] **Step 3: Define the structured response schema and prompt**
+- [x] **Step 3: Define the structured response schema and prompt**
 
 The JSON schema requires a top-level `candidates` array with at most three items. Every item requires:
 
@@ -622,7 +622,7 @@ You are an evidence-grounded lifecycle experiment analyst. Return only JSON matc
 
 Use `Ai::Promptable`, model `claude-sonnet-4-5`, temperature `0.2`, purpose `weekly_experiment_analysis`, and render dynamic content through `Ai::Prompt.render("weekly_experiment/analyze", profile: profile_payload, evidence: evidence_payload)`. Set the prompt's `account` and `user` so the generated `AiCall` ledger and budget controls apply.
 
-- [ ] **Step 4: Implement parsing, schema validation, and persistence**
+- [x] **Step 4: Implement parsing, schema validation, and persistence**
 
 `Analyzer` performs these operations in order:
 
@@ -639,13 +639,13 @@ The trust validator checks evidence IDs against `review.evidence_item_ids`, chec
 
 Persist the raw parsed response on `AnalysisRun.response_payload`. Never persist API credentials or hidden chain-of-thought.
 
-- [ ] **Step 5: Implement safe asynchronous state transitions**
+- [x] **Step 5: Implement safe asynchronous state transitions**
 
-The job uses `limits_concurrency to: 1, key: ->(weekly_review, *) { "weekly_review_#{weekly_review.id}" }`. Retry `Ai::RateLimitError`, `Ai::TimeoutError`, and `Ai::ConnectionError` with polynomial backoff. On validation or permanent AI failure, mark the analysis run and review failed with a concise error; unexpected errors are logged and re-raised in test/development.
+The job uses ID-only arguments per the generated repository's background-job convention and `limits_concurrency to: 1, key: ->(_account_id, weekly_review_id, *) { "weekly_review_#{weekly_review_id}" }`. Retry `Ai::RateLimitError`, `Ai::TimeoutError`, and `Ai::ConnectionError` with polynomial backoff. On validation or permanent AI failure, mark the analysis run and review failed with a concise error; unexpected errors are logged and re-raised in test/development.
 
 On success, mark the run succeeded and review `review_ready`. Do not select, qualify, or deliver from this job.
 
-- [ ] **Step 6: Pass focused specs and commit**
+- [x] **Step 6: Pass focused specs and commit**
 
 Run: `bin/agent-rspec run spec/services/weekly_experiment/trust_validator_spec.rb spec/services/weekly_experiment/analyzer_spec.rb spec/jobs/weekly_experiment_analysis_job_spec.rb`
 

@@ -1,0 +1,14 @@
+Customer account:
+<%= JSON.pretty_generate(profile) %>
+
+Permissioned evidence snapshot for this weekly review:
+<%= JSON.pretty_generate(evidence) %>
+
+Return a JSON object with one key, "candidates". The value must be an array of zero to three candidate objects. Each candidate must include:
+title, lifecycle_stage, observed, inference, alternative_explanation, confidence,
+customer_relevance, hypothesis, audience, trigger, bounded_change, exclusions,
+primary_metric, guardrails, duration_or_sample_rule, kill_condition,
+expected_effect, evidence_score, novelty_score, relevance_score,
+durable_learning, and evidence_item_ids.
+
+Use integer scores from 0 to 2. Confidence must be low, medium, or high. Cite evidence by its supplied integer ID. Return {"candidates":[]} when the snapshot does not support a useful, bounded experiment.
