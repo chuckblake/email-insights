@@ -51,6 +51,15 @@ Rails.application.routes.draw do
     delete :stop_impersonating, to: "impersonations#destroy"
     post :test_as_new_user, to: "impersonations#create_anonymous"
     resources :accounts
+    resources :pilot_profiles, only: [:index, :show, :edit, :update] do
+      resources :evidence_items, except: :show
+      resources :weekly_reviews, only: [:new, :create]
+    end
+    resources :weekly_reviews, only: [:index, :show] do
+      post :analyze, on: :member
+      post :qualify, on: :member
+      post :deliver, on: :member
+    end
     resources :invite_codes
     resources :payments, only: [:index, :show] do
       member do

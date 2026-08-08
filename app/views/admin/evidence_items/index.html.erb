@@ -1,0 +1,9 @@
+<%= render "admin/shared/breadcrumb", title: "Evidence" %>
+<%= admin_page_header(title: "Evidence", description: @pilot_profile.account.name) do %>
+  <%= link_to "Add evidence", new_admin_pilot_profile_evidence_item_path(@pilot_profile), class: "admin-button admin-button--primary admin-button--md" %>
+<% end %>
+<div class="admin-card divide-y divide-gray-200">
+  <% @evidence_items.each do |evidence| %>
+    <article class="p-6"><h2 class="font-semibold"><%= evidence.competitor_program.name %></h2><p class="mt-1 text-sm"><%= evidence.observation %></p><p class="mt-2 text-xs text-gray-500"><%= evidence.collection_method.humanize %> · <%= l(evidence.captured_at, format: :long) %> · <%= link_to "Edit", edit_admin_pilot_profile_evidence_item_path(@pilot_profile, evidence), class: "text-blue-600" %></p></article>
+  <% end %>
+</div>

@@ -1,0 +1,45 @@
+<%= render "admin/shared/breadcrumb", title: @pilot_profile.account.name %>
+<%= admin_page_header(title: @pilot_profile.account.name, description: "Monday Experiment pilot operations") do %>
+  <%= link_to "Edit pilot", edit_admin_pilot_profile_path(@pilot_profile), class: "admin-button admin-button--secondary admin-button--md" %>
+  <%= link_to "Add evidence", new_admin_pilot_profile_evidence_item_path(@pilot_profile), class: "admin-button admin-button--primary admin-button--md" %>
+<% end %>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="admin-card p-6">
+    <h2 class="text-lg font-semibold text-gray-900">Lifecycle context</h2>
+    <p class="mt-2 text-sm text-gray-600"><strong>Lead:</strong> <%= @pilot_profile.lifecycle_lead_email %></p>
+    <% { "Flows" => @pilot_profile.lifecycle_flows, "Priorities" => @pilot_profile.priorities, "Constraints" => @pilot_profile.constraints, "Preferred metrics" => @pilot_profile.preferred_metrics }.each do |label, values| %>
+      <h3 class="mt-4 text-sm font-semibold text-gray-900"><%= label %></h3>
+      <ul class="mt-1 list-disc pl-5 text-sm text-gray-600"><% values.each do |value| %><li><%= value %></li><% end %></ul>
+    <% end %>
+  </section>
+
+  <section class="admin-card p-6">
+    <h2 class="text-lg font-semibold text-gray-900">Competitor watchlist</h2>
+    <p class="mt-1 text-sm text-gray-500">Keep 5–10 active programs for analysis readiness.</p>
+    <ul class="mt-4 divide-y divide-gray-200">
+      <% @competitor_programs.each do |program| %>
+        <li class="flex items-center justify-between py-3 text-sm">
+          <span><%= program.name %></span>
+          <span class="text-gray-500"><%= program.active? ? "Active" : "Inactive" %></span>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+</div>
+
+<section class="admin-card mt-6 p-6">
+  <div class="flex items-center justify-between">
+    <div><h2 class="text-lg font-semibold text-gray-900">Recent evidence</h2><p class="text-sm text-gray-500">Stored references only; URLs are never fetched.</p></div>
+    <%= link_to "View all", admin_pilot_profile_evidence_items_path(@pilot_profile), class: "admin-button admin-button--secondary admin-button--sm" %>
+  </div>
+  <div class="mt-4 divide-y divide-gray-200">
+    <% @evidence_items.each do |evidence| %>
+      <article class="py-4">
+        <div class="flex items-center justify-between gap-4"><h3 class="text-sm font-semibold text-gray-900"><%= evidence.competitor_program.name %></h3><span class="text-xs text-gray-500"><%= l(evidence.captured_at, format: :long) %></span></div>
+        <p class="mt-1 text-sm text-gray-700"><%= evidence.observation %></p>
+        <p class="mt-2 text-xs text-gray-500">Permission: <%= evidence.collection_method.humanize %> · <%= link_to "Source", evidence.source_url, target: "_blank", rel: "noopener", class: "text-blue-600" %><% if evidence.comparison_url.present? %> · <%= link_to "Comparison", evidence.comparison_url, target: "_blank", rel: "noopener", class: "text-blue-600" %><% end %> · <%= link_to "Edit", edit_admin_pilot_profile_evidence_item_path(@pilot_profile, evidence), class: "text-blue-600" %></p>
+      </article>
+    <% end %>
+  </div>
+</section>

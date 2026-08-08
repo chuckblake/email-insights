@@ -454,7 +454,7 @@ git commit -m "feat: model the Monday Experiment pilot"
 - Admin routes: `admin_pilot_profiles`, `admin_pilot_profile`, `admin_pilot_profile_evidence_items`.
 - Evidence intake creates only records; it never fetches the submitted URLs.
 
-- [ ] **Step 1: Write failing admin request specs**
+- [x] **Step 1: Write failing admin request specs**
 
 Follow generated admin authentication helpers and use fixtures:
 
@@ -492,13 +492,13 @@ end
 
 Also cover updating lifecycle context, adding/deactivating a competitor program, rejecting a competitor from another account, invalid source methods, and regular-user denial via the generated admin constraint.
 
-- [ ] **Step 2: Run request specs and verify routing failures**
+- [x] **Step 2: Run request specs and verify routing failures**
 
 Run: `bin/agent-rspec run spec/requests/admin/pilot_profiles_spec.rb spec/requests/admin/evidence_items_spec.rb`
 
 Expected: failures for missing routes/controllers.
 
-- [ ] **Step 3: Add RESTful admin routes and controllers**
+- [x] **Step 3: Add RESTful admin routes and controllers**
 
 Inside the existing `namespace :admin` block:
 
@@ -517,7 +517,7 @@ end
 
 Scope every lookup through `PilotProfile.includes(:account).find(params[:pilot_profile_id])` and then through that account's associations. Strong parameters permit only the documented lifecycle arrays, competitor fields, and evidence fields. Convert multi-line lifecycle inputs into stripped, unique arrays in a form object or a private normalization method; never accept `account_id` from params.
 
-- [ ] **Step 4: Build the operator views using generated admin patterns**
+- [x] **Step 4: Build the operator views using generated admin patterns**
 
 The profile show page displays lifecycle context, active 5–10 program watchlist, recent evidence, permission method, source and comparison links, and timestamps. The evidence form includes this fixed warning above submit:
 
@@ -527,7 +527,7 @@ Add only customer-approved or otherwise permissioned evidence. Email Insights do
 
 Use the generated app's form builder, page-title, table, flash, and admin navigation conventions. Do not create a customer-facing route.
 
-- [ ] **Step 5: Pass request specs and smoke the pages**
+- [x] **Step 5: Pass request specs and smoke the pages**
 
 Run: `bin/agent-rspec run spec/requests/admin/pilot_profiles_spec.rb spec/requests/admin/evidence_items_spec.rb`
 
@@ -535,7 +535,7 @@ Expected: all request specs pass.
 
 Run `bin/dev`, sign in as the generated admin, create/edit one profile, and add one evidence item. Confirm no network request is made to the evidence URL.
 
-- [ ] **Step 6: Commit operator intake**
+- [x] **Step 6: Commit operator intake**
 
 ```bash
 git add config/routes.rb app/controllers/admin app/views/admin spec/requests/admin

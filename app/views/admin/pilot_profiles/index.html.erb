@@ -1,0 +1,25 @@
+<%= render "admin/shared/breadcrumb", title: "Email Insights Pilots" %>
+<%= admin_page_header(title: "Email Insights Pilots", description: "Manage lifecycle context and permissioned competitor evidence") %>
+
+<div class="admin-table">
+  <%= render "admin/shared/table_header", columns: [
+    { label: "Account", col_span: "col-span-4" },
+    { label: "Lifecycle lead", col_span: "col-span-3" },
+    { label: "Watchlist", col_span: "col-span-2" },
+    { label: "Status", col_span: "col-span-2" },
+    { label: nil, col_span: "col-span-1" }
+  ] %>
+  <div class="admin-table__body">
+    <% @pilot_profiles.each do |profile| %>
+      <div class="admin-table__row">
+        <div class="grid grid-cols-12 gap-4 items-center">
+          <div class="col-span-4"><%= link_to profile.account.name, admin_pilot_profile_path(profile), class: "text-sm font-medium text-gray-900 hover:text-blue-600" %></div>
+          <div class="col-span-3 admin-table__cell"><%= profile.lifecycle_lead_email %></div>
+          <div class="col-span-2 admin-table__cell"><%= profile.competitor_programs.active.count %> active</div>
+          <div class="col-span-2"><%= render "admin/shared/status_badge", present: profile.status_active?, label: profile.status.humanize %></div>
+          <div class="col-span-1"><%= link_to "View", admin_pilot_profile_path(profile), class: "admin-button admin-button--secondary admin-button--sm" %></div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

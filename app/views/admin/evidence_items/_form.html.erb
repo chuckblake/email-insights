@@ -1,0 +1,14 @@
+<div class="admin-card p-6">
+  <div class="mb-6 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Add only customer-approved or otherwise permissioned evidence. Email Insights does not automate signups, bypass access controls, or fetch the URL you enter.</div>
+  <%= form_with model: [:admin, pilot_profile, evidence_item], class: "admin-form" do |form| %>
+    <% if evidence_item.errors.any? %><div class="admin-error"><ul class="admin-error__list"><% evidence_item.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div><% end %>
+    <div class="admin-form__group"><%= form.label :competitor_program_id, class: "admin-label" %><%= form.collection_select :competitor_program_id, pilot_profile.account.competitor_programs.active.order(:name), :id, :name, {}, class: "admin-input" %></div>
+    <div class="admin-form__group"><%= form.label :source_url, class: "admin-label" %><%= form.url_field :source_url, class: "admin-input" %></div>
+    <div class="admin-form__group"><%= form.label :comparison_url, class: "admin-label" %><%= form.url_field :comparison_url, class: "admin-input" %></div>
+    <div class="admin-form__group"><%= form.label :captured_at, class: "admin-label" %><%= form.datetime_local_field :captured_at, class: "admin-input" %></div>
+    <div class="admin-form__group"><%= form.label :observation, class: "admin-label" %><%= form.text_area :observation, rows: 5, class: "admin-input" %></div>
+    <div class="admin-form__group"><%= form.label :collection_method, class: "admin-label" %><%= form.select :collection_method, EvidenceItem.collection_methods.keys.map { |method| [method.humanize, method] }, {}, class: "admin-input" %></div>
+    <div class="admin-form__group"><%= form.label :retained_until, class: "admin-label" %><%= form.date_field :retained_until, class: "admin-input" %></div>
+    <div class="admin-form__actions"><%= form.submit class: "admin-button admin-button--primary admin-button--md" %><%= link_to "Cancel", admin_pilot_profile_path(pilot_profile), class: "admin-button admin-button--secondary admin-button--md" %></div>
+  <% end %>
+</div>

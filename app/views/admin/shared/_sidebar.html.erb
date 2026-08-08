@@ -33,6 +33,12 @@
         <% end %>
       </li>
       <li>
+        <%= link_to admin_pilot_profiles_path, class: "admin-sidebar__nav-link #{'active' if %w[pilot_profiles evidence_items weekly_reviews].include?(controller_name)}" do %>
+          <%= admin_icon(:mail, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Email Insights</span>
+        <% end %>
+      </li>
+      <li>
         <%= link_to admin_payments_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'payments'}" do %>
           <%= admin_icon(:payments, size: "admin-sidebar__nav-icon") %>
           <span class="admin-sidebar__nav-label" data-sidebar-target="label">Payments</span>

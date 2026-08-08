@@ -1,0 +1,28 @@
+<div class="admin-card p-6">
+  <%= form_with model: [:admin, pilot_profile], class: "admin-form" do |form| %>
+    <% if pilot_profile.errors.any? %>
+      <div class="admin-error"><ul class="admin-error__list"><% pilot_profile.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div>
+    <% end %>
+    <div class="admin-form__group"><%= form.label :lifecycle_lead_email, class: "admin-label" %><%= form.email_field :lifecycle_lead_email, class: "admin-input" %></div>
+    <% { lifecycle_flows: "Lifecycle flows", priorities: "Priorities", constraints: "Constraints", preferred_metrics: "Preferred metrics" }.each do |field, label| %>
+      <div class="admin-form__group"><%= form.label "#{field}_text", label, class: "admin-label" %><%= text_area_tag "pilot_profile[#{field}_text]", pilot_profile.public_send(field).join("\n"), rows: 4, class: "admin-input" %><p class="text-xs text-gray-500">One item per line.</p></div>
+    <% end %>
+    <div class="admin-form__group"><%= form.label :status, class: "admin-label" %><%= form.select :status, PilotProfile.statuses.keys.map { |status| [status.humanize, status] }, {}, class: "admin-input" %></div>
+    <h2 class="mt-8 text-lg font-semibold text-gray-900">Competitor watchlist</h2>
+    <% competitor_programs.each_with_index do |program, index| %>
+      <div class="mt-4 grid grid-cols-12 gap-3">
+        <%= hidden_field_tag "pilot_profile[competitor_programs][#{index}][id]", program.id %>
+        <div class="col-span-5"><%= text_field_tag "pilot_profile[competitor_programs][#{index}][name]", program.name, class: "admin-input", aria: { label: "Competitor name" } %></div>
+        <div class="col-span-5"><%= text_field_tag "pilot_profile[competitor_programs][#{index}][source_notes]", program.source_notes, class: "admin-input", placeholder: "Source notes", aria: { label: "Source notes" } %></div>
+        <div class="col-span-2 flex items-center gap-2"><%= hidden_field_tag "pilot_profile[competitor_programs][#{index}][active]", "0" %><%= check_box_tag "pilot_profile[competitor_programs][#{index}][active]", "1", program.active? %><span class="text-sm">Active</span></div>
+      </div>
+    <% end %>
+    <% new_index = competitor_programs.size %>
+    <div class="mt-4 grid grid-cols-12 gap-3 border-t pt-4">
+      <div class="col-span-5"><%= text_field_tag "pilot_profile[competitor_programs][#{new_index}][name]", nil, class: "admin-input", placeholder: "Add competitor", aria: { label: "New competitor name" } %></div>
+      <div class="col-span-5"><%= text_field_tag "pilot_profile[competitor_programs][#{new_index}][source_notes]", nil, class: "admin-input", placeholder: "Source notes", aria: { label: "New source notes" } %></div>
+      <div class="col-span-2 flex items-center gap-2"><%= hidden_field_tag "pilot_profile[competitor_programs][#{new_index}][active]", "0" %><%= check_box_tag "pilot_profile[competitor_programs][#{new_index}][active]", "1", true %><span class="text-sm">Active</span></div>
+    </div>
+    <div class="admin-form__actions"><%= form.submit "Save pilot", class: "admin-button admin-button--primary admin-button--md" %><%= link_to "Cancel", admin_pilot_profile_path(pilot_profile), class: "admin-button admin-button--secondary admin-button--md" %></div>
+  <% end %>
+</div>
