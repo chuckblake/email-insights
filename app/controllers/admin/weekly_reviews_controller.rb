@@ -92,7 +92,16 @@ module Admin
     end
 
     def deliver
-      head :not_implemented
+      delivery = WeeklyExperiment::Deliverer.call(
+        review: @weekly_review,
+        delivered_by: Current.true_user
+      )
+      redirect_to admin_weekly_review_path(@weekly_review),
+        notice: "Recommendation queued for #{delivery.recipient}."
+    rescue WeeklyExperiment::Deliverer::DeliveryError => error
+      prepare_show
+      flash.now[:alert] = error.message
+      render :show, status: :unprocessable_content
     end
 
     private

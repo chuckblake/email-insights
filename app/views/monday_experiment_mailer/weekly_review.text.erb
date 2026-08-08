@@ -1,0 +1,52 @@
+Email Insights — <%= @review.outcome_kind_experiment? ? "Monday Experiment" : "Weekly Evidence Review" %>
+Week of: <%= @review.week_of.iso8601 %>
+
+<% if @review.outcome_kind_experiment? %>
+Lifecycle stage: <%= @candidate.lifecycle_stage %>
+
+WHY THIS MATTERS TO YOU
+<%= @candidate.customer_relevance %>
+
+OBSERVED
+<%= @candidate.observed %>
+
+INFERENCE
+<%= @candidate.inference %>
+
+ALTERNATIVE EXPLANATION
+<%= @candidate.alternative_explanation %>
+
+CONFIDENCE
+<%= @candidate.confidence %>
+
+THE MONDAY EXPERIMENT
+Hypothesis: <%= @candidate.hypothesis %>
+Audience: <%= @candidate.audience %>
+Trigger: <%= @candidate.trigger %>
+Change: <%= @candidate.bounded_change %>
+Exclusions: <%= @candidate.exclusions.to_sentence %>
+Primary metric: <%= @candidate.primary_metric %>
+Guardrails: <%= @candidate.guardrails.to_sentence %>
+Duration or sample rule: <%= @candidate.duration_or_sample_rule %>
+Kill condition: <%= @candidate.kill_condition %>
+Expected effect: <%= @candidate.expected_effect %>
+
+EVIDENCE
+<% @evidence_items.each do |evidence| %>
+[<%= evidence.captured_at.iso8601 %>] <%= evidence.competitor_program.name %> — <%= evidence.source_url %><% if evidence.comparison_url.present? %> — <%= evidence.comparison_url %><% end %>
+<% end %>
+
+DECIDE
+Reply with APPROVE, IMPROVE, or PASS and keep reference <%= @review.reply_code %> in the subject.
+For IMPROVE, name the context, audience, metric, timing, or hypothesis to change.
+For PASS, use irrelevant, already tested, low confidence, no capacity, or strategically wrong.
+<% else %>
+No candidate cleared the evidence, novelty, and relevance bar this week. We are not forcing an experiment from weak evidence.
+
+Evidence window: <% if @evidence_items.any? %><%= @evidence_items.minimum(:captured_at).iso8601 %> to <%= @evidence_items.maximum(:captured_at).iso8601 %><% else %>No evidence was included.<% end %>
+
+EVIDENCE REVIEWED
+<% @evidence_items.each do |evidence| %>
+[<%= evidence.captured_at.iso8601 %>] <%= evidence.competitor_program.name %> — <%= evidence.observation %> — <%= evidence.source_url %>
+<% end %>
+<% end %>

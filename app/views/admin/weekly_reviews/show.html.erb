@@ -3,6 +3,9 @@
   <% if @weekly_review.status_review_ready? %>
     <%= button_to "Qualify outcome", qualify_admin_weekly_review_path(@weekly_review), method: :post, class: "admin-button admin-button--primary admin-button--md" %>
   <% end %>
+  <% if @weekly_review.status_qualified? %>
+    <%= button_to "Send recommendation", deliver_admin_weekly_review_path(@weekly_review), method: :post, class: "admin-button admin-button--primary admin-button--md", data: { turbo_confirm: "Send this recommendation to #{@weekly_review.account.pilot_profile.lifecycle_lead_email}?" } %>
+  <% end %>
   <% if @weekly_review.status_collecting? || @weekly_review.status_failed? || (@weekly_review.status_review_ready? && @weekly_review.selected_candidate_id.nil?) %>
     <%= button_to(@analysis_runs.any? ? "Run analysis again" : "Run analysis", analyze_admin_weekly_review_path(@weekly_review), method: :post, class: "admin-button admin-button--secondary admin-button--md") %>
   <% end %>

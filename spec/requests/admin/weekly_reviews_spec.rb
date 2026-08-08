@@ -112,6 +112,29 @@ RSpec.describe "Admin weekly reviews", type: :request do
       expect(response.body).to include("AI cost")
       expect(response.body).not_to include("Send recommendation")
     end
+
+    it "requires a separate confirmed action to enqueue delivery" do
+      review = weekly_reviews(:ready)
+      review.recommendation_deliveries.destroy_all
+      review.candidate_revision&.destroy!
+      review.update!(status: :qualified)
+
+      expect {
+        post deliver_admin_weekly_review_path(review)
+      }.to have_enqueued_mail(MondayExperimentMailer, :weekly_review)
+
+      expect(response).to redirect_to(admin_weekly_review_path(review))
+      expect(review.reload).to be_status_delivery_enqueued
+    end
+
+    it "names the exact recipient in the delivery confirmation" do
+      review = weekly_reviews(:ready)
+      review.update!(status: :qualified)
+
+      get admin_weekly_review_path(review)
+
+      expect(response.body).to include("Send this recommendation to lifecycle@example.com?")
+    end
   end
 
   context "as a regular user" do

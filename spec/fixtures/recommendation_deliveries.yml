@@ -29,3 +29,17 @@ initial_delivery:
   recipient: lifecycle@example.com
   enqueued_at: 2026-08-17 15:01:00 Z
   enqueued_by: admin_user
+
+quiet_delivery:
+  weekly_review: quiet
+  sequence: 1
+  recipient: other-lifecycle@example.com
+  enqueued_at: 2026-08-10 15:01:00 Z
+  enqueued_by: admin_user
+
+revised_delivery:
+  weekly_review: ready
+  sequence: 2
+  recipient: lifecycle@example.com
+  enqueued_at: 2026-08-17 16:31:00 Z
+  enqueued_by: admin_user

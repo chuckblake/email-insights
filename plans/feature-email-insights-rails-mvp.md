@@ -766,23 +766,23 @@ MondayExperimentMailer.with(recommendation_delivery: delivery).weekly_review
 WeeklyExperiment::Deliverer.call(review:, delivered_by:) -> RecommendationDelivery
 ```
 
-- [ ] **Step 1: Write failing mailer specs**
+- [x] **Step 1: Write failing mailer specs**
 
 Verify `to`, generated-app `from`, support `reply_to`, subject, multipart content, and the complete text body. The experiment body must contain lifecycle stage, customer relevance, observed facts, inference, alternative explanation, confidence, hypothesis, audience, trigger, one change, exclusions, metric, guardrails, duration/sample rule, kill condition, expected effect, and every cited source/comparison URL.
 
 Verify the no-recommendation body names the evidence window and says no candidate cleared the bar without rendering an experiment or fake decision CTA.
 
-- [ ] **Step 2: Write the failing deliverer specs**
+- [x] **Step 2: Write the failing deliverer specs**
 
 Assert delivery is rejected before qualification, rejected without an active profile, enqueued exactly once per version, never automatically invoked by analysis/qualification, and records the recipient, enqueue time, sequence, and operator user ID.
 
-- [ ] **Step 3: Run focused specs and verify failures**
+- [x] **Step 3: Run focused specs and verify failures**
 
 Run: `bin/agent-rspec run spec/mailers/monday_experiment_mailer_spec.rb spec/services/weekly_experiment/deliverer_spec.rb`
 
 Expected: missing mailer/service.
 
-- [ ] **Step 4: Implement the mailer and reply actions**
+- [x] **Step 4: Implement the mailer and reply actions**
 
 Follow generated email conventions: both HTML and text, one simple visual hierarchy, shared mailer partials, and no tracking pixel. The text part is canonical and sufficient on its own.
 
@@ -818,13 +818,13 @@ For PASS, use irrelevant, already tested, low confidence, no capacity, or strate
 
 The HTML version may use three mailto buttons but must not require a website visit. Use `ERB::Util.url_encode` for subject/body parameters.
 
-- [ ] **Step 5: Implement explicit, idempotent queued delivery**
+- [x] **Step 5: Implement explicit, idempotent queued delivery**
 
 `Deliverer.call` runs under a row lock and requires a qualified experiment or qualified no-recommendation. It uses delivery sequence 1 before revision and sequence 2 after revision. It returns the existing same-sequence delivery when already enqueued; otherwise it creates `RecommendationDelivery`, calls `MondayExperimentMailer.with(recommendation_delivery: delivery).weekly_review.deliver_later`, and transitions the review to `delivery_enqueued`. The mailer renders `selected_candidate` for sequence 1 and `effective_candidate` for sequence 2, so a queued initial job cannot accidentally pick up a later revision. This makes retries idempotent while allowing exactly one explicitly confirmed revised email.
 
 Add the delivery action/button to the admin review screen with a confirmation dialog saying the exact recipient address. No recurring task calls this service.
 
-- [ ] **Step 6: Pass specs, preview both outcomes, and commit**
+- [x] **Step 6: Pass specs, preview both outcomes, and commit**
 
 Run: `bin/agent-rspec run spec/mailers/monday_experiment_mailer_spec.rb spec/services/weekly_experiment/deliverer_spec.rb`
 
