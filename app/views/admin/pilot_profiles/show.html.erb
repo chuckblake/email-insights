@@ -2,6 +2,7 @@
 <%= admin_page_header(title: @pilot_profile.account.name, description: "Monday Experiment pilot operations") do %>
   <%= link_to "Edit pilot", edit_admin_pilot_profile_path(@pilot_profile), class: "admin-button admin-button--secondary admin-button--md" %>
   <%= link_to "Add evidence", new_admin_pilot_profile_evidence_item_path(@pilot_profile), class: "admin-button admin-button--primary admin-button--md" %>
+  <%= link_to "New weekly review", new_admin_pilot_profile_weekly_review_path(@pilot_profile), class: "admin-button admin-button--primary admin-button--md" %>
 <% end %>
 
 <div class="grid gap-6 lg:grid-cols-2">

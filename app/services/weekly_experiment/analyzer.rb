@@ -76,6 +76,7 @@ class WeeklyExperiment::Analyzer
   def persist_candidates!(payload)
     AnalysisRun.transaction do
       analysis_run.update!(response_payload: payload)
+      review.experiment_candidates.destroy_all
       payload.fetch("candidates").each_with_index do |attributes, index|
         candidate = analysis_run.experiment_candidates.create!(
           attributes.slice(*CANDIDATE_ATTRIBUTES).merge(

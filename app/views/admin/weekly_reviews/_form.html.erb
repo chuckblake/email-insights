@@ -1,0 +1,19 @@
+<div class="admin-card p-6">
+  <%= form_with model: [:admin, pilot_profile, weekly_review], class: "admin-form" do |form| %>
+    <% if weekly_review.errors.any? %><div class="admin-error"><ul class="admin-error__list"><% weekly_review.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div><% end %>
+    <div class="admin-form__group"><%= form.label :week_of, class: "admin-label" %><%= form.date_field :week_of, class: "admin-input" %></div>
+    <fieldset class="mt-6">
+      <legend class="text-sm font-semibold text-gray-900">Evidence snapshot</legend>
+      <p class="mt-1 text-sm text-gray-500">Select the exact evidence the agent may use for this review.</p>
+      <div class="mt-4 divide-y divide-gray-200 rounded-md border border-gray-200">
+        <% evidence_items.each do |evidence| %>
+          <label class="flex gap-3 p-4">
+            <%= check_box_tag "weekly_review[evidence_item_ids][]", evidence.id, weekly_review.evidence_item_ids.include?(evidence.id), class: "mt-1" %>
+            <span><strong class="text-sm text-gray-900"><%= evidence.competitor_program.name %></strong><span class="block text-sm text-gray-600"><%= evidence.observation %></span><span class="block text-xs text-gray-500"><%= l(evidence.captured_at, format: :long) %> · <%= evidence.collection_method.humanize %></span></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+    <div class="admin-form__actions"><%= form.submit "Create weekly review", class: "admin-button admin-button--primary admin-button--md" %><%= link_to "Cancel", admin_pilot_profile_path(pilot_profile), class: "admin-button admin-button--secondary admin-button--md" %></div>
+  <% end %>
+</div>

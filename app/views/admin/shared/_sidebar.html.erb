@@ -39,6 +39,12 @@
         <% end %>
       </li>
       <li>
+        <%= link_to admin_weekly_reviews_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'weekly_reviews'}" do %>
+          <%= admin_icon(:calendar, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Weekly Reviews</span>
+        <% end %>
+      </li>
+      <li>
         <%= link_to admin_payments_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'payments'}" do %>
           <%= admin_icon(:payments, size: "admin-sidebar__nav-icon") %>
           <span class="admin-sidebar__nav-label" data-sidebar-target="label">Payments</span>

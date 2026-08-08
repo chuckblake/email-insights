@@ -679,7 +679,7 @@ POST /admin/weekly_reviews/:id/analyze
 POST /admin/weekly_reviews/:id/qualify
 ```
 
-- [ ] **Step 1: Write failing selector specs**
+- [x] **Step 1: Write failing selector specs**
 
 Eligibility requires all three scores at least `1` and total at least `5`. Ranking sorts by total score, durable learning, evidence score, relevance score, then candidate ID for determinism.
 
@@ -696,17 +696,17 @@ it "prefers durable learning when scores tie" do
 end
 ```
 
-- [ ] **Step 2: Write failing weekly-review request specs**
+- [x] **Step 2: Write failing weekly-review request specs**
 
 Test admin-only creation with an explicit evidence snapshot, enqueueing analysis once, qualifying the deterministic winner, qualifying a quiet week when the candidates array is empty/weak, rejecting qualification while analysis is running, and idempotently returning an already-qualified outcome.
 
-- [ ] **Step 3: Run focused specs and verify failures**
+- [x] **Step 3: Run focused specs and verify failures**
 
 Run: `bin/agent-rspec run spec/services/weekly_experiment/candidate_selector_spec.rb spec/requests/admin/weekly_reviews_spec.rb`
 
 Expected: missing service/routes/actions.
 
-- [ ] **Step 4: Implement selection and qualification**
+- [x] **Step 4: Implement selection and qualification**
 
 Implement the selector:
 
@@ -729,11 +729,11 @@ Add `ExperimentCandidate#total_score`. Qualification runs under `review.with_loc
 
 Generate `reply_code` with `SecureRandom.base58(10)` and set `prepared_at`. Never create a forced candidate for an empty agent response.
 
-- [ ] **Step 5: Build the operator review screen**
+- [x] **Step 5: Build the operator review screen**
 
 Show the snapshotted evidence, AI run status and cost from `AiCall` purpose/account scopes, all proposed candidates and score breakdowns, the deterministic winner, observed/inferred/alternative blocks, and a qualification checklist. The only post-analysis actions are `Qualify outcome` and `Run analysis again`; neither sends email.
 
-- [ ] **Step 6: Pass focused specs and commit**
+- [x] **Step 6: Pass focused specs and commit**
 
 Run: `bin/agent-rspec run spec/services/weekly_experiment/candidate_selector_spec.rb spec/requests/admin/weekly_reviews_spec.rb`
 

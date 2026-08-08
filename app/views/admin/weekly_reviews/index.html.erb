@@ -1,0 +1,14 @@
+<%= render "admin/shared/breadcrumb", title: "Weekly reviews" %>
+<%= admin_page_header(title: "Weekly reviews", description: "Analyze, qualify, and deliver one explicit outcome per account-week") %>
+
+<div class="admin-card divide-y divide-gray-200">
+  <% @weekly_reviews.each do |review| %>
+    <article class="flex items-center justify-between gap-6 p-6">
+      <div>
+        <h2 class="font-semibold text-gray-900"><%= link_to review.account.name, admin_weekly_review_path(review), class: "hover:text-blue-600" %></h2>
+        <p class="mt-1 text-sm text-gray-500">Week of <%= l(review.week_of, format: :long) %> · <%= review.status.humanize %></p>
+      </div>
+      <div class="text-sm text-gray-600"><%= review.outcome_kind&.humanize || "Outcome pending" %></div>
+    </article>
+  <% end %>
+</div>
