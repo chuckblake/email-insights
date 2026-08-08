@@ -1,0 +1,103 @@
+<% content_for :title, "Password Settings" %>
+<%= render layout: "settings/shared/wrapper" do %>
+<div class="space-y-6">
+  <div>
+    <h2 class="text-lg font-medium text-gray-900 dark:text-white">Password</h2>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      Manage your password settings.
+    </p>
+  </div>
+
+  <%# OAuth Connection Status %>
+  <% if @user.oauth_user? %>
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
+          <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-gray-900 dark:text-white">
+            Connected with <%= @user.connected_provider_name %>
+          </p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            You can sign in using your <%= @user.connected_provider_name %> account
+          </p>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <%# Password Form %>
+  <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+    <% if @user.oauth_user? %>
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+        You signed in with <%= @user.connected_provider_name %>.
+        You can optionally set a password for email login.
+      </p>
+    <% else %>
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+        Update your password to keep your account secure.
+      </p>
+    <% end %>
+
+    <%= form_with model: @user, url: settings_password_path, method: :patch, class: "space-y-4" do |f| %>
+      <% if @user.errors.any? %>
+        <div class="rounded-lg bg-red-50 dark:bg-red-900/20 p-4 text-sm text-red-700 dark:text-red-400">
+          <ul class="list-disc list-inside space-y-1">
+            <% @user.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <%# Only show current password for non-OAuth users %>
+      <% unless @user.oauth_user? %>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Current password
+          </label>
+          <%= password_field_tag :current_password, nil,
+              autocomplete: "current-password",
+              class: "w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-gray-900 dark:text-white placeholder-gray-400 focus:border-primary focus:ring-1 focus:ring-primary" %>
+        </div>
+      <% end %>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          <%= @user.oauth_user? ? "Password" : "New password" %>
+        </label>
+        <%= f.password_field :password,
+            autocomplete: "new-password",
+            class: "w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-gray-900 dark:text-white placeholder-gray-400 focus:border-primary focus:ring-1 focus:ring-primary" %>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Minimum 8 characters.</p>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          Confirm password
+        </label>
+        <%= f.password_field :password_confirmation,
+            autocomplete: "new-password",
+            class: "w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-gray-900 dark:text-white placeholder-gray-400 focus:border-primary focus:ring-1 focus:ring-primary" %>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <%= f.submit @user.oauth_user? ? "Set password" : "Update password",
+            class: "px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors cursor-pointer" %>
+      </div>
+    <% end %>
+
+    <% unless @user.oauth_user? %>
+      <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          Forgot your password?
+          <%= link_to "Reset via email", new_password_path, class: "text-primary hover:underline" %>
+        </p>
+      </div>
+    <% end %>
+  </div>
+</div>
+<% end %>

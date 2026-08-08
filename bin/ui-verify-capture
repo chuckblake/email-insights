@@ -1,0 +1,185 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Headless screenshot capture helper for UI verification.
+#
+# Usage:
+#   bin/ui-verify-capture --port PORT --out-dir DIR --url PATH [--url PATH ...]
+#
+# Env overrides (optional):
+#   UI_VERIFY_EMAIL     — defaults to admin@example.com (dev seed user)
+#   UI_VERIFY_PASSWORD  — defaults to password
+#   HEADLESS            — set to "0" or "false" to show the browser window
+#   DOCKER              — set to any value to add --no-sandbox Chrome flag
+#
+# Stdout: one absolute path per successfully written PNG (machine-consumed).
+# Stderr: diagnostics and failure reasons only.
+# Exit 0 when ≥1 PNG was written; non-zero when nothing was captured.
+#
+# Requires no Rails boot — Ferrum drives a standalone Chrome process against
+# the already-running dev server.
+
+require "bundler/setup"
+require "ferrum"
+require "optparse"
+require "cgi"
+require "fileutils"
+require "net/http"
+require "uri"
+
+# ---------------------------------------------------------------------------
+# Argument parsing
+# ---------------------------------------------------------------------------
+
+options = { urls: [] }
+
+OptionParser.new do |opts|
+  opts.banner = "Usage: bin/ui-verify-capture --port PORT --out-dir DIR --url PATH [--url PATH ...]"
+  opts.on("--port PORT", Integer, "Rails server port") { |v| options[:port] = v }
+  opts.on("--out-dir DIR", "Output directory for PNG screenshots") { |v| options[:out_dir] = v }
+  opts.on("--url PATH", "URL path to screenshot (repeatable, ≥1 required)") { |v| options[:urls] << v }
+end.parse!
+
+if options[:port].nil? || options[:out_dir].nil? || options[:urls].empty?
+  warn "Missing required arguments: --port, --out-dir, and at least one --url are required"
+  exit 1
+end
+
+port      = options[:port]
+out_dir   = options[:out_dir]
+urls      = options[:urls]
+email     = ENV.fetch("UI_VERIFY_EMAIL", "admin@example.com")
+password  = ENV.fetch("UI_VERIFY_PASSWORD", "password")
+base_url  = "http://localhost:#{port}"
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+# Derive a safe, unique PNG filename from a URL path.
+# "/" → "root.png",  "/queues/dev" → "queues-dev.png"
+# Collisions within a run get a numeric suffix: "root-2.png", etc.
+def filename_for(path, seen)
+  stem = path.sub(%r{\A/+}, "")               # strip leading slashes
+              .gsub("/", "-")                  # slashes → dashes
+              .gsub(/[^a-zA-Z0-9\-]/, "")     # strip everything else
+              .gsub(/-{2,}/, "-")              # collapse runs of dashes
+              .sub(/-+\z/, "")                 # strip trailing dash
+  stem = "root" if stem.empty?
+
+  candidate = "#{stem}.png"
+  if seen.include?(candidate)
+    n = 2
+    n += 1 while seen.include?("#{stem}-#{n}.png")
+    candidate = "#{stem}-#{n}.png"
+  end
+  seen << candidate
+  candidate
+end
+
+# Brief settle after navigation: prefer network idle, fall back to a short sleep.
+def settle(browser)
+  browser.network.wait_for_idle(timeout: 5)
+rescue StandardError
+  sleep 0.5
+end
+
+def expected_app_identity
+  application_rb = File.read(File.join(Dir.pwd, "config/application.rb"))
+  application_rb[/^module\s+([A-Za-z0-9_:]+)/, 1] || raise("could not derive app identity")
+end
+
+def response_preview(body)
+  preview = body.to_s.gsub(/\s+/, " ").strip
+  preview = "<empty>" if preview.empty?
+  preview[0, 120]
+end
+
+def app_identity_status(base_url)
+  uri = URI("#{base_url}/up/identity")
+
+  Net::HTTP.start(uri.host, uri.port, open_timeout: 2, read_timeout: 2) do |http|
+    response = http.request(Net::HTTP::Get.new(uri.request_uri))
+    [response.code.to_i, response.body.to_s]
+  end
+rescue Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ENETUNREACH, Errno::EPERM, SocketError,
+       Timeout::Error, Net::OpenTimeout, Net::ReadTimeout
+  nil
+end
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+identity = app_identity_status(base_url)
+unless identity
+  warn "server unreachable on port #{port}"
+  exit 1
+end
+
+identity_status, identity_body = identity
+expected_identity = expected_app_identity
+
+# Require 2xx, matching bin/ui-verify-serverup: a 3xx here (e.g. a redirect to
+# a login or canonical host) means the identity endpoint is not answering
+# directly, not that the app identity mismatched.
+unless (200..299).cover?(identity_status)
+  warn "identity endpoint on port #{port} returned HTTP #{identity_status} (expected 2xx): " \
+       "#{response_preview(identity_body).inspect}"
+  exit 1
+end
+
+unless identity_body == expected_identity
+  warn "identity mismatch on port #{port}: expected #{expected_identity.inspect}, got #{response_preview(identity_body).inspect}"
+  exit 1
+end
+
+FileUtils.mkdir_p(out_dir)
+
+headless        = !%w[0 false].include?(ENV["HEADLESS"].to_s.downcase)
+browser_options = ENV["DOCKER"] ? { "no-sandbox" => nil } : {}
+
+browser = Ferrum::Browser.new(
+  headless: headless,
+  window_size: [1440, 1210],
+  process_timeout: 30,
+  browser_options: browser_options
+)
+
+written    = []
+seen_names = []
+
+begin
+  # Sign in via the dev-only login route (GET is allowed for headless automation).
+  login_url = "#{base_url}/dev/login_as" \
+              "?email_address=#{CGI.escape(email)}" \
+              "&password=#{CGI.escape(password)}"
+  browser.go_to(login_url)
+  settle(browser)
+
+  urls.each do |url_path|
+    begin
+      browser.go_to("#{base_url}#{url_path}")
+      settle(browser)
+
+      filename = filename_for(url_path, seen_names)
+      dest     = File.join(File.expand_path(out_dir), filename)
+      browser.screenshot(path: dest)
+      puts dest
+      written << dest
+    rescue => e
+      warn "capture failed for #{url_path}: #{e.message}"
+    end
+  end
+ensure
+  begin
+    browser.quit
+  rescue StandardError
+    nil
+  end
+end
+
+if written.empty?
+  warn "no screenshots captured"
+  exit 1
+end

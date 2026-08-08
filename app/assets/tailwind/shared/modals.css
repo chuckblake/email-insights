@@ -1,0 +1,52 @@
+/* Shared modal component classes
+ * Used by both admin and application layouts.
+ * Works with the modal_controller.js Stimulus controller.
+ *
+ * Structure:
+ *   .modal-container  — fixed overlay wrapper (starts hidden)
+ *   .modal-backdrop   — dark translucent background (click to close)
+ *   .modal-panel      — white content panel with shadow
+ *   .modal-panel--sm/md/lg — size variants
+ *   .modal-close      — close button positioning
+ */
+
+@layer components {
+  .modal-container {
+    @apply fixed inset-0 z-50 flex items-center justify-center p-4;
+  }
+
+  .modal-backdrop {
+    @apply absolute inset-0 transition-opacity;
+    background-color: var(--overlay-bg);
+    backdrop-filter: blur(var(--overlay-blur));
+    transition-duration: var(--transition-fast);
+  }
+
+  .modal-panel {
+    @apply relative z-10 transition-all overflow-hidden;
+    background-color: var(--modal-bg);
+    border-radius: var(--modal-radius);
+    box-shadow: var(--modal-shadow);
+    transition-duration: var(--transition-fast);
+  }
+
+  .modal-panel--sm {
+    @apply max-w-sm w-full;
+  }
+
+  .modal-panel--md {
+    @apply max-w-md w-full;
+  }
+
+  .modal-panel--lg {
+    @apply max-w-lg w-full;
+  }
+
+  .modal-panel--xl {
+    @apply max-w-xl w-full;
+  }
+
+  .modal-close {
+    @apply absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10 transition-colors;
+  }
+}

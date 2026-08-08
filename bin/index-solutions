@@ -1,0 +1,92 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Generate or verify the docs/solutions/INDEX.md grouped index and the README count line.
+#
+#   bin/index-solutions            # Write INDEX.md and refresh the README count block
+#   bin/index-solutions --check    # Verify both are current; exit 1 with a hint on drift
+#
+# Why this exists: docs/solutions/ has grown to 84+ files across 12 category
+# subdirectories, but a top-level listing shows only README.md — the corpus looks empty until you
+# recurse into subdirectories. This script makes the size and shape visible at a glance.
+#
+# Index-building logic lives in Solutions::IndexBuilder (pure, Rails-free); this script is just
+# the I/O edge: glob, read, build, write/compare, exit. Mirrors bin/lint-solutions.
+#
+# EXIT CONTRACT:
+#   Default (write) mode: exits 0 on success, 1 on error (missing README markers, write failure).
+#   --check mode: exits 0 when INDEX.md and the README count block are current, 1 when either is
+#   stale. A stale index is a correctness bug (unlike the non-blocking detect-recurrence report),
+#   so it is wired as a real gate in bin/ci and .github/workflows/ci.yml.
+
+require_relative "../lib/solutions/index_builder"
+
+ROOT = File.expand_path("..", __dir__)
+SOLUTIONS_DIR = File.join(ROOT, "docs", "solutions")
+INDEX_PATH    = File.join(SOLUTIONS_DIR, "INDEX.md")
+README_PATH   = File.join(SOLUTIONS_DIR, "README.md")
+
+COUNT_BEGIN = "<!-- BEGIN solutions-count -->"
+COUNT_END   = "<!-- END solutions-count -->"
+
+CHECK_MODE = ARGV.include?("--check")
+
+def relative(path) = path.delete_prefix("#{ROOT}/")
+def count(noun, number) = "#{number} #{noun}#{'s' unless number == 1}"
+def count_categories(number) = "#{number} #{number == 1 ? 'category' : 'categories'}"
+
+# ── Collect files ────────────────────────────────────────────────────────────
+files = Dir.glob(File.join(SOLUTIONS_DIR, "**", "*.md"))
+           .reject { |path| %w[README.md INDEX.md].include?(File.basename(path)) }
+           .sort
+           .map { |path| { path: relative(path), content: File.read(path) } }
+
+# ── Build ─────────────────────────────────────────────────────────────────────
+result = Solutions::IndexBuilder.build(files:)
+
+# ── README count block ────────────────────────────────────────────────────────
+readme_content = File.read(README_PATH)
+
+unless readme_content.include?(COUNT_BEGIN) && readme_content.include?(COUNT_END)
+  warn "index-solutions: README.md is missing the #{COUNT_BEGIN} / #{COUNT_END} markers."
+  warn "  Add them manually, then re-run bin/index-solutions."
+  exit 1
+end
+
+noun = result.category_count == 1 ? "category" : "categories"
+count_line = "**#{result.solution_count} solutions across #{result.category_count} #{noun}.** " \
+             "See [INDEX.md](INDEX.md) for the grouped listing."
+new_count_block = "#{COUNT_BEGIN}\n#{count_line}\n#{COUNT_END}"
+
+updated_readme = readme_content.sub(
+  /#{Regexp.escape(COUNT_BEGIN)}.*?#{Regexp.escape(COUNT_END)}/m,
+  new_count_block
+)
+
+# ── Write or check ────────────────────────────────────────────────────────────
+if CHECK_MODE
+  stale = []
+
+  current_index = File.exist?(INDEX_PATH) ? File.read(INDEX_PATH) : nil
+  stale << "docs/solutions/INDEX.md" if current_index != result.markdown
+
+  # Extract the current README count block for comparison.
+  current_block = readme_content[/#{Regexp.escape(COUNT_BEGIN)}.*?#{Regexp.escape(COUNT_END)}/m]
+  stale << "docs/solutions/README.md (count block)" if current_block != new_count_block
+
+  if stale.empty?
+    puts "index-solutions: in sync (#{count('solution', result.solution_count)} across " \
+         "#{count_categories(result.category_count)})."
+    exit 0
+  else
+    warn "index-solutions: stale — #{stale.join(', ')}."
+    warn "  Run `bin/index-solutions` to regenerate."
+    exit 1
+  end
+else
+  File.write(INDEX_PATH, result.markdown)
+  File.write(README_PATH, updated_readme)
+  puts "index-solutions: wrote INDEX.md and refreshed README.md " \
+       "(#{count('solution', result.solution_count)} across #{count_categories(result.category_count)})."
+  exit 0
+end

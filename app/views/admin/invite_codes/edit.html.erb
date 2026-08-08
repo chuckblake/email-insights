@@ -1,0 +1,16 @@
+<%= render "admin/shared/breadcrumb", title: "Edit", links: [{label: "Invite Codes", path: admin_invite_codes_path}, {label: "##{@invite_code.id}", path: admin_invite_code_path(@invite_code)}] %>
+
+<%= admin_page_header(title: "Edit Invite Code ##{@invite_code.id}", description: @invite_code.label.presence || "No label") do %>
+  <%= button_to admin_invite_code_path(@invite_code), method: :delete,
+      data: { turbo_confirm: "Delete this invite code? This cannot be undone." },
+      class: "admin-button admin-button--danger admin-button--md" do %>
+    <%= admin_icon(:delete, size: "w-4 h-4 mr-2") %>
+    Delete
+  <% end %>
+<% end %>
+
+<div class="admin-card">
+  <div class="px-6 py-8">
+    <%= render "form", invite_code: @invite_code %>
+  </div>
+</div>

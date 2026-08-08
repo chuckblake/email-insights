@@ -1,0 +1,49 @@
+/* Shared notification/toast component classes
+ * Used by both admin and application layouts.
+ * Works with the notification_controller.js Stimulus controller.
+ *
+ * The controller toggles opacity-0/translate-x-6 <-> opacity-100/translate-x-0
+ * so these classes must NOT set opacity or transform — let the controller handle transitions.
+ *
+ * Structure:
+ *   .notification-container — fixed positioning wrapper (top-right)
+ *   .notification-toast     — base toast styling
+ *   .notification-toast--notice/success/alert/warning — color variants
+ */
+
+@layer components {
+  .notification-container {
+    @apply fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-md;
+  }
+
+  .notification-toast {
+    @apply border rounded-md p-4 shadow-lg transition transform;
+    transition-duration: var(--transition-normal);
+  }
+
+  .notification-toast--notice,
+  .notification-toast--success {
+    background-color: var(--toast-success-bg);
+    border-color: var(--toast-success-border);
+    color: var(--toast-success-text);
+  }
+
+  .notification-toast--alert,
+  .notification-toast--error {
+    background-color: var(--toast-error-bg);
+    border-color: var(--toast-error-border);
+    color: var(--toast-error-text);
+  }
+
+  .notification-toast--warning {
+    background-color: var(--toast-warning-bg);
+    border-color: var(--toast-warning-border);
+    color: var(--toast-warning-text);
+  }
+
+  .notification-toast--info {
+    background-color: var(--toast-info-bg);
+    border-color: var(--toast-info-border);
+    color: var(--toast-info-text);
+  }
+}

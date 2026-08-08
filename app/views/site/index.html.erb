@@ -1,0 +1,39 @@
+<div class="min-h-screen flex items-center justify-center bg-background">
+  <div class="text-center">
+    <h1 class="text-4xl font-bold text-foreground mb-4">Welcome</h1>
+    <p class="text-lg text-muted-foreground mb-8">Your app is ready.</p>
+
+    <% if logged_in? %>
+      <p class="text-muted-foreground mb-4">Signed in as <strong><%= current_user.email_address %></strong></p>
+      <div class="flex gap-4 justify-center mb-4">
+        <% if current_user.staff? %>
+          <%= link_to "Admin", admin_root_path, class: "bg-primary text-primary-foreground py-2 px-6 rounded-md hover:opacity-90" %>
+        <% end %>
+        <%= link_to "Settings", settings_root_path, class: "bg-secondary text-secondary-foreground py-2 px-6 rounded-md hover:opacity-90" %>
+        <%= link_to "Payments", new_payment_path, class: "bg-secondary text-secondary-foreground py-2 px-6 rounded-md hover:opacity-90" %>
+        <% if respond_to?(:app_demo_root_path) %>
+          <%= link_to "App Demo", app_demo_root_path, class: "bg-secondary text-secondary-foreground py-2 px-6 rounded-md hover:opacity-90" %>
+        <% end %>
+      </div>
+      <%= button_to "Sign Out", session_path, method: :delete, class: "bg-secondary text-secondary-foreground py-2 px-6 rounded-md hover:opacity-90 cursor-pointer" %>
+      <div class="flex gap-4 justify-center mt-4 text-sm">
+        <%= link_to "Privacy Policy", site_privacy_path, class: "text-muted-foreground hover:text-foreground underline" %>
+        <%= link_to "Terms of Service", site_terms_path, class: "text-muted-foreground hover:text-foreground underline" %>
+      </div>
+    <% else %>
+      <div class="flex gap-4 justify-center">
+        <%= link_to "Sign In", new_session_path, class: "bg-primary text-primary-foreground py-2 px-6 rounded-md hover:opacity-90" %>
+        <%= link_to "Create Account", new_registration_path, class: "bg-secondary text-secondary-foreground py-2 px-6 rounded-md hover:opacity-90" %>
+      </div>
+      <% if respond_to?(:app_demo_root_path) %>
+        <div class="mt-6">
+          <%= link_to "App Demo", app_demo_root_path, class: "text-muted-foreground hover:text-foreground underline text-sm" %>
+        </div>
+      <% end %>
+      <div class="flex gap-4 justify-center mt-4 text-sm">
+        <%= link_to "Privacy Policy", site_privacy_path, class: "text-muted-foreground hover:text-foreground underline" %>
+        <%= link_to "Terms of Service", site_terms_path, class: "text-muted-foreground hover:text-foreground underline" %>
+      </div>
+    <% end %>
+  </div>
+</div>

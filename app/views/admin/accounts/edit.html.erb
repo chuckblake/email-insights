@@ -1,0 +1,28 @@
+<%= admin_page_header(title: "Edit Account ##{@account.id}", description: @account.name) %>
+
+<div class="admin-card">
+  <div class="px-6 py-8">
+    <%= form_with model: [:admin, @account], class: "admin-form" do |f| %>
+      <% if @account.errors.any? %>
+        <div class="admin-error">
+          <h3 class="admin-error__title"><%= pluralize(@account.errors.count, "error") %> prohibited this account from being saved:</h3>
+          <ul class="admin-error__list">
+            <% @account.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="admin-form__group">
+        <%= f.label :name, class: "admin-label" %>
+        <%= f.text_field :name, class: "admin-input" %>
+      </div>
+
+      <div class="admin-form__actions">
+        <%= f.submit "Update Account", class: "admin-button admin-button--primary admin-button--md" %>
+        <%= link_to "Cancel", admin_accounts_path, class: "admin-button admin-button--secondary admin-button--md" %>
+      </div>
+    <% end %>
+  </div>
+</div>

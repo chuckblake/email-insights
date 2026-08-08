@@ -1,0 +1,18 @@
+@layer components {
+  .tooltip {
+    @apply fixed z-50 max-w-xs rounded-md bg-gray-900 px-3 py-1.5 text-xs text-white shadow-lg;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease-in-out;
+  }
+
+  .tooltip--visible {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip {
+    transition: none;
+  }
+}

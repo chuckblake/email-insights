@@ -1,0 +1,79 @@
+<% content_for :admin_actions do %>
+  <%= admin_button_to "New User", new_admin_user_path, icon: :plus %>
+<% end %>
+
+<% content_for :admin_filters do %>
+  <%= render "admin/users/filters" %>
+<% end %>
+
+<% content_for :admin_filter_badges do %>
+  <%= admin_active_filters([:roles, :staff, :date_range], clear_path: admin_users_path) %>
+<% end %>
+
+<%= render layout: "admin/shared/resource_index", locals: {
+  title: "Users", description: "Manage user accounts and permissions",
+  search_url: admin_users_path, search_placeholder: "Search by name or email..."
+} do %>
+  <%= turbo_frame_tag "admin_users_table" do %>
+    <div class="admin-table">
+      <% if @users.any? %>
+        <%= render "admin/shared/table_header", columns: [
+          { label: "ID",      col_span: "col-span-1", sortable: true, key: "id",            path_helper: :admin_users_path },
+          { label: "Email",   col_span: "col-span-4", sortable: true, key: "email_address",  path_helper: :admin_users_path },
+          { label: "Role",    col_span: "col-span-2", sortable: true, key: "role",           path_helper: :admin_users_path },
+          { label: "Created", col_span: "col-span-3", sortable: true, key: "created_at",     path_helper: :admin_users_path },
+          { label: nil,       col_span: "col-span-2" }
+        ] %>
+
+        <div class="admin-table__body">
+          <% @users.each do |user| %>
+            <div class="admin-table__row">
+              <div class="grid grid-cols-12 gap-4 items-center">
+                <div class="col-span-1">
+                  <span class="admin-table__cell">#<%= user.id %></span>
+                </div>
+                <div class="col-span-4">
+                  <%= link_to admin_user_path(user), class: "hover:text-blue-600", data: { turbo_frame: "_top" } do %>
+                    <p class="text-sm font-medium text-gray-900 hover:text-blue-600"><%= user.email_address %></p>
+                  <% end %>
+                </div>
+                <div class="col-span-2">
+                  <%= admin_badge(user.role.humanize, variant: user.admin? ? :purple : :gray) %>
+                  <%= admin_badge("Staff", variant: :blue) if user.staff? %>
+                </div>
+                <div class="col-span-3">
+                  <p class="admin-table__cell"><%= user.created_at.strftime("%b %d, %Y") %></p>
+                </div>
+                <div class="col-span-2">
+                  <div class="admin-action-group">
+                    <%= link_to edit_admin_user_path(user), class: "admin-icon-button admin-icon-button--edit", title: "Edit" do %>
+                      <%= admin_icon(:edit, size: "w-4 h-4") %>
+                    <% end %>
+                    <%= button_to admin_user_path(user), method: :delete,
+                        class: "admin-icon-button admin-icon-button--delete",
+                        title: "Delete",
+                        data: { turbo_confirm: "Are you sure you want to delete #{user.email_address}?" } do %>
+                      <%= admin_icon(:delete, size: "w-4 h-4") %>
+                    <% end %>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <%= render "admin/shared/table_empty_state",
+          icon: :users,
+          title: "No users",
+          description: "No users have been created yet." %>
+      <% end %>
+    </div>
+
+    <div class="flex items-center justify-between py-3">
+      <div class="text-sm text-gray-500">
+        <%= page_entries_info @users, entry_name: "user" %>
+      </div>
+      <%= paginate @users, theme: "admin" %>
+    </div>
+  <% end %>
+<% end %>

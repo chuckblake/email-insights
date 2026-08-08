@@ -1,0 +1,39 @@
+# == Schema Information
+#
+# Table name: app_demo_messages
+# Database name: primary
+#
+#  id         :bigint           not null, primary key
+#  author     :string           not null
+#  content    :text             not null
+#  status     :string           default("active"), not null
+#  created_at :datetime         not null
+#  updated_at :datetime         not null
+#
+DEFAULTS: &DEFAULTS
+  created_at: <%= 1.day.ago %>
+  updated_at: <%= 1.day.ago %>
+
+active_message:
+  <<: *DEFAULTS
+  content: This is an active demo message
+  author: system
+  status: active
+
+pending_message:
+  <<: *DEFAULTS
+  content: Waiting for processing
+  author: admin
+  status: pending
+
+failed_message:
+  <<: *DEFAULTS
+  content: Something went wrong
+  author: worker
+  status: failed
+
+archived_message:
+  <<: *DEFAULTS
+  content: Old completed task
+  author: system
+  status: archived

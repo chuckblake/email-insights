@@ -1,0 +1,54 @@
+<%= admin_page_header(title: "Modals", description: "Four modal dialog patterns using modal_controller. Basic open/close, Turbo Frame form submission, styled confirmation dialogs, and backend-loaded content.") %>
+
+<div data-controller="tabs"
+     data-tabs-active-class="admin-button--primary"
+     data-tabs-inactive-class="admin-button--secondary">
+
+  <%# Tab buttons %>
+  <div class="flex gap-2 mb-6">
+    <button data-tabs-target="tab"
+            data-action="tabs#switch"
+            data-tabs-index-param="0"
+            class="admin-button admin-button--primary admin-button--sm">
+      Basic Modal
+    </button>
+    <button data-tabs-target="tab"
+            data-action="tabs#switch"
+            data-tabs-index-param="1"
+            class="admin-button admin-button--secondary admin-button--sm">
+      Turbo Frame Form
+    </button>
+    <button data-tabs-target="tab"
+            data-action="tabs#switch"
+            data-tabs-index-param="2"
+            class="admin-button admin-button--secondary admin-button--sm">
+      Confirmation Dialog
+    </button>
+    <button data-tabs-target="tab"
+            data-action="tabs#switch"
+            data-tabs-index-param="3"
+            class="admin-button admin-button--secondary admin-button--sm">
+      Backend Content
+    </button>
+  </div>
+
+  <%# === Section 1: Basic Modal === %>
+  <div data-tabs-target="panel">
+    <%= render "app_demo/modals/basic_modal" %>
+  </div>
+
+  <%# === Section 2: Turbo Frame Form Modal === %>
+  <div data-tabs-target="panel" class="hidden">
+    <%= render "app_demo/modals/form_modal", messages: @messages %>
+  </div>
+
+  <%# === Section 3: Confirmation Modal === %>
+  <div data-tabs-target="panel" class="hidden">
+    <%= render "app_demo/modals/confirm_modal", messages: @messages %>
+  </div>
+
+  <%# === Section 4: Backend-Loaded Content === %>
+  <div data-tabs-target="panel" class="hidden">
+    <%= render "app_demo/modals/backend_modal" %>
+  </div>
+</div>

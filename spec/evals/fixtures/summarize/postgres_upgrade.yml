@@ -1,0 +1,14 @@
+# Eval fixture for the ai/summarize prompt. must_mention terms should be
+# load-bearing, distinctive tokens a faithful summary cannot omit.
+input: |
+  On Tuesday the platform team completed the PostgreSQL 16 upgrade across all
+  three production clusters. The migration required 40 minutes of read-only
+  mode, during which background jobs were paused and queued. Nightly logical
+  backups were re-enabled immediately afterwards, and the team confirmed that
+  replication lag returned to under two seconds within an hour. One follow-up
+  remains: the analytics replica still runs PostgreSQL 15 and is scheduled for
+  upgrade next sprint.
+max_words: 60
+must_mention:
+  - PostgreSQL
+  - upgrade

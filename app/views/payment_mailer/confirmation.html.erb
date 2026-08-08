@@ -1,0 +1,78 @@
+<!-- Hero Section -->
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tr>
+    <td align="center" style="padding: 0 0 30px 0;">
+      <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: bold; color: #1A1D1A; font-family: Arial, Helvetica, sans-serif;">
+        Payment Confirmed!
+      </h1>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding: 0 0 30px 0; font-size: 16px; line-height: 24px; color: #1A1D1A; font-family: Arial, Helvetica, sans-serif; text-align: center;">
+      <p style="margin: 0;">
+        Thank you for your purchase! Your premium access is now active.
+      </p>
+    </td>
+  </tr>
+</table>
+
+<!-- Receipt Details -->
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin: 20px 0; background-color: #F0FDF4; border-radius: 6px;">
+  <tr>
+    <td style="padding: 25px; font-family: Arial, Helvetica, sans-serif;">
+      <div style="font-size: 12px; font-weight: bold; color: #2E9B6F; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 20px;">
+        Order Summary
+      </div>
+      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+          <td style="padding: 12px 0; border-bottom: 1px solid #D1E7DD;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+              <tr>
+                <td style="font-size: 15px; color: #1A1D1A;">Premium Access</td>
+                <td align="right" style="font-size: 15px; font-weight: bold; color: #1A1D1A;">
+                  $<%= (@payment.amount_cents / 100.0).round(2) %>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 12px 0;">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+              <tr>
+                <td style="font-size: 15px; color: #1A1D1A;">Duration</td>
+                <td align="right" style="font-size: 15px; color: #1A1D1A;">
+                  <%= @payment.access_months %> <%= @payment.access_months == 1 ? 'month' : 'months' %>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<!-- What's Included -->
+<%= render layout: 'shared/mailer/info_box', locals: { type: :success, title: "What's included with Premium:" } do %>
+  <%# CUSTOMIZE PER APP: Update the feature list %>
+  <ul style="margin: 0; padding: 0 0 0 20px; color: #1A1D1A;">
+    <li style="margin-bottom: 8px;">Full access to all premium features</li>
+    <li style="margin-bottom: 8px;">Priority support</li>
+    <li style="margin-bottom: 0;">And more</li>
+  </ul>
+<% end %>
+
+<!-- CTA Button -->
+<%= render 'shared/mailer/button', url: root_url, text: "Go to Dashboard" %>
+
+<!-- Support Note -->
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tr>
+    <td align="center" style="padding: 20px 0 0 0; font-size: 14px; line-height: 20px; color: #6B7B6D; font-family: Arial, Helvetica, sans-serif;">
+      <p style="margin: 0;">
+        Questions about your purchase? Reply to this email and we'll be happy to help.
+      </p>
+    </td>
+  </tr>
+</table>

@@ -1,0 +1,99 @@
+<aside class="admin-sidebar admin-sidebar--expanded"
+      data-controller="sidebar"
+      data-sidebar-target="sidebar"
+      data-sidebar-storage-key-value="admin-sidebar-collapsed">
+  <div class="admin-sidebar__branding">
+    <span class="admin-sidebar__branding-text" data-sidebar-target="branding">Admin</span>
+    <button type="button"
+            class="admin-sidebar__toggle"
+            data-action="click->sidebar#toggle"
+            aria-label="Toggle sidebar">
+      <%= admin_icon(:chevrons_left, size: "admin-sidebar__toggle-icon") %>
+    </button>
+  </div>
+  <nav class="admin-sidebar__nav" aria-label="Primary navigation">
+    <%# Main Section %>
+    <ul class="admin-sidebar__nav-list">
+      <li>
+        <%= link_to admin_root_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'dashboard'}" do %>
+          <%= admin_icon(:dashboard, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Dashboard</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to admin_users_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'users'}" do %>
+          <%= admin_icon(:users, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Users</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to admin_accounts_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'accounts'}" do %>
+          <%= admin_icon(:accounts, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Accounts</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to admin_payments_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'payments'}" do %>
+          <%= admin_icon(:payments, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Payments</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to admin_invite_codes_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'invite_codes'}" do %>
+          <%= admin_icon(:tag, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Invite Codes</span>
+        <% end %>
+      </li>
+      <% if app_demo_enabled? %>
+      <li>
+        <%= link_to app_demo_root_path, class: "admin-sidebar__nav-link #{('active' if app_demo_section? rescue false)}" do %>
+          <%= admin_icon(:code, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">AppDemo</span>
+        <% end %>
+      </li>
+      <% end %>
+    </ul>
+
+    <hr class="my-3 border-black/20">
+
+    <%# Engines Section %>
+    <ul class="admin-sidebar__nav-list">
+      <li>
+        <%= link_to mission_control_jobs_path, class: "admin-sidebar__nav-link", target: "_blank", rel: "noopener" do %>
+          <%= admin_icon(:jobs, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Jobs</span>
+          <%= admin_icon(:external, size: "admin-sidebar__external-icon") %>
+        <% end %>
+      </li>
+      <%# AI_SYSTEM_SIDEBAR_LINK %>
+      <li>
+        <%= link_to prompt_engine_path, class: "admin-sidebar__nav-link", target: "_blank", rel: "noopener" do %>
+          <%= admin_icon(:promptengine, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">PromptEngine</span>
+          <%= admin_icon(:external, size: "admin-sidebar__external-icon") %>
+        <% end %>
+      </li>
+      <%# /AI_SYSTEM_SIDEBAR_LINK %>
+      <li>
+        <%= link_to railspress_path, class: "admin-sidebar__nav-link", target: "_blank", rel: "noopener" do %>
+          <%= admin_icon(:railspress, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Railspress</span>
+          <%= admin_icon(:external, size: "admin-sidebar__external-icon") %>
+        <% end %>
+      </li>
+    </ul>
+
+    <hr class="my-3 border-black/20">
+
+    <%# Back to App %>
+    <ul class="admin-sidebar__nav-list">
+      <li>
+        <%= link_to "/", class: "admin-sidebar__nav-link", target: "_blank", rel: "noopener" do %>
+          <%= admin_icon(:globe, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Back to App</span>
+          <%= admin_icon(:external, size: "admin-sidebar__external-icon") %>
+        <% end %>
+      </li>
+    </ul>
+  </nav>
+</aside>

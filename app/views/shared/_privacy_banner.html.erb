@@ -1,0 +1,17 @@
+<div id="privacy-banner" data-controller="reveal" class="fixed bottom-0 left-0 right-0 bg-card border-t border-border p-4 shadow-lg z-40">
+  <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+    <p class="text-sm text-muted-foreground">
+      We use cookies to improve your experience.
+      <button data-action="reveal#show" class="text-primary hover:underline cursor-pointer">Learn more</button>
+    </p>
+    <div class="flex gap-2">
+      <button data-action="click->reveal#hide" onclick="document.getElementById('privacy-banner').remove()"
+              class="bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm hover:opacity-90 cursor-pointer">
+        Accept
+      </button>
+    </div>
+  </div>
+  <div data-reveal-target="content" class="hidden mt-4 max-w-7xl mx-auto">
+    <%= render "shared/privacy_modal" %>
+  </div>
+</div>

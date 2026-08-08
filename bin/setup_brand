@@ -1,0 +1,411 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# =============================================================================
+# Brand setup — wire `config/brand.yml` and `DESIGN.md` into Rails.
+#
+# Modes:
+#   bin/setup_brand              # Print current brand state (review mode)
+#   bin/setup_brand apply        # Write downstream files from brand.yml + DESIGN.md
+#   bin/setup_brand --help       # Show usage
+#
+# Design philosophy:
+#   - `config/brand.yml` is canonical for Rails wiring (app name, logo,
+#     mailer, favicon, color mapping). Committed to git. Edited by hand.
+#   - `DESIGN.md` (created by `/impeccable teach`) is canonical for design
+#     tokens (colors, typography). Committed to git.
+#   - This script reads both and writes only derived files that can be
+#     regenerated: theme.css, logo partial, mailer header, layout <link> tags.
+# =============================================================================
+
+require "yaml"
+require "fileutils"
+
+APP_ROOT = File.expand_path("..", __dir__)
+BRAND_FILE = File.join(APP_ROOT, "config", "brand.yml")
+DESIGN_FILE = File.join(APP_ROOT, "DESIGN.md")
+PRODUCT_FILE = File.join(APP_ROOT, "PRODUCT.md")
+THEME_FILE = File.join(APP_ROOT, "app", "assets", "tailwind", "application", "theme.css")
+LOGO_PARTIAL = File.join(APP_ROOT, "app", "views", "shared", "header", "_logo.html.erb")
+MAILER_HEADER = File.join(APP_ROOT, "app", "views", "shared", "mailer", "_header.html.erb")
+LAYOUT_FILE = File.join(APP_ROOT, "app", "views", "layouts", "application.html.erb")
+
+# Markers delimit regions this script owns. Anything between the markers is
+# regenerated on each `apply`; anything outside is left alone.
+BEGIN_MARKER = "SETUP_BRAND:BEGIN"
+END_MARKER = "SETUP_BRAND:END"
+
+# Semantic color slots this script will write into theme.css. Each entry
+# maps a DESIGN.md color key (lowercased, hyphens/underscores normalized) to
+# the Tailwind custom property it should populate. First match wins.
+COLOR_SLOTS = {
+  "primary" => %w[primary brand accent-primary],
+  "primary-foreground" => %w[primary-foreground on-primary primary-contrast],
+  "accent" => %w[accent secondary accent-secondary],
+  "foreground" => %w[foreground text body ink],
+  "background" => %w[background surface bg],
+  "muted" => %w[muted subtle neutral],
+  "destructive" => %w[destructive error danger],
+  "border" => %w[border divider]
+}.freeze
+
+# -----------------------------------------------------------------------------
+# Helpers
+# -----------------------------------------------------------------------------
+
+def color?
+  $stdout.tty?
+end
+
+def bold(s)  color? ? "\e[1m#{s}\e[0m" : s end
+def green(s) color? ? "\e[32m#{s}\e[0m" : s end
+def yellow(s) color? ? "\e[33m#{s}\e[0m" : s end
+def red(s)   color? ? "\e[31m#{s}\e[0m" : s end
+def dim(s)   color? ? "\e[2m#{s}\e[0m" : s end
+
+def ok(msg)   puts "  #{green('✓')} #{msg}" end
+def warn(msg) puts "  #{yellow('!')} #{msg}" end
+def err(msg)  puts "  #{red('✗')} #{msg}" end
+
+def load_brand
+  unless File.exist?(BRAND_FILE)
+    abort red("config/brand.yml not found. Did the generator skip shipping it?")
+  end
+  YAML.safe_load(File.read(BRAND_FILE)) || {}
+end
+
+# DESIGN.md uses YAML frontmatter delimited by `---` lines. Parse the first
+# block. Returns an empty hash if the file is missing or has no frontmatter.
+def load_design_tokens
+  return {} unless File.exist?(DESIGN_FILE)
+
+  content = File.read(DESIGN_FILE)
+  return {} unless content.start_with?("---")
+
+  _, frontmatter, _rest = content.split(/^---\s*$/, 3)
+  return {} unless frontmatter
+
+  YAML.safe_load(frontmatter) || {}
+rescue Psych::SyntaxError => e
+  warn "Could not parse DESIGN.md frontmatter: #{e.message}"
+  {}
+end
+
+# Map DESIGN.md `colors:` block (freeform token names) onto our fixed
+# semantic slots. Returns { slot_name => color_value } for whatever we
+# matched. Unmatched slots are left untouched in theme.css.
+#
+# Resolution order:
+#   1. Explicit `color_mapping:` block in brand.yml — user says
+#      "primary: editorial-magenta" and we look that name up in DESIGN.md.
+#   2. Auto-match on semantic names — if DESIGN.md happens to use names like
+#      "primary" / "accent" / "foreground", match them directly.
+def map_colors(design_colors, color_mapping)
+  return {} if design_colors.nil? || design_colors.empty?
+
+  normalized = design_colors.transform_keys { |k| k.to_s.downcase.gsub(/[_\s]/, "-") }
+  explicit = (color_mapping || {}).reject { |_, v| v.to_s.strip.empty? }
+  mapped = {}
+
+  COLOR_SLOTS.each do |slot, candidates|
+    slot_key = slot.tr("-", "_")
+    explicit_name = explicit[slot_key] || explicit[slot]
+
+    if explicit_name
+      normalized_name = explicit_name.to_s.downcase.gsub(/[_\s]/, "-")
+      if normalized.key?(normalized_name)
+        mapped[slot] = normalized[normalized_name].to_s
+        next
+      else
+        warn "color_mapping.#{slot_key} points at '#{explicit_name}' but DESIGN.md has no such token — skipping"
+      end
+    end
+
+    auto = candidates.find { |name| normalized.key?(name) }
+    mapped[slot] = normalized[auto].to_s if auto
+  end
+
+  mapped
+end
+
+# -----------------------------------------------------------------------------
+# Modes
+# -----------------------------------------------------------------------------
+
+def review
+  brand = load_brand
+  design = load_design_tokens
+
+  puts bold("Brand state")
+  puts "=" * 40
+  puts
+
+  puts bold("config/brand.yml")
+  if File.exist?(BRAND_FILE)
+    ok "present"
+    puts "    app.display_name:   #{brand.dig('app', 'display_name')}"
+    puts "    app.tagline:        #{brand.dig('app', 'tagline').to_s.empty? ? dim('(unset)') : brand.dig('app', 'tagline')}"
+    puts "    logo.site:          #{brand.dig('logo', 'site')}"
+    puts "    logo.mailer_url:    #{brand.dig('logo', 'mailer_url').to_s.empty? ? dim('(unset)') : brand.dig('logo', 'mailer_url')}"
+    puts "    favicon.dir:        #{brand.dig('favicon', 'dir')}"
+    puts "    copy.support_email: #{brand.dig('copy', 'support_email')}"
+  else
+    err "missing"
+  end
+  puts
+
+  puts bold("DESIGN.md (Impeccable tokens)")
+  if File.exist?(DESIGN_FILE)
+    ok "present"
+    colors = design["colors"] || {}
+    if colors.any?
+      puts "    #{colors.size} color token#{colors.size == 1 ? '' : 's'}: #{colors.keys.map(&:to_s).sort.join(', ')}"
+      mapped = map_colors(colors, brand["color_mapping"])
+      if mapped.any?
+        puts "    #{mapped.size}/#{COLOR_SLOTS.size} slot#{mapped.size == 1 ? '' : 's'} resolved:"
+        mapped.each { |slot, value| puts "      --color-#{slot}: #{value}" }
+      else
+        warn "no slots resolved — fill in color_mapping in config/brand.yml to match DESIGN.md token names to semantic slots"
+      end
+    else
+      warn "no colors block found"
+    end
+  else
+    err "missing — run #{bold('/impeccable teach')} in Claude Code to create it"
+  end
+  puts
+
+  puts bold("PRODUCT.md (Impeccable design context)")
+  File.exist?(PRODUCT_FILE) ? ok("present") : err("missing — run #{bold('/impeccable teach')} to create it")
+  puts
+
+  puts bold("Asset files")
+  logo_path = File.join(APP_ROOT, "app", "assets", "images", brand.dig("logo", "site").to_s)
+  File.exist?(logo_path) ? ok("app/assets/images/#{brand.dig('logo', 'site')}") : warn("logo not found at #{logo_path.sub(APP_ROOT + '/', '')}")
+
+  favicon_dir = File.join(APP_ROOT, brand.dig("favicon", "dir").to_s)
+  if Dir.exist?(favicon_dir)
+    favicons = Dir.glob(File.join(favicon_dir, "{favicon.ico,icon.png,icon.svg,apple-touch-icon.png,manifest.webmanifest}"))
+    if favicons.any?
+      ok "#{favicons.size} favicon file#{favicons.size == 1 ? '' : 's'} in #{brand.dig('favicon', 'dir')}/"
+    else
+      warn "no favicon files in #{brand.dig('favicon', 'dir')}/ (drop favicon.ico, icon.png, icon.svg, apple-touch-icon.png)"
+    end
+  end
+  puts
+
+  puts dim("Next steps:")
+  puts dim("  edit config/brand.yml  — update app name, logo, favicon, color_mapping by hand")
+  puts dim("  bin/setup_brand apply  — write theme.css, logo partial, mailer header from current state")
+end
+
+def apply
+  brand = load_brand
+  design = load_design_tokens
+
+  puts bold("Applying brand state")
+  puts
+
+  apply_theme(design, brand["color_mapping"])
+  apply_logo_partial(brand)
+  apply_mailer_header(brand)
+  apply_favicon_tags(brand)
+
+  puts
+  ok "done — review the diff and commit"
+end
+
+def apply_theme(design, color_mapping)
+  colors = design["colors"] || {}
+  mapped = map_colors(colors, color_mapping)
+
+  if mapped.empty?
+    if colors.empty?
+      warn "DESIGN.md has no colors — run '/impeccable teach' in Claude Code, then re-run apply"
+    else
+      warn "no color slots resolved — fill in color_mapping in config/brand.yml"
+      warn "  DESIGN.md tokens: #{colors.keys.map(&:to_s).sort.join(', ')}"
+      warn "  example:  color_mapping: { primary: \"#{colors.keys.first}\", accent: \"...\" }"
+    end
+    warn "theme.css left unchanged"
+    return
+  end
+
+  unless File.exist?(THEME_FILE)
+    err "theme.css not found at #{THEME_FILE.sub(APP_ROOT + '/', '')}"
+    return
+  end
+
+  new_block = mapped.map { |slot, value|
+    "  --color-#{slot}: #{value};"
+  }.join("\n")
+
+  content = File.read(THEME_FILE)
+  managed = <<~CSS.rstrip
+    /* #{BEGIN_MARKER} — managed by bin/setup_brand. Edit DESIGN.md, then re-run apply. */
+    @theme inline {
+    #{new_block}
+    }
+    /* #{END_MARKER} */
+  CSS
+
+  if content.include?(BEGIN_MARKER) && content.include?(END_MARKER)
+    content = content.sub(/\/\* #{BEGIN_MARKER}.*?#{END_MARKER} \*\//m, managed)
+  else
+    warn "no SETUP_BRAND markers in theme.css — appending managed block at end"
+    content = content.rstrip + "\n\n" + managed + "\n"
+  end
+
+  File.write(THEME_FILE, content)
+  ok "wrote #{mapped.size} color slot#{mapped.size == 1 ? '' : 's'} to theme.css"
+end
+
+def apply_logo_partial(brand)
+  logo_file = brand.dig("logo", "site").to_s
+  alt = brand.dig("logo", "alt").to_s
+  css_class = brand.dig("logo", "css_class").to_s
+  name = brand.dig("app", "display_name").to_s
+  logo_exists = File.exist?(File.join(APP_ROOT, "app", "assets", "images", logo_file))
+
+  body =
+    if logo_file.empty? || !logo_exists
+      <<~ERB.rstrip
+        <%# #{BEGIN_MARKER} — managed by bin/setup_brand. Edit config/brand.yml, then re-run apply. %>
+        <%# No logo file found at app/assets/images/#{logo_file} — using text logo. %>
+        <%= link_to root_path, class: "flex items-center gap-2" do %>
+          <span class="font-bold text-lg text-foreground">#{name}</span>
+        <% end %>
+        <%# #{END_MARKER} %>
+      ERB
+    else
+      <<~ERB.rstrip
+        <%# #{BEGIN_MARKER} — managed by bin/setup_brand. Edit config/brand.yml, then re-run apply. %>
+        <%= link_to root_path, class: "flex items-center gap-2" do %>
+          <%= image_tag "#{logo_file}", alt: "#{alt}", class: "#{css_class}" %>
+          <span class="font-bold text-lg text-foreground">#{name}</span>
+        <% end %>
+        <%# #{END_MARKER} %>
+      ERB
+    end
+
+  FileUtils.mkdir_p(File.dirname(LOGO_PARTIAL))
+  File.write(LOGO_PARTIAL, body + "\n")
+  ok "wrote #{LOGO_PARTIAL.sub(APP_ROOT + '/', '')}"
+end
+
+def apply_mailer_header(brand)
+  name = brand.dig("app", "display_name").to_s
+  mailer_url = brand.dig("logo", "mailer_url").to_s
+
+  body =
+    if mailer_url.empty?
+      <<~ERB.rstrip
+        <%# #{BEGIN_MARKER} — managed by bin/setup_brand. Edit config/brand.yml, then re-run apply. %>
+        <%# Mailer header — rendered inside the mailer layout's .header div %>
+        <strong style="font-size: 20px; color: #1a1a1a; font-family: Arial, Helvetica, sans-serif;">
+          #{name}
+        </strong>
+        <%# #{END_MARKER} %>
+      ERB
+    else
+      <<~ERB.rstrip
+        <%# #{BEGIN_MARKER} — managed by bin/setup_brand. Edit config/brand.yml, then re-run apply. %>
+        <%# Mailer header — rendered inside the mailer layout's .header div %>
+        <img src="#{mailer_url}" alt="#{name}" style="height: 32px; width: auto; display: block;">
+        <%# #{END_MARKER} %>
+      ERB
+    end
+
+  FileUtils.mkdir_p(File.dirname(MAILER_HEADER))
+  File.write(MAILER_HEADER, body + "\n")
+  ok "wrote #{MAILER_HEADER.sub(APP_ROOT + '/', '')}"
+end
+
+def apply_favicon_tags(brand)
+  favicon_dir = brand.dig("favicon", "dir").to_s
+  abs = File.join(APP_ROOT, favicon_dir)
+
+  unless Dir.exist?(abs)
+    warn "favicon directory #{favicon_dir}/ does not exist — skipping layout tag update"
+    return
+  end
+
+  tags = []
+  tags << '<link rel="icon" href="/favicon.ico" sizes="any">' if File.exist?(File.join(abs, "favicon.ico"))
+  tags << '<link rel="icon" href="/icon.svg" type="image/svg+xml">' if File.exist?(File.join(abs, "icon.svg"))
+  tags << '<link rel="icon" href="/icon.png" type="image/png">' if File.exist?(File.join(abs, "icon.png"))
+  tags << '<link rel="apple-touch-icon" href="/apple-touch-icon.png">' if File.exist?(File.join(abs, "apple-touch-icon.png"))
+  tags << '<link rel="manifest" href="/manifest.webmanifest">' if File.exist?(File.join(abs, "manifest.webmanifest"))
+
+  if tags.empty?
+    warn "no favicon files found in #{favicon_dir}/ — layout tags left unchanged"
+    return
+  end
+
+  unless File.exist?(LAYOUT_FILE)
+    err "application layout not found at #{LAYOUT_FILE.sub(APP_ROOT + '/', '')}"
+    return
+  end
+
+  managed = <<~ERB.rstrip
+    <%# #{BEGIN_MARKER} — managed by bin/setup_brand. Edit config/brand.yml, then re-run apply. %>
+    #{tags.join("\n    ")}
+    <%# #{END_MARKER} %>
+  ERB
+
+  content = File.read(LAYOUT_FILE)
+
+  if content.include?(BEGIN_MARKER) && content.include?(END_MARKER)
+    content = content.sub(/<%# #{BEGIN_MARKER}.*?#{END_MARKER} %>/m, managed)
+    File.write(LAYOUT_FILE, content)
+    ok "updated favicon <link> tags in application layout"
+  else
+    warn "no SETUP_BRAND markers found in application layout — add them manually around the favicon <link> tags to enable auto-management"
+    warn "  expected pattern:"
+    warn "    <%# SETUP_BRAND:BEGIN %>"
+    warn "    <link rel=\"icon\" ...>"
+    warn "    <%# SETUP_BRAND:END %>"
+  end
+end
+
+def usage
+  puts <<~USAGE
+    Usage: bin/setup_brand [COMMAND]
+
+    Commands:
+      (none)    Print current brand state (review mode)
+      apply     Write derived files from config/brand.yml + DESIGN.md
+      help      Show this message
+
+    Files read:
+      config/brand.yml  — Rails wiring (app name, logo, favicon, mailer, color_mapping)
+      DESIGN.md         — Impeccable design tokens (colors, typography)
+
+    Files written by `apply`:
+      app/assets/tailwind/application/theme.css
+      app/views/shared/header/_logo.html.erb
+      app/views/shared/mailer/_header.html.erb
+      app/views/layouts/application.html.erb (favicon <link> tags only)
+
+    Typical flow:
+      1. Run `/impeccable teach` in Claude Code        → writes DESIGN.md + PRODUCT.md
+      2. Edit config/brand.yml (color_mapping + logo)  → tell Rails which DESIGN.md token is "primary", etc.
+      3. Drop your logo in app/assets/images/          → filename set in logo.site
+      4. Run `bin/setup_brand apply`                   → propagates everything
+  USAGE
+end
+
+# -----------------------------------------------------------------------------
+# Entry
+# -----------------------------------------------------------------------------
+
+case ARGV[0]
+when nil, "review", "status" then review
+when "apply"                 then apply
+when "-h", "--help", "help"  then usage
+else
+  err "unknown command: #{ARGV[0].inspect}"
+  puts
+  usage
+  exit 1
+end

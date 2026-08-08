@@ -1,0 +1,25 @@
+@layer components {
+  .admin-breadcrumb {
+    @apply flex mb-4;
+  }
+
+  .admin-breadcrumb__list {
+    @apply inline-flex items-center space-x-1 md:space-x-3;
+  }
+
+  .admin-breadcrumb__item {
+    @apply inline-flex items-center;
+  }
+
+  .admin-breadcrumb__link {
+    @apply inline-flex items-center text-sm font-medium text-gray-700 hover:text-blue-600;
+  }
+
+  .admin-breadcrumb__separator {
+    @apply flex items-center;
+  }
+
+  .admin-breadcrumb__current {
+    @apply ml-1 text-sm font-medium text-gray-500 md:ml-2;
+  }
+}

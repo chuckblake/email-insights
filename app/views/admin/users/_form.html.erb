@@ -1,0 +1,72 @@
+<%= form_with model: [:admin, user], class: "admin-form" do |f| %>
+  <% if user.errors.any? %>
+    <div class="admin-error">
+      <h3 class="admin-error__title"><%= pluralize(user.errors.count, "error") %> prohibited this user from being saved:</h3>
+      <ul class="admin-error__list">
+        <% user.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="admin-form__group">
+    <%= f.label :email_address, class: "admin-label" %>
+    <%= f.email_field :email_address, class: "admin-input" %>
+  </div>
+
+  <div class="admin-form__group">
+    <%= f.label :first_name, class: "admin-label" %>
+    <%= f.text_field :first_name, class: "admin-input" %>
+  </div>
+
+  <div class="admin-form__group">
+    <%= f.label :last_name, class: "admin-label" %>
+    <%= f.text_field :last_name, class: "admin-input" %>
+  </div>
+
+  <div class="admin-form__group">
+    <%= f.label :account_id, "Account", class: "admin-label" %>
+    <%= f.collection_select :account_id, Account.order(:name), :id, :name, { prompt: "Select an account" }, class: "admin-select" %>
+    <% if user.new_record? %>
+      <p class="admin-field-help">Leave blank to auto-create an account from the email address</p>
+    <% end %>
+  </div>
+
+  <div class="admin-form__group">
+    <%= f.label :role, class: "admin-label" %>
+    <%= f.select :role, User.roles.keys.map { |r| [r.humanize, r] }, {}, class: "admin-select" %>
+    <p class="admin-field-help">Role is product-level (e.g. admins are blog authors) — it does not grant admin panel access</p>
+  </div>
+
+  <div class="admin-form__group">
+    <% editing_self = user == Current.true_user %>
+    <label class="flex items-center gap-2.5 <%= editing_self ? "cursor-not-allowed opacity-60" : "cursor-pointer" %>">
+      <%= f.check_box :staff, class: "h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500", disabled: editing_self %>
+      <span class="admin-label !mb-0">Staff</span>
+    </label>
+    <% if editing_self %>
+      <p class="admin-field-help">You cannot change your own staff access</p>
+    <% else %>
+      <p class="admin-field-help">Staff can access the admin panel, impersonate users, and bypass paywalls</p>
+    <% end %>
+  </div>
+
+  <div class="admin-form__group">
+    <%= f.label :password, user.new_record? ? "Password" : "New Password (leave blank to keep current)", class: "admin-label" %>
+    <%= f.password_field :password, class: "admin-input", required: user.new_record?, autocomplete: "new-password" %>
+    <% unless user.new_record? %>
+      <p class="admin-field-help">Leave blank to keep the current password</p>
+    <% end %>
+  </div>
+
+  <div class="admin-form__group">
+    <%= f.label :password_confirmation, class: "admin-label" %>
+    <%= f.password_field :password_confirmation, class: "admin-input", required: user.new_record?, autocomplete: "new-password" %>
+  </div>
+
+  <div class="admin-form__actions">
+    <%= f.submit user.new_record? ? "Create User" : "Update User", class: "admin-button admin-button--primary admin-button--md" %>
+    <%= link_to "Cancel", admin_users_path, class: "admin-button admin-button--secondary admin-button--md" %>
+  </div>
+<% end %>

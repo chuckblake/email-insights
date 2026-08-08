@@ -1,0 +1,50 @@
+# SolidQueue worker + dispatcher configuration.
+#
+# `dispatchers` claim ready jobs and lease them to workers.
+# `workers` pull jobs from the named `queues` list and run them on threads.
+#
+# Tune `threads` for CPU-bound vs I/O-bound jobs:
+# - I/O heavy (HTTP, DB, mail): higher thread counts are fine
+# - CPU heavy: stay close to your core count
+#
+# `polling_interval` is the idle poll (jobs are picked up immediately when
+# the dispatcher leases them; polling is the safety net).
+
+default: &default
+  dispatchers:
+    - polling_interval: 1
+      batch_size: 500
+      concurrency_maintenance_interval: 300
+  workers:
+    - queues: "*"
+      threads: 5
+      processes: 1
+      polling_interval: 0.1
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+production:
+  dispatchers:
+    - polling_interval: 1
+      batch_size: 500
+      concurrency_maintenance_interval: 300
+  workers:
+    # High-priority worker — stays responsive under load
+    - queues: [ critical ]
+      threads: 6
+      processes: 1
+      polling_interval: 0.1
+    # Main worker — most jobs land here
+    - queues: [ default, admin ]
+      threads: 5
+      processes: 1
+      polling_interval: 0.1
+    # Low-priority worker — slow poll, small pool
+    - queues: [ low_priority ]
+      threads: 2
+      processes: 1
+      polling_interval: 0.5

@@ -1,0 +1,40 @@
+/* Shared flash message bar styles
+ * These provide base styling for flash messages in both admin and application layouts.
+ * Color variants match the notification toast tokens from variables.css.
+ *
+ * Structure:
+ *   .flash-message         — base flash styling
+ *   .flash-message--notice/success/alert/warning — color variants
+ */
+
+@layer components {
+  .flash-message {
+    @apply rounded-lg shadow-lg border p-4 flex items-start gap-3;
+  }
+
+  .flash-message--notice,
+  .flash-message--success {
+    background-color: var(--toast-success-bg);
+    border-color: var(--toast-success-border);
+    color: var(--toast-success-text);
+  }
+
+  .flash-message--alert,
+  .flash-message--error {
+    background-color: var(--toast-error-bg);
+    border-color: var(--toast-error-border);
+    color: var(--toast-error-text);
+  }
+
+  .flash-message--warning {
+    background-color: var(--toast-warning-bg);
+    border-color: var(--toast-warning-border);
+    color: var(--toast-warning-text);
+  }
+
+  .flash-message--info {
+    background-color: var(--toast-info-bg);
+    border-color: var(--toast-info-border);
+    color: var(--toast-info-text);
+  }
+}

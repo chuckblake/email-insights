@@ -1,0 +1,56 @@
+<div class="admin-card p-6">
+    <h2 class="admin-card__title">Badges</h2>
+    <p class="text-sm text-gray-500 mb-6">
+      Status badges for categorizing items. Combine
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">.admin-badge</code>
+      with a color modifier.
+    </p>
+
+    <div class="mb-8">
+      <p class="text-xs font-mono text-gray-400 mb-3">admin_badge helper with auto-mapping</p>
+      <div class="flex flex-wrap gap-6 items-center">
+        <div class="text-center">
+          <%= admin_badge("Admin") %>
+          <p class="text-xs text-gray-400 mt-2 font-mono">auto: --purple</p>
+        </div>
+        <div class="text-center">
+          <%= admin_badge("Inactive") %>
+          <p class="text-xs text-gray-400 mt-2 font-mono">auto: --gray</p>
+        </div>
+        <div class="text-center">
+          <%= admin_badge("Active") %>
+          <p class="text-xs text-gray-400 mt-2 font-mono">auto: --green</p>
+        </div>
+        <div class="text-center">
+          <%= admin_badge("Failed") %>
+          <p class="text-xs text-gray-400 mt-2 font-mono">auto: --red</p>
+        </div>
+        <div class="text-center">
+          <%= admin_badge("Pending") %>
+          <p class="text-xs text-gray-400 mt-2 font-mono">auto: --yellow</p>
+        </div>
+        <div class="text-center">
+          <%= admin_badge("Processing") %>
+          <p class="text-xs text-gray-400 mt-2 font-mono">auto: --blue</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p class="text-xs font-mono text-gray-400 mb-3">admin_badge with explicit variant:</p>
+      <div class="flex flex-wrap gap-6 items-center">
+        <div class="text-center">
+          <%= admin_badge("Custom", variant: :purple) %>
+          <p class="text-xs text-gray-400 mt-2 font-mono">variant: :purple</p>
+        </div>
+        <div class="text-center">
+          <%= admin_badge("Custom", variant: :green) %>
+          <p class="text-xs text-gray-400 mt-2 font-mono">variant: :green</p>
+        </div>
+        <div class="text-center">
+          <%= admin_badge("Custom", variant: :red) %>
+          <p class="text-xs text-gray-400 mt-2 font-mono">variant: :red</p>
+        </div>
+      </div>
+    </div>
+  </div>

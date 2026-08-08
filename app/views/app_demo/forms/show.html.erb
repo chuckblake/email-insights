@@ -1,0 +1,231 @@
+<% content_for :title, "Forms Demo" %>
+<div data-controller="escape-redirect" data-escape-redirect-url-value="/app_demo">
+
+<h1 class="admin-page-title mb-2">Forms</h1>
+<p class="text-sm text-gray-500 mb-8">Press <kbd class="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs font-mono">Esc</kbd> to return to app demo index.</p>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# Section 1: Character Count Textarea                                     %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6 mb-8">
+  <h2 class="admin-card__title mb-1">Character Count Textarea</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    Uses <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">char_count_controller</code> with
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">data-char-count-max-value="280"</code>.
+    The counter turns red when the limit is exceeded.
+  </p>
+
+  <div data-controller="char-count" data-char-count-max-value="280">
+    <div class="admin-form__group">
+      <label class="admin-label" for="demo-textarea">Bio</label>
+      <textarea
+        id="demo-textarea"
+        class="admin-textarea"
+        rows="4"
+        placeholder="Write something to see the character counter..."
+        data-char-count-target="input"
+        data-action="input->char-count#update"
+      ></textarea>
+      <p class="text-xs text-gray-400 mt-1">
+        <span data-char-count-target="count" class="text-gray-400">0</span>/280 characters
+      </p>
+    </div>
+  </div>
+</section>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# Section 2: Reveal Controller                                            %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6 mb-8">
+  <h2 class="admin-card__title mb-1">Reveal Controller</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    Uses <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">reveal_controller</code>.
+    A checkbox toggles visibility of the "Advanced Options" section via
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">data-action="change->reveal#toggle"</code>.
+  </p>
+
+  <div data-controller="reveal">
+    <div class="admin-form__group">
+      <label class="inline-flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" data-action="change->reveal#toggle">
+        <span class="admin-label" style="display: inline;">Show Advanced Options</span>
+      </label>
+    </div>
+
+    <div data-reveal-target="content" class="hidden mt-4 p-4 bg-gray-50 rounded-md border border-gray-200 space-y-4">
+      <h3 class="text-sm font-semibold text-gray-700">Advanced Options</h3>
+      <div class="admin-form__group">
+        <label class="admin-label" for="demo-api-key">API Key</label>
+        <input type="text" id="demo-api-key" class="admin-input" placeholder="sk-..." readonly>
+        <p class="admin-field-help">Your secret API key for external integrations.</p>
+      </div>
+      <div class="admin-form__group">
+        <label class="admin-label" for="demo-rate-limit">Rate Limit</label>
+        <select id="demo-rate-limit" class="admin-select">
+          <option>100 requests/min</option>
+          <option>500 requests/min</option>
+          <option>1000 requests/min</option>
+        </select>
+      </div>
+      <div class="admin-form__group">
+        <label class="admin-label" for="demo-webhook-url">Webhook URL</label>
+        <input type="url" id="demo-webhook-url" class="admin-input" placeholder="https://example.com/webhooks">
+        <p class="admin-field-help">We'll POST event payloads to this URL.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# Section 3: Form Component Classes                                       %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6 mb-8">
+  <h2 class="admin-card__title mb-1">Form Component Classes</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    All admin form CSS classes demonstrated together. The outer
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">&lt;form&gt;</code> uses
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">.admin-form</code>.
+  </p>
+
+  <form class="admin-form" onsubmit="return false;">
+    <%# Text Input %>
+    <div class="admin-form__group">
+      <label class="admin-label" for="demo-name">Full Name
+        <span class="text-xs font-normal text-gray-400 ml-1">.admin-input</span>
+      </label>
+      <input type="text" id="demo-name" class="admin-input" placeholder="Jane Doe">
+      <p class="admin-field-help">.admin-field-help &mdash; Help text below the input</p>
+    </div>
+
+    <%# Email with Error %>
+    <div class="admin-form__group">
+      <label class="admin-label" for="demo-email">Email Address
+        <span class="text-xs font-normal text-gray-400 ml-1">.admin-input</span>
+      </label>
+      <input type="email" id="demo-email" class="admin-input" value="not-an-email">
+      <p class="admin-field-error">.admin-field-error &mdash; Please enter a valid email address</p>
+    </div>
+
+    <%# Select %>
+    <div class="admin-form__group">
+      <label class="admin-label" for="demo-role">Role
+        <span class="text-xs font-normal text-gray-400 ml-1">.admin-select</span>
+      </label>
+      <select id="demo-role" class="admin-select">
+        <option>Member</option>
+        <option>Admin</option>
+        <option>Owner</option>
+      </select>
+      <p class="admin-field-help">Choose the user's permission level.</p>
+    </div>
+
+    <%# Textarea %>
+    <div class="admin-form__group">
+      <label class="admin-label" for="demo-notes">Notes
+        <span class="text-xs font-normal text-gray-400 ml-1">.admin-textarea</span>
+      </label>
+      <textarea id="demo-notes" class="admin-textarea" rows="3" placeholder="Additional notes..."></textarea>
+    </div>
+
+    <%# Form Actions %>
+    <div class="admin-form__actions">
+      <button type="button" class="admin-button admin-button--primary admin-button--md">Save</button>
+      <button type="button" class="admin-button admin-button--secondary admin-button--md">Cancel</button>
+      <span class="text-xs text-gray-400 ml-2">.admin-form__actions</span>
+    </div>
+  </form>
+</section>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# Section 4: Button Variants                                              %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6 mb-8">
+  <h2 class="admin-card__title mb-1">Button Variants</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    All 9 combinations of color (<code class="text-xs bg-gray-100 px-1 py-0.5 rounded">--primary</code>,
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">--secondary</code>,
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">--danger</code>) and size
+    (<code class="text-xs bg-gray-100 px-1 py-0.5 rounded">--sm</code>,
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">--md</code>,
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">--lg</code>).
+    Each button uses <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">.admin-button</code> as the base class.
+  </p>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left">
+      <thead>
+        <tr class="border-b border-gray-200">
+          <th class="py-3 pr-4 text-xs font-medium text-gray-500 uppercase tracking-wider">Variant</th>
+          <th class="py-3 px-4 text-xs font-medium text-gray-500 uppercase tracking-wider text-center">--sm</th>
+          <th class="py-3 px-4 text-xs font-medium text-gray-500 uppercase tracking-wider text-center">--md</th>
+          <th class="py-3 px-4 text-xs font-medium text-gray-500 uppercase tracking-wider text-center">--lg</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="border-b border-gray-100">
+          <td class="py-4 pr-4 text-sm font-medium text-gray-700">--primary</td>
+          <td class="py-4 px-4 text-center">
+            <button type="button" class="admin-button admin-button--primary admin-button--sm">Primary SM</button>
+          </td>
+          <td class="py-4 px-4 text-center">
+            <button type="button" class="admin-button admin-button--primary admin-button--md">Primary MD</button>
+          </td>
+          <td class="py-4 px-4 text-center">
+            <button type="button" class="admin-button admin-button--primary admin-button--lg">Primary LG</button>
+          </td>
+        </tr>
+        <tr class="border-b border-gray-100">
+          <td class="py-4 pr-4 text-sm font-medium text-gray-700">--secondary</td>
+          <td class="py-4 px-4 text-center">
+            <button type="button" class="admin-button admin-button--secondary admin-button--sm">Secondary SM</button>
+          </td>
+          <td class="py-4 px-4 text-center">
+            <button type="button" class="admin-button admin-button--secondary admin-button--md">Secondary MD</button>
+          </td>
+          <td class="py-4 px-4 text-center">
+            <button type="button" class="admin-button admin-button--secondary admin-button--lg">Secondary LG</button>
+          </td>
+        </tr>
+        <tr>
+          <td class="py-4 pr-4 text-sm font-medium text-gray-700">--danger</td>
+          <td class="py-4 px-4 text-center">
+            <button type="button" class="admin-button admin-button--danger admin-button--sm">Danger SM</button>
+          </td>
+          <td class="py-4 px-4 text-center">
+            <button type="button" class="admin-button admin-button--danger admin-button--md">Danger MD</button>
+          </td>
+          <td class="py-4 px-4 text-center">
+            <button type="button" class="admin-button admin-button--danger admin-button--lg">Danger LG</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# Section 5: Escape Redirect                                              %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6">
+  <h2 class="admin-card__title mb-1">Escape Redirect</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    This page uses <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">escape_redirect_controller</code>
+    on the outermost container with
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">data-escape-redirect-url-value="/app_demo"</code>.
+    Pressing the <kbd class="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs font-mono">Esc</kbd>
+    key anywhere on this page navigates back to the App Demo index.
+  </p>
+  <p class="text-sm text-gray-600">
+    This pattern is useful for edit/detail pages where users expect Escape to act as "cancel and go back."
+    The controller listens on <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">document</code> for
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">keydown</code> events and redirects via
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">window.location.href</code>.
+  </p>
+</section>
+
+</div>

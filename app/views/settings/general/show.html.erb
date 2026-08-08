@@ -1,0 +1,59 @@
+<% content_for :title, "Profile Settings" %>
+<%= render layout: "settings/shared/wrapper" do %>
+<div class="space-y-6">
+  <div>
+    <h2 class="text-lg font-medium text-gray-900 dark:text-white">Profile</h2>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Your personal information.</p>
+  </div>
+
+  <%# Exemplar AppFormBuilder form — labeled_field renders label + input +
+      inline validation errors in the standard settings styling.
+      See docs/conventions/frontend/forms.md. %>
+  <%= form_with model: @user, url: settings_general_path, method: :patch, class: "space-y-6" do |f| %>
+    <% if @user.errors[:base].any? %>
+      <div class="rounded-lg bg-red-50 dark:bg-red-900/20 p-4 text-sm text-red-700 dark:text-red-400">
+        <ul class="list-disc list-inside space-y-1">
+          <% @user.errors.full_messages_for(:base).each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <!-- Avatar and Name -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <div class="flex items-start gap-4">
+        <!-- Avatar placeholder -->
+        <div class="w-16 h-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-medium uppercase shrink-0">
+          <%= @user.first_name&.first || @user.email_address.first %>
+        </div>
+
+        <div class="flex-1 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <%= f.labeled_field :first_name, placeholder: "First name" %>
+            <%= f.labeled_field :last_name, placeholder: "Last name" %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Email (read-only) -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        Email address
+      </label>
+      <div class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50 px-3 py-2 text-gray-500 dark:text-gray-400">
+        <%= @user.email_address %>
+      </div>
+      <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+        Contact support to change your email address.
+      </p>
+    </div>
+
+    <!-- Submit -->
+    <div class="flex justify-end">
+      <%= f.submit_button "Save changes" %>
+    </div>
+  <% end %>
+</div>
+<% end %>

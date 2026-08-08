@@ -1,0 +1,7 @@
+/* Form element styles — inputs, selects, textareas, buttons.
+ *
+ * Examples:
+ *   .form-input { @apply block w-full rounded-md border border-input px-3 py-2 shadow-sm
+ *                        focus:border-primary focus:ring-1 focus:ring-ring; }
+ *   .btn-primary { @apply bg-primary text-primary-foreground px-4 py-2 rounded-md hover:opacity-90; }
+ */

@@ -1,0 +1,161 @@
+<% content_for :turbo_streams do %>
+  <%= turbo_stream_from :app_demo_ai %>
+  <%= turbo_stream_from "app_demo_ai_chat_#{@chat.id}" %>
+<% end %>
+
+<% content_for :title, "AI System Demo" %>
+<h1 class="admin-page-title mb-8">AI System</h1>
+
+<p class="text-gray-600 mb-8">
+  Interactive demos of the <code>Ai::Client</code> system. Each section demonstrates a different way
+  to interact with LLMs. All calls run in background jobs and broadcast results via Turbo Streams.
+</p>
+
+<%# ── Section 1: Simple Ask ── %>
+<div class="admin-card p-6 mb-6">
+  <h2 class="admin-card__title mb-2">1. Simple Ask — <code>Ai::Client.ask(text)</code></h2>
+  <p class="text-gray-600 text-sm mb-4">
+    The simplest way to call the AI. Send any text prompt directly — no prompt object needed.
+    Uses <code>claude-haiku-4-5</code> by default. Runs in <code>AppDemo::AiAskJob</code>.
+  </p>
+
+  <%= form_with url: ask_app_demo_ai_index_path, method: :post, class: "space-y-3",
+      data: { controller: "textarea", action: "turbo:submit-end->textarea#reset" } do |f| %>
+    <div>
+      <%= f.label :prompt_text, "Your prompt", class: "admin-label" %>
+      <%= f.text_area :prompt_text, rows: 3, class: "admin-input w-full",
+          placeholder: "Ask anything... e.g. 'Explain Ruby's GIL in 2 sentences'",
+          data: { textarea_target: "input", action: "keydown.enter->textarea#submitOnEnter input->textarea#resize" } %>
+    </div>
+    <div class="flex justify-end">
+      <%= f.submit "Send", class: "admin-button admin-button--primary admin-button--md" %>
+    </div>
+  <% end %>
+
+  <div id="simple_ask_response" class="mt-4">
+    <% if (r = @responses.find { |r| r.method_name == "simple_ask" }) %>
+      <%= render "app_demo/ai/response_card", response: r %>
+    <% end %>
+  </div>
+</div>
+
+<%# ── Section 2: Prompt Object ── %>
+<div class="admin-card p-6 mb-6">
+  <h2 class="admin-card__title mb-2">2. Prompt Object — <code>Ai::Client.from_prompt(prompt)</code></h2>
+  <p class="text-gray-600 text-sm mb-4">
+    Uses a prompt class with <code>include Ai::Promptable</code>. The prompt defines its own
+    system prompt, model, temperature, and provider via a class-level DSL. You provide the input text.
+  </p>
+
+  <%= form_with url: prompt_object_app_demo_ai_index_path, method: :post, class: "space-y-3",
+      data: { controller: "textarea", action: "turbo:submit-end->textarea#reset" } do |f| %>
+    <div>
+      <%= f.label :prompt_class, "Prompt class", class: "admin-label" %>
+      <%= f.select :prompt_class, [
+        ["Summarizer — summarizes your text in 2-3 sentences", "Summarizer"],
+        ["CodeReviewer — reviews code for bugs, style, security", "CodeReviewer"]
+      ], {}, class: "admin-input w-full" %>
+    </div>
+    <div>
+      <%= f.label :prompt_text, "Input", class: "admin-label" %>
+      <%= f.text_area :prompt_text, rows: 4, class: "admin-input w-full",
+          placeholder: "Paste text to summarize or code to review...",
+          data: { textarea_target: "input", action: "keydown.enter->textarea#submitOnEnter input->textarea#resize" } %>
+    </div>
+    <div class="flex justify-end">
+      <%= f.submit "Run Prompt", class: "admin-button admin-button--primary admin-button--md" %>
+    </div>
+  <% end %>
+
+  <div id="prompt_object_response" class="mt-4">
+    <% if (r = @responses.find { |r| r.method_name == "prompt_object" }) %>
+      <%= render "app_demo/ai/response_card", response: r %>
+    <% end %>
+  </div>
+</div>
+
+<%# ── Section 3: PromptEngine ── %>
+<div class="admin-card p-6 mb-6">
+  <h2 class="admin-card__title mb-2">3. PromptEngine — <code>Ai::Client.from_prompt_engine(slug, variables)</code></h2>
+  <p class="text-gray-600 text-sm mb-4">
+    Uses <a href="<%= prompt_engine_path rescue '#' %>" class="text-blue-600 underline" target="_blank">PromptEngine</a>
+    to render a prompt template from the database, then sends it to the AI. Variables are passed as
+    <code>key: value</code> pairs, one per line. Prompts are managed via YAML files in
+    <code>db/data/prompts/</code> and loaded with <code>bin/rails prompts:import</code>.
+  </p>
+
+  <%= form_with url: prompt_engine_app_demo_ai_index_path, method: :post, class: "space-y-3",
+      data: { controller: "textarea", action: "turbo:submit-end->textarea#reset" } do |f| %>
+    <div>
+      <%= f.label :slug, "Prompt slug", class: "admin-label" %>
+      <%= f.text_field :slug, value: "app-demo-greeting", class: "admin-input w-full",
+          placeholder: "app-demo-greeting" %>
+    </div>
+    <div>
+      <%= f.label :prompt_text, "Variables (key: value, one per line)", class: "admin-label" %>
+      <%= f.text_area :prompt_text, rows: 3, class: "admin-input w-full",
+          value: "name: World\ntone: friendly",
+          data: { textarea_target: "input", action: "keydown.enter->textarea#submitOnEnter input->textarea#resize" } %>
+    </div>
+    <div class="flex justify-end">
+      <%= f.submit "Execute Prompt", class: "admin-button admin-button--primary admin-button--md" %>
+    </div>
+  <% end %>
+
+  <div id="prompt_engine_response" class="mt-4">
+    <% if (r = @responses.find { |r| r.method_name == "prompt_engine" }) %>
+      <%= render "app_demo/ai/response_card", response: r %>
+    <% end %>
+  </div>
+</div>
+
+<%# ── Section 4: Streaming Chat ── %>
+<div class="admin-card p-6 mb-6">
+  <h2 class="admin-card__title mb-2">4. Streaming Chat — <code>RubyLLM.chat.complete { |chunk| broadcast }</code></h2>
+  <p class="text-gray-600 text-sm mb-4">
+    Real-time streaming response with persistent chat history. Each token is broadcast via Turbo Streams
+    as it arrives from the LLM. Your conversation is preserved — continue chatting across page loads.
+    Uses the same pattern as production chat features.
+  </p>
+
+  <div class="border rounded-lg overflow-hidden">
+    <%# Chat messages area %>
+    <div class="h-80 overflow-y-auto p-4 bg-gray-50"
+         data-controller="app-demo-chat"
+         data-app-demo-chat-target="container">
+      <div id="ai-chat-messages" class="space-y-3" data-app-demo-chat-target="messages">
+        <% @chat_messages.each do |message| %>
+          <%= render "app_demo/ai/chat_message", message: message %>
+        <% end %>
+      </div>
+
+      <%= render "app_demo/ai/typing_indicator", visible: false %>
+    </div>
+
+    <%# Chat input %>
+    <div class="border-t border-gray-200 p-4">
+      <%= form_with url: chat_app_demo_ai_index_path, method: :post,
+          data: {
+            controller: "form-reset",
+            action: "turbo:submit-end->form-reset#reset"
+          },
+          class: "flex gap-3" do |f| %>
+        <%= f.hidden_field :chat_id, value: @chat.id %>
+        <%= f.text_field :message, class: "admin-input flex-1",
+            placeholder: "Type a message...",
+            autocomplete: "off",
+            data: { form_reset_target: "field" } %>
+        <%= f.submit "Send", class: "admin-button admin-button--primary admin-button--md" %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="mt-3 flex gap-2">
+    <%= button_to "New Chat", new_chat_app_demo_ai_index_path,
+        method: :post, class: "admin-button admin-button--secondary admin-button--sm" %>
+    <%= button_to "Clear Chat", clear_chat_app_demo_ai_index_path(chat_id: @chat.id),
+        method: :delete, class: "admin-button admin-button--secondary admin-button--sm" %>
+  </div>
+</div>
+
+<%= render "app_demo/ai/embeddings_section" %>

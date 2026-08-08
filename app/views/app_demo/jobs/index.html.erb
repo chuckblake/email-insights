@@ -1,0 +1,39 @@
+<% content_for :turbo_streams do %>
+  <%= turbo_stream_from :app_demo_jobs %>
+<% end %>
+
+<% content_for :title, "Background Jobs Demo" %>
+<h1 class="admin-page-title mb-8">Background Jobs</h1>
+
+<div class="admin-card p-6 mb-6">
+  <h2 class="admin-card__title mb-3">Slow Task — broadcast_replace, broadcast_append, broadcast_log, broadcast_remove</h2>
+  <p class="text-gray-600 mb-4">
+    Clicking <strong>Start Task</strong> enqueues an <code>AppDemo::SlowTaskJob</code>
+    via SolidQueue. The job runs 5 steps, broadcasting a progress bar update
+    (<code>broadcast_replace</code>), a log entry (<code>broadcast_append</code>),
+    and a browser console message (<code>broadcast_log</code>) after each step.
+    When complete, the task card is removed from the DOM after 3 seconds
+    (<code>broadcast_remove</code>). Open your browser console to see the log messages.
+  </p>
+  <p class="text-gray-500 text-sm mb-4">
+    Start multiple tasks to see them update concurrently. Each task gets a unique ID
+    so broadcasts target the correct DOM elements.
+  </p>
+  <%= button_to "Start Task", app_demo_jobs_path, method: :post, class: "admin-button admin-button--primary admin-button--md" %>
+</div>
+
+<div id="app_demo_tasks">
+  <%# Task cards will be appended here by the create action %>
+</div>
+
+<div class="admin-card p-6 mb-6">
+  <h2 class="admin-card__title mb-3">Background Redirect — broadcast_redirect, broadcast_flash</h2>
+  <p class="text-gray-600 mb-4">
+    Clicking <strong>Start Redirect</strong> enqueues an <code>AppDemo::RedirectJob</code>.
+    After ~3 seconds, the job sends a flash message (<code>broadcast_flash</code>) followed
+    by a client-side redirect (<code>broadcast_redirect</code>) to the AppDemo dashboard.
+    This uses the custom <code>redirect_to</code> Turbo Stream action defined in
+    <code>custom_turbo_stream_actions.js</code>.
+  </p>
+  <%= button_to "Start Redirect", redirect_demo_app_demo_jobs_path, method: :post, class: "admin-button admin-button--secondary admin-button--md" %>
+</div>

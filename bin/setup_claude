@@ -1,0 +1,440 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# =============================================================================
+# Claude Code Setup — Interactive Plugin Installer
+# Walks you through recommended Claude Code plugins for this project.
+# Safe to run multiple times (idempotent).
+# =============================================================================
+
+app_name="${PWD##*/}"
+
+echo ""
+echo "Claude Code Setup for $app_name"
+echo "$(printf '=%.0s' $(seq 1 $((24 + ${#app_name}))))"
+echo ""
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+register_marketplace() {
+  local name="$1"
+  local source="$2"
+
+  if claude plugin marketplace list 2>/dev/null | grep -q "$name"; then
+    echo "    ✓ $name (already registered)"
+    return 0
+  fi
+
+  echo "    Adding $name..."
+  if claude plugin marketplace add "$source"; then
+    echo "    ✓ $name registered"
+    return 0
+  else
+    echo "    ✗ $name failed to register"
+    return 1
+  fi
+}
+
+install_plugin() {
+  local plugin="$1"
+  local scope="${2:-project}"
+
+  # Check per-project install state via ~/.claude/plugins/installed_plugins.json.
+  # `claude plugin list` is global — grepping it produces false positives when
+  # the same plugin is installed for a different project (e.g. impeccable
+  # already installed for my_new_app makes us skip installing it for glnc).
+  local plugins_file="$HOME/.claude/plugins/installed_plugins.json"
+  if [ -f "$plugins_file" ] && command -v jq &> /dev/null; then
+    local target_path
+    if [ "$scope" = "project" ]; then
+      target_path="$PWD"
+    else
+      target_path=""
+    fi
+    if jq -e --arg plugin "$plugin" --arg scope "$scope" --arg path "$target_path" '
+          (.plugins[$plugin] // .[$plugin] // [])
+          | map(select(
+              .scope == $scope
+              and ($scope != "project" or (.projectPath // "") == $path)
+            ))
+          | length > 0
+        ' "$plugins_file" > /dev/null 2>&1; then
+      echo "    ✓ $plugin (already installed, $scope scope)"
+      return 0
+    fi
+  fi
+
+  echo "    Installing $plugin ($scope scope)..."
+  if claude plugin install "$plugin" --scope "$scope"; then
+    echo "    ✓ $plugin installed"
+    return 0
+  else
+    echo "    ✗ $plugin failed to install"
+    return 1
+  fi
+}
+
+prompt_yn() {
+  local message="$1"
+  local default="${2:-y}"
+
+  if [ "$default" = "y" ]; then
+    read -rp "$message [Y/n]: " answer
+    answer="${answer:-y}"
+  else
+    read -rp "$message [y/N]: " answer
+    answer="${answer:-n}"
+  fi
+
+  case "$answer" in
+    [yY]*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+prompt_scope() {
+  # UI goes to stderr so $(prompt_scope) captures only the final scope value.
+  echo "" >&2
+  echo "  Installation scope:" >&2
+  echo "    p) Project — available only in this project (recommended)" >&2
+  echo "    g) Global  — available across all your projects" >&2
+  # `read -rp` writes its prompt to stderr, so the menu and prompt stay off stdout.
+  read -rp "  Choose [p/g] (default: p): " scope_choice
+  scope_choice="${scope_choice:-p}"
+  case "$scope_choice" in
+    [gG]*) echo "user" ;;
+    *) echo "project" ;;
+  esac
+}
+
+installed_plugins=()
+
+# ---------------------------------------------------------------------------
+# Step 1: Ensure Claude Code CLI is installed
+# ---------------------------------------------------------------------------
+echo "Step 1: Claude Code CLI"
+
+if command -v claude &> /dev/null; then
+  echo "  ✓ Already installed ($(claude --version 2>/dev/null || echo 'found'))"
+else
+  echo "  Claude Code CLI not found."
+  echo ""
+  echo "  How would you like to install it?"
+  echo ""
+  echo "    1) Install script (recommended — auto-updates)"
+  echo "       curl -fsSL https://claude.ai/install.sh | bash"
+  echo ""
+  echo "    2) Homebrew (manual updates)"
+  echo "       brew install --cask claude-code"
+  echo ""
+  read -rp "  Choose [1/2] (default: 1): " install_method
+  install_method="${install_method:-1}"
+
+  case "$install_method" in
+    2)
+      echo "  Installing via Homebrew..."
+      brew install --cask claude-code
+      ;;
+    *)
+      echo "  Installing via official install script..."
+      curl -fsSL https://claude.ai/install.sh | bash
+      ;;
+  esac
+
+  if ! command -v claude &> /dev/null; then
+    echo ""
+    echo "  ERROR: Claude Code CLI still not found after installation."
+    echo "  You may need to restart your shell or add it to your PATH."
+    exit 1
+  fi
+
+  echo "  ✓ Claude Code CLI installed successfully"
+fi
+
+echo ""
+
+# ---------------------------------------------------------------------------
+# Step 2a: Default plugins (installed without prompting)
+# ---------------------------------------------------------------------------
+# These ship with this generator — they're the skills every generated app is
+# expected to have. Installed unconditionally at project scope. Guarded so a
+# network hiccup doesn't kill the rest of the interactive script.
+#
+# impeccable             — Design fluency (23 /impeccable commands)
+# compound-engineering   — Brainstorm/Plan/Work/Review, plus /ce-compound for
+#                          documenting learnings into docs/solutions/ so the
+#                          planner surfaces them on future work.
+echo "Step 2a: Default plugins"
+echo ""
+echo "  impeccable — Design fluency for frontend development"
+echo "  https://impeccable.style"
+echo ""
+if register_marketplace "impeccable" "pbakaus/impeccable" && \
+   install_plugin "impeccable@impeccable" "project"; then
+  installed_plugins+=("impeccable")
+else
+  echo "    ⚠ Impeccable install failed — continuing without it. Re-run 'bin/setup_claude' later to retry."
+fi
+
+echo ""
+echo "  compound-engineering — Brainstorm, Plan, Work, Review, and learnings loop"
+echo "  https://github.com/EveryInc/compound-engineering-plugin"
+echo ""
+if register_marketplace "compound-engineering-plugin" "https://github.com/EveryInc/compound-engineering-plugin.git" && \
+   install_plugin "compound-engineering@compound-engineering-plugin" "project"; then
+  installed_plugins+=("compound-engineering")
+else
+  echo "    ⚠ compound-engineering install failed — continuing without it. Re-run 'bin/setup_claude' later to retry."
+fi
+
+echo ""
+
+# ---------------------------------------------------------------------------
+# Step 2b: Recommended Plugins (Interactive)
+# ---------------------------------------------------------------------------
+echo "Step 2b: Recommended Plugins"
+echo ""
+
+# --- Core tier ---
+echo "  CORE (recommended for all Rails projects):"
+echo "  ┌─ ruby-lsp — Ruby language server integration for intelligent code assistance"
+echo "  │  https://github.com/anthropics/claude-plugins-official"
+echo "  └─ superpowers — Planning, TDD, debugging, and verification workflows"
+echo "     https://github.com/anthropics/claude-plugins-official"
+echo ""
+
+if prompt_yn "  Install core plugins?"; then
+  scope=$(prompt_scope)
+  echo ""
+  echo "  Registering marketplace..."
+  register_marketplace "claude-plugins-official" "anthropics/claude-plugins-official"
+  echo "  Installing plugins..."
+  install_plugin "ruby-lsp@claude-plugins-official" "$scope"
+  install_plugin "superpowers@claude-plugins-official" "$scope"
+  installed_plugins+=("ruby-lsp" "superpowers")
+fi
+
+echo ""
+
+# --- Workflow tier ---
+# Note: compound-engineering is installed by default in Step 2a. This tier
+# covers additional interactive workflow helpers.
+echo "  WORKFLOW (recommended for team development):"
+echo "  └─ plan-interview — Refine implementation plans through structured questioning"
+echo "     https://github.com/aviflombaum/claude-code-in-avinyc"
+echo ""
+
+if prompt_yn "  Install workflow plugins?"; then
+  scope=$(prompt_scope)
+  echo ""
+  echo "  Registering marketplaces..."
+  register_marketplace "claude-code-in-avinyc" "aviflombaum/claude-code-in-avinyc"
+  echo "  Installing plugins..."
+  install_plugin "plan-interview@claude-code-in-avinyc" "$scope"
+  installed_plugins+=("plan-interview")
+fi
+
+echo ""
+
+# --- Specialized tier ---
+echo "  SPECIALIZED (optional — pick what fits your project):"
+echo "  ┌─ feature-dev — Guided feature development with codebase understanding"
+echo "  │  https://github.com/anthropics/claude-plugins-official"
+echo "  ├─ skill-creator — Create and test custom Claude Code skills"
+echo "  │  https://github.com/anthropics/claude-plugins-official"
+echo "  ├─ frontend-design — Production-grade UI generation with high design quality"
+echo "  │  https://github.com/anthropics/claude-plugins-official"
+echo "  └─ design-system — Design system consistency and component patterns"
+echo "     https://github.com/aviflombaum/claude-code-in-avinyc"
+echo ""
+
+if prompt_yn "  Install any specialized plugins?" "n"; then
+  echo ""
+  echo "  Select which to install (y/n for each):"
+  echo ""
+
+  scope=$(prompt_scope)
+  echo ""
+  echo "  Registering marketplaces..."
+  register_marketplace "claude-plugins-official" "anthropics/claude-plugins-official"
+  register_marketplace "claude-code-in-avinyc" "aviflombaum/claude-code-in-avinyc"
+  echo ""
+
+  if prompt_yn "    feature-dev — Guided feature development?" "n"; then
+    install_plugin "feature-dev@claude-plugins-official" "$scope"
+    installed_plugins+=("feature-dev")
+  fi
+
+  if prompt_yn "    skill-creator — Create custom skills?" "n"; then
+    install_plugin "skill-creator@claude-plugins-official" "$scope"
+    installed_plugins+=("skill-creator")
+  fi
+
+  if prompt_yn "    frontend-design — Production UI generation?" "n"; then
+    install_plugin "frontend-design@claude-plugins-official" "$scope"
+    installed_plugins+=("frontend-design")
+  fi
+
+  if prompt_yn "    design-system — Design system consistency?" "n"; then
+    install_plugin "design-system@claude-code-in-avinyc" "$scope"
+    installed_plugins+=("design-system")
+  fi
+fi
+
+echo ""
+
+echo "  NOTE: Convention skills (conventions, conventions-index, conventions-review)"
+echo "  are already bundled in .claude/skills/ — no plugin needed."
+echo ""
+
+# ---------------------------------------------------------------------------
+# Step 3: Competing skill resolution
+# ---------------------------------------------------------------------------
+# If both superpowers and compound-engineering are installed, some skills
+# overlap. Deny the superpowers equivalents since compound-engineering
+# provides the preferred workflows.
+
+has_plugin() {
+  local name="$1"
+  for p in "${installed_plugins[@]+"${installed_plugins[@]}"}"; do
+    if [ "$p" = "$name" ]; then return 0; fi
+  done
+  # Also check already-installed plugins
+  claude plugin list 2>/dev/null | grep -q "$name" 2>/dev/null
+}
+
+if has_plugin "compound-engineering" && has_plugin "superpowers"; then
+  echo "Step 3: Resolving overlapping skills"
+  echo ""
+  echo "  Both compound-engineering and superpowers are installed."
+  echo "  compound-engineering provides preferred versions of some superpowers skills."
+  echo ""
+
+  # Skills where compound-engineering provides the preferred alternative
+  overlapping_skills=(
+    "Skill(writing-plans)"
+    "Skill(write-plan)"
+    "Skill(execute-plan)"
+    "Skill(executing-plans)"
+    "Skill(brainstorming)"
+    "Skill(subagent-driven-development)"
+  )
+
+  # Worktree skill is bundled as cb:worktree, deny competing worktree skills
+  overlapping_skills+=(
+    "Skill(using-git-worktrees)"
+    "Skill(git-worktree)"
+  )
+
+  if prompt_yn "  Deny overlapping superpowers skills in favor of compound-engineering?"; then
+    settings_file=".claude/settings.json"
+
+    if command -v jq &> /dev/null; then
+      deny_json=$(printf '%s\n' "${overlapping_skills[@]}" | jq -R . | jq -s .)
+
+      if [ -f "$settings_file" ]; then
+        jq --argjson deny "$deny_json" '.permissions.deny = ((.permissions.deny // []) + $deny | unique)' \
+          "$settings_file" > "${settings_file}.tmp" && mv "${settings_file}.tmp" "$settings_file"
+      else
+        mkdir -p .claude
+        jq -n --argjson deny "$deny_json" '{"permissions": {"deny": $deny}}' > "$settings_file"
+      fi
+      echo "    ✓ Denied ${#overlapping_skills[@]} overlapping skills"
+    else
+      echo "    ⚠ jq not found — skipping (install jq to enable)"
+    fi
+  else
+    echo "    Skipped — both skill sets remain active"
+  fi
+
+  echo ""
+fi
+
+# ---------------------------------------------------------------------------
+# Step 4: Verify setup
+# ---------------------------------------------------------------------------
+echo "Step 4: Verify setup"
+echo ""
+
+checks_passed=true
+
+if [ -f "CLAUDE.md" ]; then
+  echo "  ✓ CLAUDE.md"
+else
+  echo "  ✗ CLAUDE.md not found"
+  checks_passed=false
+fi
+
+if [ -d ".claude" ]; then
+  echo "  ✓ .claude/ directory"
+else
+  echo "  ✗ .claude/ directory not found"
+  checks_passed=false
+fi
+
+if grep -q '"hooks"' .claude/settings.json 2>/dev/null; then
+  echo "  ✓ Session hooks configured (settings.json)"
+else
+  echo "  ✗ hooks not found in .claude/settings.json"
+  checks_passed=false
+fi
+
+if [ -f ".claude/cb.yml" ]; then
+  echo "  ✓ cb workflow config (.claude/cb.yml)"
+else
+  echo "  ✗ .claude/cb.yml not found"
+  checks_passed=false
+fi
+
+skill_count=$(find .claude/skills -name "SKILL.md" 2>/dev/null | wc -l | tr -d ' ')
+echo "  ✓ $skill_count local skills found"
+
+plugin_count=${#installed_plugins[@]}
+if [ "$plugin_count" -gt 0 ]; then
+  echo "  ✓ $plugin_count plugins installed this session"
+fi
+
+echo ""
+
+if [ "$checks_passed" = true ]; then
+  echo "Claude Code setup complete!"
+else
+  echo "Claude Code setup completed with warnings (see above)."
+fi
+
+echo ""
+echo "Run 'claude' to start a session."
+echo ""
+echo "Available local skills:"
+echo "  /conventions           — Load project coding patterns before writing code"
+echo "  /conventions-index     — Sync convention docs index after adding/removing docs"
+echo "  /conventions-review    — Audit completed work against project conventions"
+echo ""
+echo "Impeccable design commands (installed by default):"
+echo "  /impeccable teach      — One-time setup: gather design context, write PRODUCT.md + DESIGN.md"
+echo "  /impeccable critique   — UX design review"
+echo "  /impeccable audit      — Technical quality checks (a11y, performance, responsive)"
+echo "  /impeccable polish     — Final pass and shipping readiness"
+echo "  (23 commands total — see https://impeccable.style for the full list)"
+echo ""
+echo "Compound Engineering commands (installed by default):"
+echo "  /compound-engineering:ce-brainstorm — Explore a problem before committing to a solution"
+echo "  /compound-engineering:ce-plan       — Structured planning (invoked via /cb:plan)"
+echo "  /compound-engineering:ce-work       — Execute plans (invoked via /cb:work)"
+echo "  /compound-engineering:ce-review     — Multi-persona code review"
+echo "  /compound-engineering:ce-compound   — Document a solved problem → docs/solutions/"
+echo "  (see https://github.com/EveryInc/compound-engineering-plugin for the full list)"
+echo ""
+echo "Learnings loop: run /compound-engineering:ce-compound after non-trivial work."
+echo "Future planning reads docs/solutions/ automatically to surface prior solutions."
+echo ""
+echo "Next: run '/impeccable teach' in a Claude session, then 'bin/setup_brand apply' to wire the result into Rails."
+echo ""
+
+if [ ${#installed_plugins[@]} -gt 0 ]; then
+  echo "Installed plugins provide additional workflows. Run 'claude' and type"
+  echo "'/' to see all available skills from your installed plugins."
+  echo ""
+fi

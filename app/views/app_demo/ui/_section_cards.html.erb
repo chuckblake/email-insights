@@ -1,0 +1,43 @@
+<div class="admin-card p-6">
+    <h2 class="admin-card__title">Cards</h2>
+    <p class="text-sm text-gray-500 mb-6">
+      Card containers using
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">.admin-card</code>,
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">.admin-stat-card</code>, and
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">.admin-card__title</code>.
+    </p>
+
+    <%# Base card via helper %>
+    <div class="mb-8">
+      <p class="text-xs font-mono text-gray-400 mb-3">admin_card helper</p>
+      <%= admin_card(title: "Example Card") do %>
+        <p class="text-sm text-gray-600">This is a basic card component with a title. Cards provide a white background, rounded corners, subtle shadow, and a light border.</p>
+      <% end %>
+    </div>
+
+    <%# Stat cards via helper %>
+    <div class="mb-8">
+      <p class="text-xs font-mono text-gray-400 mb-3">admin_stat_card helper in an .admin-grid</p>
+      <div class="admin-grid">
+        <%= admin_stat_card(label: "Total Users", value: "1,284") %>
+        <%= admin_stat_card(label: "Active Accounts", value: "342") %>
+        <%= admin_stat_card(label: "Monthly Revenue", value: "$48.2k") %>
+      </div>
+    </div>
+
+    <%# Detail list via helpers %>
+    <div>
+      <p class="text-xs font-mono text-gray-400 mb-3">admin_detail_list / admin_detail_item helpers</p>
+      <%= admin_card(title: "User Details") do %>
+        <%= admin_detail_list do %>
+          <%= admin_detail_item(label: "Full Name", value: "Alice Johnson") %>
+          <%= admin_detail_item(label: "Email Address", value: "alice@example.com") %>
+          <%= admin_detail_item(label: "Role") do %>
+            <%= admin_badge("Admin") %>
+          <% end %>
+          <%= admin_detail_item(label: "Account Created", value: "January 15, 2026") %>
+          <%= admin_detail_item(label: "Last Sign In", value: "March 10, 2026 at 2:34 PM") %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>

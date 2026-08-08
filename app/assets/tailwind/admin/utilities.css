@@ -1,0 +1,3 @@
+@utility icon-* {
+  --icon-color: --value(--color-*);
+}

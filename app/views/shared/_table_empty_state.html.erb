@@ -1,0 +1,19 @@
+<%# Generic empty state for data tables %>
+<%# Locals: icon (symbol, svg_icon name), title, description, action_path (optional), action_label (optional) %>
+
+<% icon ||= :inbox %>
+<% title ||= "No items" %>
+<% description ||= "Get started by creating a new item." %>
+
+<div class="data-table__empty">
+  <%= svg_icon(icon, size: 48, css_class: "text-muted-foreground") %>
+  <h3 class="mt-2 text-sm font-medium text-foreground"><%= title %></h3>
+  <p class="mt-1 text-sm text-muted-foreground"><%= description %></p>
+  <% if defined?(action_path) && action_path && defined?(action_label) && action_label %>
+    <div class="mt-6">
+      <%= link_to action_path, class: "btn btn--primary btn--md" do %>
+        <%= action_label %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

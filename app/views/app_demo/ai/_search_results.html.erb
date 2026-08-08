@@ -1,0 +1,23 @@
+<% if results.present? %>
+  <div class="space-y-2">
+    <h4 class="text-sm font-semibold text-gray-700">
+      Results for "<%= truncate(query, length: 80) %>"
+    </h4>
+    <% results.each_with_index do |result, index| %>
+      <div class="text-sm bg-gray-50 rounded p-3 flex justify-between items-start">
+        <div>
+          <span class="text-xs text-gray-400 mr-2">#<%= index + 1 %></span>
+          <% if result.label.present? %>
+            <span class="admin-badge mr-1"><%= result.label %></span>
+          <% end %>
+          <span><%= truncate(result.content, length: 150) %></span>
+        </div>
+        <span class="text-xs text-gray-400 ml-3 whitespace-nowrap">
+          distance: <%= result.neighbor_distance.round(4) %>
+        </span>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <p class="text-sm text-gray-400">No embeddings stored yet. Add some embeddings above first.</p>
+<% end %>

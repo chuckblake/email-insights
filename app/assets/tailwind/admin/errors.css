@@ -1,0 +1,13 @@
+@layer components {
+  .admin-error {
+    @apply mb-6 rounded-md border border-red-200 bg-red-50 p-4;
+  }
+
+  .admin-error__title {
+    @apply text-sm font-medium text-red-800;
+  }
+
+  .admin-error__list {
+    @apply mt-2 list-disc space-y-1 pl-5 text-sm text-red-700;
+  }
+}

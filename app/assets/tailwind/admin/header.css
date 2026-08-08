@@ -1,0 +1,34 @@
+@layer components {
+  .admin-header {
+    @apply flex items-center justify-end border-b border-gray-200 px-6 min-h-12;
+  }
+
+  .admin-header__user {
+    @apply text-sm font-medium text-gray-700;
+  }
+
+  /* Page header — title row (h1 + actions flex between) with description below */
+  .admin-page-header {
+    @apply mb-8;
+  }
+
+  .admin-page-header__row {
+    @apply flex justify-between items-center;
+  }
+
+  .admin-page-header__actions {
+    @apply flex space-x-4;
+  }
+
+  .admin-page-title {
+    @apply text-3xl font-bold text-gray-900;
+  }
+
+  .admin-page-description {
+    @apply text-gray-600 mt-2;
+  }
+
+  .admin-back-link {
+    @apply rounded-md bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50;
+  }
+}

@@ -1,0 +1,29 @@
+<% content_for :title, "Getting started" %>
+<h1 class="text-2xl font-bold text-foreground mb-6">Getting started</h1>
+
+<div class="max-w-3xl space-y-6">
+  <div class="flex items-center justify-between gap-4">
+    <p class="text-sm text-muted-foreground">
+      A few steps to get your account fully set up. Each step checks itself off
+      when you've done it — there's nothing to mark complete by hand.
+    </p>
+    <span class="shrink-0 text-sm font-medium text-muted-foreground">
+      <%= @checklist.completed_count %>/<%= @checklist.total %>
+    </span>
+  </div>
+
+  <% if @checklist.all_complete? %>
+    <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">
+      &#10003; You're all set up. Everything below is done.
+    </div>
+  <% end %>
+
+  <div class="bg-card rounded-lg border border-border p-6">
+    <%= render "shared/onboarding_checklist", checklist: @checklist, detailed: true %>
+  </div>
+
+  <p class="text-sm text-muted-foreground">
+    Want the full picture? The <%= link_to "Support manual", support_path, class: "text-primary hover:underline" %>
+    explains every concept in depth.
+  </p>
+</div>

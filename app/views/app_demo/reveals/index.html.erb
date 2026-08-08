@@ -1,0 +1,102 @@
+<%= admin_page_header(title: "Reveal", description: "Toggle content visibility with reveal_controller. Supports checkbox toggle, value-based matching (radios, selects, links, buttons), and lazy-loaded backend content via Turbo Frames.") %>
+
+<div class="space-y-8">
+  <%# Demo 1: Static content %>
+  <div class="admin-card p-6">
+    <h3 class="admin-card__title mb-2">Static Content — Links &amp; Buttons</h3>
+    <p class="text-sm text-gray-500 mb-4">
+      Uses <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">reveal#match</code> with
+      <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">data-reveal-match-param</code> for links/buttons.
+    </p>
+
+    <div class="flex flex-wrap gap-2 mb-4">
+      <span class="admin-badge">reveal#match</span>
+      <span class="admin-badge">data-reveal-match-param</span>
+      <span class="admin-badge">data-reveal-default-value</span>
+    </div>
+
+    <div data-controller="reveal" data-reveal-default-value="overview">
+      <div class="flex gap-2 mb-4">
+        <a href="#" id="reveal-tab-overview" class="admin-button admin-button--primary admin-button--sm"
+           data-action="click->reveal#match" data-reveal-match-param="overview">Overview</a>
+        <button id="reveal-tab-settings" class="admin-button admin-button--secondary admin-button--sm"
+                data-action="click->reveal#match" data-reveal-match-param="settings">Settings</button>
+        <a href="#" id="reveal-tab-danger" class="admin-button admin-button--secondary admin-button--sm"
+           data-action="click->reveal#match" data-reveal-match-param="danger">Danger Zone</a>
+      </div>
+
+      <div id="reveal-panel-overview" data-reveal-target="content" data-reveal-match-value="overview"
+           class="p-4 bg-blue-50 rounded-lg border border-blue-200">
+        <p class="text-sm text-blue-800">This is the <strong>Overview</strong> panel. Static content, already in the DOM.</p>
+      </div>
+
+      <div id="reveal-panel-settings" data-reveal-target="content" data-reveal-match-value="settings"
+           class="hidden p-4 bg-gray-50 rounded-lg border border-gray-200">
+        <p class="text-sm text-gray-700">These are the <strong>Settings</strong>. Also static content, toggled by a button.</p>
+        <div class="mt-3 space-y-2">
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked class="rounded border-gray-300 text-indigo-600"> Enable notifications
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" class="rounded border-gray-300 text-indigo-600"> Dark mode
+          </label>
+        </div>
+      </div>
+
+      <div id="reveal-panel-danger" data-reveal-target="content" data-reveal-match-value="danger"
+           class="hidden p-4 bg-red-50 rounded-lg border border-red-200">
+        <p class="text-sm text-red-800"><strong>Danger Zone</strong> — destructive actions go here. Triggered by a link.</p>
+      </div>
+    </div>
+  </div>
+
+  <%# Demo 2: Backend-loaded content %>
+  <div class="admin-card p-6">
+    <h3 class="admin-card__title mb-2">Backend Content — Select Loads User Card</h3>
+    <p class="text-sm text-gray-500 mb-4">
+      Uses <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">data-reveal-src</code> on content targets.
+      When revealed, the controller sets the Turbo Frame's
+      <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">src</code> to load content from the backend.
+      Content is fetched once per target.
+    </p>
+
+    <div class="flex flex-wrap gap-2 mb-4">
+      <span class="admin-badge">data-reveal-src</span>
+      <span class="admin-badge">turbo-frame</span>
+      <span class="admin-badge">loadFrame</span>
+    </div>
+
+    <div data-controller="reveal">
+      <div class="admin-form__group mb-4">
+        <label class="admin-label">Select a user to load their card</label>
+        <select id="reveal-user-select" class="admin-select max-w-xs" data-action="change->reveal#match">
+          <option value="">Choose a user…</option>
+          <% User.order(:email_address).each do |user| %>
+            <option value="user_<%= user.id %>"><%= user.email_address %></option>
+          <% end %>
+        </select>
+      </div>
+
+      <% User.order(:email_address).each do |user| %>
+        <div data-reveal-target="content" data-reveal-match-value="user_<%= user.id %>" class="hidden max-w-sm"
+             data-reveal-src="<%= user_card_app_demo_reveals_path(user_id: user.id) %>">
+          <turbo-frame id="reveal_user_card_<%= user.id %>">
+            <div class="animate-pulse p-4 space-y-3 bg-gray-50 rounded-lg border border-gray-200">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gray-200"></div>
+                <div class="space-y-1">
+                  <div class="h-3 w-24 bg-gray-200 rounded"></div>
+                  <div class="h-2 w-32 bg-gray-200 rounded"></div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="h-2 w-16 bg-gray-200 rounded"></div>
+                <div class="h-2 w-20 bg-gray-200 rounded"></div>
+              </div>
+            </div>
+          </turbo-frame>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

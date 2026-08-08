@@ -1,0 +1,369 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$APP_ROOT"
+
+ENV_FILE="${WORKTREE_ENV_FILE:-.worktree-env}"
+PORT_MIN="${WORKTREE_PORT_MIN:-3001}"
+PORT_MAX="${WORKTREE_PORT_MAX:-3999}"
+WORKTREE_DB_CLONE="${WORKTREE_DB_CLONE:-1}"
+WORKTREE_DB_SOURCE="${WORKTREE_DB_SOURCE:-email_insights_development}"
+WORKTREE_DB_CLONE_MAX_MB="${WORKTREE_DB_CLONE_MAX_MB:-1024}"
+WORKTREE_DB_CLONE_TIMEOUT="${WORKTREE_DB_CLONE_TIMEOUT:-60}"
+
+usage() {
+  echo "worktree-env: Usage: bin/worktree-env [--refresh-db] [--help] [identifier]"
+}
+
+identifier_override=""
+refresh_db=false
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --refresh-db)
+      refresh_db=true
+      ;;
+    --help)
+      usage
+      exit 0
+      ;;
+    --*)
+      usage >&2
+      exit 2
+      ;;
+    *)
+      if [ -z "$identifier_override" ]; then
+        identifier_override="$1"
+      fi
+      ;;
+  esac
+  shift
+done
+
+worktree_db_clone_enabled=true
+case "$(printf '%s' "$WORKTREE_DB_CLONE" | tr '[:upper:]' '[:lower:]')" in
+  0|false|no)
+    worktree_db_clone_enabled=false
+    ;;
+esac
+
+identifier_hash_decimal() {
+  printf '%s' "$1" | cksum | awk '{print $1}'
+}
+
+identifier_hash_hex() {
+  printf '%s' "$1" | cksum | awk '{printf "%08x", $1}'
+}
+
+worktree_identifier() {
+  local identifier="${1:-}"
+
+  if [ -z "$identifier" ]; then
+    identifier="${WORKTREE_ID:-${WORKTREE_ENV_ID:-}}"
+  fi
+
+  if [ -n "$identifier" ]; then
+    printf '%s' "$identifier"
+    return 0
+  fi
+
+  local git_dir git_common_dir
+  git_dir="${WORKTREE_GIT_DIR:-$(git rev-parse --git-dir)}"
+  git_common_dir="${WORKTREE_GIT_COMMON_DIR:-$(git rev-parse --git-common-dir)}"
+
+  if [ "$git_dir" = "$git_common_dir" ]; then
+    return 1
+  fi
+
+  identifier="$(git rev-parse --abbrev-ref HEAD)"
+  if [ "$identifier" = "HEAD" ]; then
+    identifier="$(git rev-parse --short HEAD)"
+  fi
+
+  printf '%s' "$identifier"
+}
+
+database_name_for() {
+  local raw="$1"
+  local prefix="${2:-email_insights_development_}"
+  local reserve="${3:-0}"
+  local sanitized max_suffix hash keep
+
+  sanitized="$(printf '%s' "$raw" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/_/g; s/^_+//; s/_+$//')"
+  if [ -z "$sanitized" ]; then
+    sanitized="worktree"
+  fi
+
+  max_suffix=$((63 - reserve - ${#prefix}))
+  if [ "${#sanitized}" -gt "$max_suffix" ]; then
+    hash="$(identifier_hash_hex "$raw")"
+    keep=$((max_suffix - ${#hash} - 1))
+    sanitized="${sanitized:0:$keep}_${hash}"
+  fi
+
+  printf '%s%s' "$prefix" "$sanitized"
+}
+
+port_is_free() {
+  local port="$1"
+  ! (echo > /dev/tcp/127.0.0.1/"$port") >/dev/null 2>&1
+}
+
+port_for() {
+  local identifier="$1"
+  local range hash base offset candidate
+
+  range=$((PORT_MAX - PORT_MIN + 1))
+  hash="$(identifier_hash_decimal "$identifier")"
+  base=$((PORT_MIN + (hash % range)))
+
+  for ((offset = 0; offset < range; offset++)); do
+    candidate=$((PORT_MIN + ((base - PORT_MIN + offset) % range)))
+    if port_is_free "$candidate"; then
+      printf '%s' "$candidate"
+      return 0
+    fi
+  done
+
+  echo "No free port found in ${PORT_MIN}-${PORT_MAX}" >&2
+  return 1
+}
+
+# Runs "$@" under the resolved timeout binary when one was found, and bare otherwise.
+#
+# This is deliberately a function rather than an array prefix. `#!/usr/bin/env bash` resolves
+# to bash 3.2 on macOS (still true even with Homebrew installed), and under `set -u` bash 3.2
+# treats "${empty_array[@]}" as an unbound-variable ERROR rather than expanding to nothing.
+# With no timeout binary the prefix array is empty, so an array-prefixed call would abort the
+# script — and `set -e` would carry that straight into a failed `bin/dev` boot and a failed
+# `bin/setup`. timeout/gtimeout are GNU coreutils and absent from a stock macOS, so that is
+# the common case, not the exotic one.
+run_clone_command() {
+  if [ -n "$clone_timeout_binary" ]; then
+    "$clone_timeout_binary" "$WORKTREE_DB_CLONE_TIMEOUT" "$@"
+  else
+    "$@"
+  fi
+}
+
+clone_worktree_database() {
+  local target="$1"
+  local refresh="${2:-false}"
+  local source_sql_literal target_sql_literal
+  local source_exists target_exists source_size_bytes refresh_exists
+  # Must be initialised, not merely assigned on the timeout-found branch: run_clone_command
+  # reads it unconditionally, and `set -u` aborts on an unset variable.
+  local clone_timeout_binary=""
+  local queue_drain_sql
+  local -a restore_status=()
+  local sql_quote="'"
+
+  if [ "$worktree_db_clone_enabled" = false ]; then
+    return 0
+  fi
+
+  if ! command -v createdb >/dev/null 2>&1 || ! command -v psql >/dev/null 2>&1; then
+    echo "worktree-env: createdb or psql not found; skipping database clone" >&2
+    return 0
+  fi
+
+  source_sql_literal="${WORKTREE_DB_SOURCE//$sql_quote/$sql_quote$sql_quote}"
+  source_exists=""
+  if ! source_exists="$(psql -d postgres -tAc "select 1 from pg_database where datname = '${source_sql_literal}'" 2>/dev/null)"; then
+    echo "worktree-env: could not check source database '$WORKTREE_DB_SOURCE'; skipping database clone" >&2
+    return 0
+  fi
+  if [ "$source_exists" != "1" ]; then
+    echo "worktree-env: source database '$WORKTREE_DB_SOURCE' does not exist; skipping database clone" >&2
+    return 0
+  fi
+
+  target_sql_literal="${target//$sql_quote/$sql_quote$sql_quote}"
+
+  # --refresh-db drops the target first so the ordinary target-exists probe below then sees
+  # it gone and re-clones. This is the only destructive path in the script, so it is guarded:
+  # it refuses to drop the source under any flags, and a drop blocked by a live connection
+  # (a dev server or console) degrades with a warning and leaves the existing database alone
+  # rather than terminating backends to force it.
+  if [ "$refresh" = true ]; then
+    if [ "$target" = "$WORKTREE_DB_SOURCE" ]; then
+      echo "worktree-env: refusing to drop the source database '$WORKTREE_DB_SOURCE' for --refresh-db; skipping refresh" >&2
+      return 0
+    fi
+    refresh_exists=""
+    if ! refresh_exists="$(psql -d postgres -tAc "select 1 from pg_database where datname = '${target_sql_literal}'" 2>/dev/null)"; then
+      echo "worktree-env: could not check database '$target' for --refresh-db; skipping refresh" >&2
+      return 0
+    fi
+    if [ "$refresh_exists" = "1" ] && ! dropdb "$target" >/dev/null 2>&1; then
+      echo "worktree-env: could not drop database '$target' for --refresh-db (a dev server or console may hold a connection); leaving it unchanged" >&2
+      return 0
+    fi
+  fi
+
+  target_exists=""
+  if ! target_exists="$(psql -d postgres -tAc "select 1 from pg_database where datname = '${target_sql_literal}'" 2>/dev/null)"; then
+    echo "worktree-env: could not check target database '$target'; skipping database clone" >&2
+    return 0
+  fi
+  if [ "$target_exists" = "1" ]; then
+    return 0
+  fi
+
+  source_size_bytes=""
+  if ! source_size_bytes="$(psql -d postgres -tAc "select pg_database_size('${source_sql_literal}')" 2>/dev/null)"; then
+    source_size_bytes=""
+  fi
+  if [[ "$source_size_bytes" =~ ^[0-9]+$ ]] &&
+     [[ "$WORKTREE_DB_CLONE_MAX_MB" =~ ^[0-9]+$ ]] &&
+     awk -v size_bytes="$source_size_bytes" -v max_mb="$WORKTREE_DB_CLONE_MAX_MB" \
+       'BEGIN { exit !(max_mb > 0 && size_bytes > max_mb * 1024 * 1024) }'; then
+    echo "worktree-env: source database '$WORKTREE_DB_SOURCE' is ${source_size_bytes} bytes, exceeding WORKTREE_DB_CLONE_MAX_MB=${WORKTREE_DB_CLONE_MAX_MB}; skipping database clone" >&2
+    return 0
+  fi
+
+  if [[ "$WORKTREE_DB_CLONE_TIMEOUT" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+    if command -v timeout >/dev/null 2>&1; then
+      clone_timeout_binary="timeout"
+    elif command -v gtimeout >/dev/null 2>&1; then
+      clone_timeout_binary="gtimeout"
+    fi
+  fi
+
+  queue_drain_sql="$(cat <<'SQL'
+DO $$
+BEGIN
+  IF to_regclass('public.solid_queue_ready_executions') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM public.solid_queue_ready_executions';
+  END IF;
+  IF to_regclass('public.solid_queue_scheduled_executions') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM public.solid_queue_scheduled_executions';
+  END IF;
+  IF to_regclass('public.solid_queue_claimed_executions') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM public.solid_queue_claimed_executions';
+  END IF;
+  IF to_regclass('public.solid_queue_blocked_executions') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM public.solid_queue_blocked_executions';
+  END IF;
+  IF to_regclass('public.solid_queue_semaphores') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM public.solid_queue_semaphores';
+  END IF;
+  IF to_regclass('public.solid_queue_processes') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM public.solid_queue_processes';
+  END IF;
+END
+$$;
+SQL
+)"
+
+  if run_clone_command createdb -T "$WORKTREE_DB_SOURCE" "$target" >/dev/null 2>&1; then
+    if ! psql -d "$target" -v ON_ERROR_STOP=1 -c "$queue_drain_sql" >/dev/null 2>&1; then
+      echo "worktree-env: could not drain copied Solid Queue work from database '$target'; continuing with cloned database" >&2
+    fi
+    echo "worktree-env: cloned database '$WORKTREE_DB_SOURCE' to '$target'" >&2
+    return 0
+  fi
+
+  if ! run_clone_command createdb "$target" >/dev/null 2>&1; then
+    echo "worktree-env: could not create database '$target' for pg_dump fallback; continuing without clone" >&2
+    return 0
+  fi
+
+  # Both branches are identical on purpose. The dump's status is the one that matters — a
+  # dump that dies partway still feeds valid SQL to psql, so psql alone would report success
+  # on a truncated restore — so PIPESTATUS must be captured. It only survives as the FIRST
+  # command after the pipeline (any later simple command, including `|| true`, overwrites it),
+  # and putting the pipeline in an `if` condition is what keeps `set -e` from aborting here.
+  if run_clone_command pg_dump "$WORKTREE_DB_SOURCE" 2>/dev/null |
+     run_clone_command psql -d "$target" -v ON_ERROR_STOP=1 >/dev/null 2>&1; then
+    restore_status=("${PIPESTATUS[@]}")
+  else
+    restore_status=("${PIPESTATUS[@]}")
+  fi
+
+  if [ "${restore_status[0]:-1}" -ne 0 ] || [ "${restore_status[1]:-1}" -ne 0 ]; then
+    if dropdb "$target" >/dev/null 2>&1; then
+      echo "worktree-env: pg_dump fallback failed for database '$target'; removed the partial database and continuing without clone" >&2
+    else
+      echo "worktree-env: pg_dump fallback failed for database '$target', and the partial database could not be removed; manual cleanup may be required" >&2
+    fi
+    return 0
+  fi
+
+  if ! psql -d "$target" -v ON_ERROR_STOP=1 -c "$queue_drain_sql" >/dev/null 2>&1; then
+    echo "worktree-env: could not drain copied Solid Queue work from database '$target'; continuing with cloned database" >&2
+  fi
+  echo "worktree-env: cloned database '$WORKTREE_DB_SOURCE' to '$target' via pg_dump fallback" >&2
+  return 0
+}
+
+identifier="$(worktree_identifier "$identifier_override")" || exit 0
+
+# The recorded WORKTREE_IDENTIFIER is stored %q-quoted so the whole file stays
+# safe for consumers that `eval` it verbatim (bin/dev, bin/ui-verify-serverup) —
+# a raw branch name / WORKTREE_ID may contain shell metacharacters. %q is the
+# identity for ordinary identifiers, so compare in the same quoted space.
+identifier_quoted="$(printf '%q' "$identifier")"
+
+if [ -f "$ENV_FILE" ]; then
+  existing_port="$(sed -n '/^PORT=/{s/^PORT=//p;q;}' "$ENV_FILE")"
+  existing_db="$(sed -n '/^DATABASE_URL=/{s/^DATABASE_URL=//p;q;}' "$ENV_FILE")"
+  existing_test_db="$(sed -n '/^TEST_DATABASE_NAME=/{s/^TEST_DATABASE_NAME=//p;q;}' "$ENV_FILE")"
+  existing_id="$(sed -n '/^WORKTREE_IDENTIFIER=/{s/^WORKTREE_IDENTIFIER=//p;q;}' "$ENV_FILE")"
+
+  if [ -n "$existing_port" ] && [ -n "$existing_db" ] && [ -n "$existing_test_db" ] && [ "$existing_id" = "$identifier_quoted" ]; then
+    # --refresh-db must be honoured here, on the fast path, because an operator refreshing an
+    # existing worktree has a valid .worktree-env and would otherwise return before the clone
+    # call site is ever reached. Recover the database from the recorded DATABASE_URL (the one
+    # the worktree is actually configured to use) rather than re-deriving it.
+    if [ "$refresh_db" = true ]; then
+      refresh_db_name="${existing_db#postgresql:///}"
+      if [ -n "$refresh_db_name" ] && [ "$refresh_db_name" != "$existing_db" ]; then
+        clone_worktree_database "$refresh_db_name" true
+      else
+        echo "worktree-env: could not determine the database to refresh from the recorded DATABASE_URL; skipping refresh" >&2
+      fi
+    fi
+    cat "$ENV_FILE"
+    exit 0
+  fi
+
+  # Warn only on a genuine identifier change (recorded id present but different) —
+  # a partial or pre-fingerprint file regenerates silently, not as a "rename".
+  if [ -n "$existing_port" ] && [ -n "$existing_db" ] && [ -n "$existing_test_db" ] && [ -n "$existing_id" ] && [ "$existing_id" != "$identifier_quoted" ]; then
+    echo "worktree-env: .worktree-env was for '$existing_id', regenerating for '$identifier'" >&2
+  fi
+fi
+
+env_dir="$(dirname "$ENV_FILE")"
+if [ "$env_dir" != "." ]; then
+  mkdir -p "$env_dir"
+fi
+
+port="$(port_for "$identifier")"
+database_name="$(database_name_for "$identifier")"
+# Reserve 3 bytes so a truncated name plus the TEST_ENV_NUMBER suffix that
+# parallel_tests appends still fits PostgreSQL's 63-byte identifier limit.
+test_database_name="$(database_name_for "$identifier" "email_insights_test_" 3)"
+
+tmp_env_file=""
+cleanup_tmp_env_file() {
+  if [ -n "$tmp_env_file" ] && [ -f "$tmp_env_file" ]; then
+    rm -f "$tmp_env_file"
+  fi
+}
+trap cleanup_tmp_env_file EXIT
+
+tmp_env_file="$(mktemp "${ENV_FILE}.XXXXXX")"
+{
+  printf 'PORT=%s\n' "$port"
+  printf 'DATABASE_URL=postgresql:///%s\n' "$database_name"
+  printf 'TEST_DATABASE_NAME=%s\n' "$test_database_name"
+  printf 'WORKTREE_IDENTIFIER=%q\n' "$identifier"
+} > "$tmp_env_file"
+mv "$tmp_env_file" "$ENV_FILE"
+tmp_env_file=""
+
+clone_worktree_database "$database_name" "$refresh_db"
+
+cat "$ENV_FILE"

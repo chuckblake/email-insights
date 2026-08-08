@@ -1,0 +1,36 @@
+#!/usr/bin/env sh
+set -e
+
+# Guards against bundler version skew in Gemfile.lock.
+#
+# Dependabot resolves bundler updates on GitHub infrastructure running a newer
+# bundler than dev/CI, which writes a self-referential `bundler (<version>)`
+# entry into the lockfile's CHECKSUMS block that doesn't match `BUNDLED WITH`.
+# Local/CI bundler (frozen/deployment mode) refuses to rewrite it but exits 0,
+# so the skew merges silently and then churns Gemfile.lock in every new worktree
+# (bin/setup runs `bundle install`, which strips the foreign line).
+#
+# Fail loudly when the committed lock carries a mismatched bundler checksum so a
+# Dependabot bundler bump can't reintroduce the skew unnoticed.
+# See docs/operations/dependency_security.md.
+
+lockfile="${1:-Gemfile.lock}"
+
+bundled_with=$(awk '/^BUNDLED WITH$/ { getline; gsub(/[[:space:]]/, ""); print; exit }' "$lockfile")
+if [ -z "$bundled_with" ]; then
+  echo "lockfile-check: no BUNDLED WITH section in $lockfile" >&2
+  exit 1
+fi
+
+# Anchor on two-space indent + open paren so `bundler-audit` can't match.
+checksum_version=$(grep -E '^  bundler \(' "$lockfile" | sed -E 's/^  bundler \(([^)]+)\).*/\1/' || true)
+
+if [ -n "$checksum_version" ] && [ "$checksum_version" != "$bundled_with" ]; then
+  echo "lockfile-check: CHECKSUMS lists bundler ($checksum_version) but BUNDLED WITH is $bundled_with." >&2
+  echo "  This is bundler version skew (typically a Dependabot bump resolved on a newer bundler)." >&2
+  echo "  Regenerate the lock with bundler $bundled_with: run 'bundle install' then commit Gemfile.lock." >&2
+  echo "  See docs/operations/dependency_security.md." >&2
+  exit 1
+fi
+
+echo "lockfile-check: bundler checksum consistent (BUNDLED WITH $bundled_with)."

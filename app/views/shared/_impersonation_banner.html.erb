@@ -1,0 +1,13 @@
+<% if admin_anonymous_mode? %>
+  <div class="bg-blue-500 text-white text-center py-2 text-sm font-medium">
+    Admin Preview Mode: Testing as anonymous new user
+    &mdash;
+    <%= button_to "Exit Preview", admin_stop_impersonating_path, method: :delete, class: "underline font-bold cursor-pointer" %>
+  </div>
+<% elsif impersonating? %>
+  <div class="bg-yellow-400 text-yellow-900 text-center py-2 text-sm font-medium">
+    You are impersonating <strong><%= Current.impersonated_user.name %></strong> (<%= Current.impersonated_user.email_address %>)
+    &mdash;
+    <%= button_to "Stop Impersonating", admin_stop_impersonating_path, method: :delete, class: "underline font-bold cursor-pointer" %>
+  </div>
+<% end %>

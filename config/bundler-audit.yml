@@ -1,0 +1,4 @@
+# Advisory exceptions for bundler-audit (run via bin/bundler-audit).
+# Add a CVE/GHSA id only with a comment explaining why it doesn't apply here.
+# Keep this list short and curated — every entry is a deliberate, reviewed exception.
+ignore: []

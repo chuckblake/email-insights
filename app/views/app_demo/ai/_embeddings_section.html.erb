@@ -1,0 +1,56 @@
+<%# ── Section 5: pgvector Embeddings ── %>
+<div class="admin-card p-6 mb-6">
+  <h2 class="admin-card__title mb-2">5. Embeddings — <code>neighbor</code> + pgvector</h2>
+  <p class="text-gray-600 text-sm mb-4">
+    Generate vector embeddings from text using <code>RubyLLM.embed()</code>, store them in PostgreSQL
+    via the <code>neighbor</code> gem (pgvector), and run nearest-neighbor similarity searches.
+    This proves the full pgvector pipeline works end-to-end.
+  </p>
+
+  <%# ── Store an embedding ── %>
+  <div class="border rounded-lg p-4 mb-4">
+    <h3 class="font-semibold text-sm mb-2">Store an Embedding</h3>
+    <%= form_with url: embed_app_demo_ai_index_path, method: :post, class: "space-y-3" do |f| %>
+      <div>
+        <%= f.label :label, "Label (optional)", class: "admin-label" %>
+        <%= f.text_field :label, class: "admin-input w-full",
+            placeholder: "e.g. 'Ruby programming'" %>
+      </div>
+      <div>
+        <%= f.label :content, "Text to embed", class: "admin-label" %>
+        <%= f.text_area :content, rows: 3, class: "admin-input w-full resize-none",
+            placeholder: "Enter any text... its meaning will be encoded as a 1536-dimensional vector." %>
+      </div>
+      <div class="flex justify-end">
+        <%= f.submit "Generate Embedding", class: "admin-button admin-button--primary admin-button--md" %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# ── Stored embeddings list ── %>
+  <div id="embeddings_list" class="space-y-2 mb-4">
+    <% @embeddings.each do |embedding| %>
+      <%= render "app_demo/ai/embedding_result", embedding: embedding, search_results: [] %>
+    <% end %>
+  </div>
+
+  <%# ── Similarity search ── %>
+  <div class="border rounded-lg p-4">
+    <h3 class="font-semibold text-sm mb-2">Nearest-Neighbor Search</h3>
+    <p class="text-gray-500 text-xs mb-3">
+      Enter a query. Its embedding is generated on-the-fly, then compared against all stored
+      embeddings using cosine distance. Lower distance = more similar.
+    </p>
+    <%= form_with url: search_app_demo_ai_index_path, method: :post, class: "space-y-3" do |f| %>
+      <div>
+        <%= f.label :query, "Search query", class: "admin-label" %>
+        <%= f.text_area :query, rows: 2, class: "admin-input w-full resize-none",
+            placeholder: "What is similar to this?" %>
+      </div>
+      <div class="flex justify-end">
+        <%= f.submit "Search", class: "admin-button admin-button--primary admin-button--md" %>
+      </div>
+    <% end %>
+    <div id="search_results" class="mt-4"></div>
+  </div>
+</div>

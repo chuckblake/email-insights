@@ -1,0 +1,8 @@
+/* Transitions and animations.
+ *
+ * Examples:
+ *   .fade-in { animation: fadeIn 0.2s ease-out; }
+ *   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+ *   .slide-up { animation: slideUp 0.3s ease-out; }
+ *   @keyframes slideUp { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+ */

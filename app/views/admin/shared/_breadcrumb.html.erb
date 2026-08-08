@@ -1,0 +1,36 @@
+<%# Breadcrumb navigation %>
+<%# Locals: title (string), links (optional array of {label:, path:} hashes for multi-level) %>
+<%# For simple usage: title only (Dashboard -> title) %>
+<%# For multi-level: links array + title %>
+
+<% links ||= [] %>
+
+<nav class="admin-breadcrumb" aria-label="Breadcrumb">
+  <ol class="admin-breadcrumb__list">
+    <!-- Home/Dashboard -->
+    <li class="admin-breadcrumb__item">
+      <%= link_to "/admin", class: "admin-breadcrumb__link" do %>
+        <%= admin_icon(:home, size: "w-4 h-4 mr-2") %>
+        Dashboard
+      <% end %>
+    </li>
+
+    <!-- Intermediate links -->
+    <% links.each do |link| %>
+      <li class="admin-breadcrumb__item">
+        <div class="admin-breadcrumb__separator">
+          <%= admin_icon(:chevron_right, size: "w-6 h-6 text-gray-400") %>
+          <%= link_to link[:label], link[:path], class: "admin-breadcrumb__link ml-1 md:ml-2" %>
+        </div>
+      </li>
+    <% end %>
+
+    <!-- Current page -->
+    <li class="admin-breadcrumb__item" aria-current="page">
+      <div class="admin-breadcrumb__separator">
+        <%= admin_icon(:chevron_right, size: "w-6 h-6 text-gray-400") %>
+        <span class="admin-breadcrumb__current"><%= title %></span>
+      </div>
+    </li>
+  </ol>
+</nav>

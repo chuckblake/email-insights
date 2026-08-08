@@ -1,0 +1,102 @@
+<% content_for :title, "Invite Codes - Admin" %>
+
+<% content_for :admin_actions do %>
+  <%= admin_button_to "New Invite Code", new_admin_invite_code_path, icon: :plus %>
+<% end %>
+
+<% content_for :admin_filters do %>
+  <%= render "admin/invite_codes/filters" %>
+<% end %>
+
+<% content_for :admin_filter_badges do %>
+  <%= admin_active_filters([:statuses, :date_range], clear_path: admin_invite_codes_path) %>
+<% end %>
+
+<%= render layout: "admin/shared/resource_index", locals: {
+  title: "Invite Codes",
+  description: "Generate and manage invite codes for registration",
+  search_url: admin_invite_codes_path,
+  search_placeholder: "Search by code or label..."
+} do %>
+  <%= turbo_frame_tag "admin_invite_codes_table" do %>
+    <div class="admin-table">
+      <% if @invite_codes.any? %>
+        <%= render "admin/shared/table_header", columns: [
+          { label: "ID",      col_span: "col-span-1", sortable: true, key: "id",         path_helper: :admin_invite_codes_path },
+          { label: "Code",    col_span: "col-span-3", sortable: true, key: "code",       path_helper: :admin_invite_codes_path },
+          { label: "Status",  col_span: "col-span-2", sortable: true, key: "status",     path_helper: :admin_invite_codes_path },
+          { label: "Label",   col_span: "col-span-2" },
+          { label: "Created", col_span: "col-span-2", sortable: true, key: "created_at", path_helper: :admin_invite_codes_path },
+          { label: nil,       col_span: "col-span-2" }
+        ] %>
+
+        <div class="admin-table__body">
+          <% @invite_codes.each do |code| %>
+            <div class="admin-table__row">
+              <div class="grid grid-cols-12 gap-4 items-center">
+                <div class="col-span-1">
+                  <span class="admin-table__cell">#<%= code.id %></span>
+                </div>
+                <div class="col-span-3">
+                  <div class="flex items-center gap-2"
+                       data-controller="clipboard"
+                       data-clipboard-success-content-value="Copied!">
+                    <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded truncate"
+                          data-clipboard-target="source"
+                          title="<%= code.code %>"><%= code.code %></code>
+                    <button type="button"
+                            class="admin-icon-button"
+                            title="Copy code"
+                            data-action="click->clipboard#copy"
+                            data-clipboard-target="button">
+                      <%= admin_icon(:copy, size: "w-4 h-4") %>
+                    </button>
+                  </div>
+                </div>
+                <div class="col-span-2">
+                  <%= admin_badge(code.display_status.humanize) %>
+                </div>
+                <div class="col-span-2">
+                  <p class="admin-table__cell truncate" title="<%= code.label %>"><%= code.label.presence || "—" %></p>
+                </div>
+                <div class="col-span-2">
+                  <p class="admin-table__cell"><%= code.created_at.strftime("%b %d, %Y") %></p>
+                </div>
+                <div class="col-span-2">
+                  <div class="admin-action-group">
+                    <%= link_to admin_invite_code_path(code), class: "admin-icon-button admin-icon-button--view", title: "View" do %>
+                      <%= admin_icon(:view, size: "w-4 h-4") %>
+                    <% end %>
+                    <% unless code.spent? %>
+                      <%= link_to edit_admin_invite_code_path(code), class: "admin-icon-button admin-icon-button--edit", title: "Edit" do %>
+                        <%= admin_icon(:edit, size: "w-4 h-4") %>
+                      <% end %>
+                    <% end %>
+                    <%= button_to admin_invite_code_path(code), method: :delete,
+                        class: "admin-icon-button admin-icon-button--delete",
+                        title: "Delete",
+                        data: { turbo_confirm: "Delete this invite code? This cannot be undone." } do %>
+                      <%= admin_icon(:delete, size: "w-4 h-4") %>
+                    <% end %>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <%= render "admin/shared/table_empty_state",
+          icon: :tag,
+          title: "No invite codes",
+          description: "Generate a code to allow a new user to register." %>
+      <% end %>
+    </div>
+
+    <div class="flex items-center justify-between py-3">
+      <div class="text-sm text-gray-500">
+        <%= page_entries_info @invite_codes, entry_name: "invite code" %>
+      </div>
+      <%= paginate @invite_codes, theme: "admin" %>
+    </div>
+  <% end %>
+<% end %>

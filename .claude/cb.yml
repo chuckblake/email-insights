@@ -1,0 +1,12 @@
+# .claude/cb.yml — per-repo cb workflow config (committed; NO secrets here).
+# Secrets (e.g. LINEAR_API_KEY) live in ~/.claude/cb.env (global, gitignored).
+# Run /cb:init to re-detect any of these, or edit directly.
+project:   { key: EMA }
+backlog:   { backend: markdown, dir: backlog }  # linear | markdown | none
+worktree:  { tool: plain, base: main }          # plain | rails | superset | none
+worklog:   { enabled: false }                   # set dest: <path> when enabling
+conventions: { enabled: true }
+ci:        { provider: github }                 # github | none
+ship:      { mode: pr }                         # pr | local-merge. pr = cb:done pushes the feature branch and opens a PR; never merges to main locally.
+reporting: { notion: { enabled: false } }
+hooks:     { branch_guard: true, worklog_stop: true }

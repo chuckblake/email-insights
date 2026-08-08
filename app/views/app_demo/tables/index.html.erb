@@ -1,0 +1,95 @@
+<% content_for :title, "Tables Demo" %>
+<%= render "admin/shared/page_header", title: "Tables", description: "Admin data table with bulk selection and clipboard." %>
+
+<div class="admin-card p-6 mb-8">
+  <h3 class="text-sm font-semibold text-gray-900 mb-2">What this page demonstrates</h3>
+  <p class="text-sm text-gray-600">
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">bulk_selection_controller</code> for header select-all and per-row checkboxes,
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">clipboard_controller</code> for click-to-copy,
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">sortable_column</code> for clickable column-header sorting with URL state,
+    Turbo Stream <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">remove</code> for deleting rows without reload,
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">Kaminari</code> pagination with a custom admin theme,
+    and all <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">.admin-table</code> / <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">.admin-badge</code> component classes.
+    Deleting messages here also removes them from the Streams demo page in real-time.
+  </p>
+</div>
+
+<%= turbo_frame_tag "demo_tables" do %>
+  <div data-controller="bulk-selection">
+    <%# Bulk action bar - hidden until items are selected %>
+    <div class="admin-card p-4 mb-4 flex items-center justify-between hidden" data-bulk-selection-target="actions">
+      <span class="text-sm text-gray-700">
+        <span class="font-semibold" data-bulk-selection-target="count">0</span> selected
+      </span>
+      <button type="submit" form="bulk-action-form" class="admin-button admin-button--danger admin-button--sm">
+        Delete Selected
+      </button>
+    </div>
+
+    <%= form_with url: bulk_action_app_demo_tables_path, method: :post, id: "bulk-action-form", data: { turbo_stream: true } do %>
+      <div class="admin-table">
+        <% if @messages.any? %>
+          <%= render "admin/shared/table_header", bulk_selection: true, columns: [
+            { label: "ID",      col_span: "col-span-1", sortable: true, key: "id",         path_helper: :app_demo_tables_path },
+            { label: "Content", col_span: "col-span-3", sortable: true, key: "content",    path_helper: :app_demo_tables_path },
+            { label: "Author",  col_span: "col-span-2", sortable: true, key: "author",     path_helper: :app_demo_tables_path },
+            { label: "Status",  col_span: "col-span-2", sortable: true, key: "status",     path_helper: :app_demo_tables_path },
+            { label: "Created", col_span: "col-span-2", sortable: true, key: "created_at", path_helper: :app_demo_tables_path },
+            { label: nil,       col_span: "col-span-1" }
+          ] %>
+
+          <div class="admin-table__body">
+            <%= render partial: "app_demo/tables/row", collection: @messages, as: :message %>
+          </div>
+        <% else %>
+          <%= render "admin/shared/table_empty_state",
+            icon: :building,
+            title: "No messages",
+            description: "No demo messages found. Run rails db:seed to create sample data." %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="flex items-center justify-between py-3">
+    <div class="text-sm text-gray-500">
+      <%= page_entries_info @messages, entry_name: "message" %>
+    </div>
+    <%= paginate @messages, theme: "admin" %>
+  </div>
+<% end %>
+
+<%# Badge variant showcase %>
+<div class="admin-card p-6 mt-8">
+  <h3 class="text-sm font-semibold text-gray-900 mb-4">Badge Variants Reference</h3>
+  <div class="flex flex-wrap gap-3">
+    <div class="flex items-center gap-2">
+      <span class="admin-badge admin-badge--green">active</span>
+      <code class="text-xs text-gray-500">.admin-badge--green</code>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="admin-badge admin-badge--yellow">pending</span>
+      <code class="text-xs text-gray-500">.admin-badge--yellow</code>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="admin-badge admin-badge--red">failed</span>
+      <code class="text-xs text-gray-500">.admin-badge--red</code>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="admin-badge admin-badge--gray">archived</span>
+      <code class="text-xs text-gray-500">.admin-badge--gray</code>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="admin-badge admin-badge--purple">purple</span>
+      <code class="text-xs text-gray-500">.admin-badge--purple</code>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="admin-badge admin-badge--blue">blue</span>
+      <code class="text-xs text-gray-500">.admin-badge--blue</code>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="admin-badge">default</span>
+      <code class="text-xs text-gray-500">.admin-badge</code>
+    </div>
+  </div>
+</div>

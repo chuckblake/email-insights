@@ -1,0 +1,55 @@
+<header class="app-header">
+  <div class="app-header__inner">
+    <%= link_to root_path, class: "app-header__brand" do %>
+      <span class="app-header__brand-text">EmailInsights</span>
+    <% end %>
+
+    <nav class="app-header__nav" aria-label="Primary navigation">
+      <% app_nav_items.each do |item| %>
+        <%= link_to item[:label], item[:path],
+            class: "app-header__nav-link#{' active' if current_app_nav?(item)}" %>
+      <% end %>
+    </nav>
+
+    <div class="app-header__actions">
+      <% if logged_in? %>
+        <%= render "shared/user_menu" %>
+      <% else %>
+        <%= link_to "Sign in", new_session_path, class: "app-header__link" %>
+        <%= link_to "Get started", new_registration_path, class: "app-header__cta" %>
+      <% end %>
+
+      <button type="button"
+              class="app-header__mobile-toggle"
+              data-controller="dropdown"
+              data-action="click->dropdown#toggle"
+              aria-label="Open menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <%# Mobile nav — hidden on sm+, shown when toggled. Uses a separate dropdown controller instance per page. %>
+  <div class="app-header__mobile-panel hidden"
+       data-controller="dropdown"
+       data-dropdown-target="menu">
+    <nav aria-label="Mobile navigation">
+      <% app_nav_items.each do |item| %>
+        <%= link_to item[:label], item[:path],
+            class: "app-header__mobile-link#{' active' if current_app_nav?(item)}" %>
+      <% end %>
+      <% if logged_in? %>
+        <%= link_to "Getting started", getting_started_path, class: "app-header__mobile-link" %>
+        <%= link_to "Support", support_path, class: "app-header__mobile-link" %>
+        <%= link_to "Settings", settings_root_path, class: "app-header__mobile-link" %>
+        <% if current_user.staff? %>
+          <%= link_to "Admin", admin_root_path, class: "app-header__mobile-link" %>
+        <% end %>
+        <%= button_to "Sign out", session_path, method: :delete, class: "app-header__mobile-link app-header__mobile-link--button" %>
+      <% else %>
+        <%= link_to "Sign in", new_session_path, class: "app-header__mobile-link" %>
+        <%= link_to "Get started", new_registration_path, class: "app-header__mobile-link" %>
+      <% end %>
+    </nav>
+  </div>
+</header>

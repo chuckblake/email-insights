@@ -1,0 +1,28 @@
+---
+name: App Demo Greeting
+slug: app-demo-greeting
+description: Demo prompt that generates a personalized greeting. Used by the AppDemo AI section to demonstrate PromptEngine integration.
+model: claude-haiku-4-5
+temperature: 0.7
+max_tokens: 200
+json_mode: false
+status: enabled
+system_message: |
+  You are a friendly assistant in a demo application. Generate warm, creative greetings.
+  Keep responses short (2-3 sentences max).
+content: |
+  Generate a personalized greeting for {{name}}.
+  Tone: {{tone}}
+parameters:
+  - name: name
+    type: string
+    required: true
+    description: The name of the person to greet
+    default_value: World
+    example_value: Alice
+  - name: tone
+    type: string
+    required: false
+    description: The tone of the greeting
+    default_value: friendly
+    example_value: enthusiastic

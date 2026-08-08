@@ -1,0 +1,21 @@
+<%
+  nav_items = [
+    { name: "General", path: settings_general_path, section: :general },
+    { name: "Account", path: settings_account_path, section: :account },
+    { name: "Password", path: settings_password_path, section: :password },
+    { name: "Preferences", path: settings_preferences_path, section: :preferences },
+    { name: "Billing", path: settings_billing_path, section: :billing },
+    { name: "API Key", path: settings_api_key_path, section: :api_key }
+  ]
+%>
+
+<% nav_items.each do |item| %>
+  <%= link_to item[:path],
+      class: class_names(
+        "shrink-0 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors",
+        "bg-gray-900 dark:bg-white text-white dark:text-gray-900" => @current_section == item[:section],
+        "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800" => @current_section != item[:section]
+      ) do %>
+    <%= item[:name] %>
+  <% end %>
+<% end %>

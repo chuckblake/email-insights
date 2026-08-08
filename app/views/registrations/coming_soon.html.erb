@@ -1,0 +1,12 @@
+<% content_for :title, "Sign-ups coming soon" %>
+<div class="max-w-lg mx-auto mt-20 mb-24 bg-card rounded-lg border border-border p-8 space-y-4 text-center">
+  <p class="inline-flex items-center px-2.5 py-1 rounded-full bg-muted text-xs font-medium text-muted-foreground uppercase tracking-wide">coming soon</p>
+  <h1 class="text-xl font-semibold text-foreground">Sign-ups are paused</h1>
+  <p class="text-sm text-muted-foreground">
+    We're finishing the core loop before opening new accounts. Sign-ups will reopen soon —
+    check back, or read what email_insights does on the <%= link_to "home page", root_path, class: "text-primary hover:underline" %>.
+  </p>
+  <p class="text-sm text-muted-foreground">
+    Already have an account? <%= link_to "Sign in", new_session_path, class: "text-primary hover:underline" %>
+  </p>
+</div>

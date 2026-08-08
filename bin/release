@@ -1,0 +1,54 @@
+#!/bin/bash
+# Release script for email_insights
+# Usage: bin/release VERSION
+# Example: bin/release 0.1.0
+
+set -e
+
+VERSION=$1
+
+if [ -z "$VERSION" ]; then
+  echo "Usage: bin/release VERSION"
+  echo "Example: bin/release 0.1.0"
+  exit 1
+fi
+
+# Validate version format (semver-ish)
+if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Error: Version must be in format X.Y.Z (e.g., 0.1.0)"
+  exit 1
+fi
+
+# Check for uncommitted changes
+if ! git diff-index --quiet HEAD --; then
+  echo "Error: You have uncommitted changes. Please commit or stash them first."
+  exit 1
+fi
+
+# Check if tag already exists
+if git rev-parse "v$VERSION" >/dev/null 2>&1; then
+  echo "Error: Tag v$VERSION already exists"
+  exit 1
+fi
+
+echo "Releasing v$VERSION..."
+
+# Update version file
+cat > config/initializers/version.rb << EOF
+# frozen_string_literal: true
+
+module EmailInsights
+  VERSION = "$VERSION"
+end
+EOF
+
+# Update RELEASE file (used for version display)
+echo "$VERSION" > RELEASE
+
+# Commit, tag, and push
+git add config/initializers/version.rb RELEASE
+git commit -m "Bump version to $VERSION"
+git tag "v$VERSION"
+git push origin main "v$VERSION"
+
+echo "Released v$VERSION"

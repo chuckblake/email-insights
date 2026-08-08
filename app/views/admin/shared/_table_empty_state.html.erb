@@ -1,0 +1,21 @@
+<%# Empty state for tables %>
+<%# Locals: icon (symbol, optional), title, description, action_path (optional), action_label (optional), action_data (optional) %>
+
+<% icon ||= :building %>
+<% title ||= "No items" %>
+<% description ||= "Get started by creating a new item." %>
+<% action_data ||= {} %>
+
+<div class="admin-table__empty">
+  <%= admin_icon(icon, size: "mx-auto h-12 w-12 text-gray-400") %>
+  <h3 class="mt-2 text-sm font-medium text-gray-900"><%= title %></h3>
+  <p class="mt-1 text-sm text-gray-500"><%= description %></p>
+  <% if defined?(action_path) && action_path && defined?(action_label) && action_label %>
+    <div class="mt-6">
+      <%= link_to action_path, data: action_data, class: "admin-button admin-button--primary admin-button--md" do %>
+        <%= admin_icon(:plus, size: "-ml-1 mr-2 h-5 w-5") %>
+        <%= action_label %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,22 @@
+# Per-skill policy for syncing Claude skills (.claude/skills/) → Codex skills (.agents/skills/).
+# Driven by bin/sync-codex-skills.
+#
+# Default behavior for any skill not listed here: `mirror`
+#   - Read .claude/skills/<dir>/SKILL.md
+#   - Transform frontmatter (Codex name, strip Claude-only fields)
+#   - Substitute Claude-form skill references in the body with their Codex equivalents
+#   - Write to .agents/skills/<dir>/SKILL.md
+#
+# Other policies:
+#   override: Codex version is hand-maintained and intentionally different from Claude.
+#             Sync script will NOT overwrite it, but `check` will warn when the Claude
+#             version is newer than the Codex override (likely drift to backport manually).
+#   skip:     Skill is Claude-only. No Codex twin is expected; sync script ignores it.
+#
+# After editing this file, run:
+#   bin/sync-codex-skills check        # see what would change
+#   bin/sync-codex-skills write --yes  # apply
+
+override: {}
+
+skip: []

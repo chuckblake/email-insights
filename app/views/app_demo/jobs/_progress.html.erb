@@ -1,0 +1,12 @@
+<div id="app_demo_task_<%= task_id %>_progress">
+  <p class="text-sm text-gray-600 mb-2">
+    <% if step == 0 %>
+      Queued — waiting for worker...
+    <% else %>
+      Processing step <%= step %> of <%= total %>...
+    <% end %>
+  </p>
+  <div class="w-full bg-gray-200 rounded-full h-2.5">
+    <div class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: <%= (step.to_f / total * 100).round %>%"></div>
+  </div>
+</div>

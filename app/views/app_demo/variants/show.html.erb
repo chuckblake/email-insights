@@ -1,0 +1,89 @@
+<% content_for :title, "Variants Demo" %>
+<div data-controller="escape-redirect" data-escape-redirect-url-value="/app_demo">
+
+<h1 class="admin-page-title mb-2">View Variants (ActionVersionPreview)</h1>
+<p class="text-sm text-gray-500 mb-8">Press <kbd class="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs font-mono">Esc</kbd> to return to app demo index.</p>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# Section 1: Current Variant                                              %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6 mb-8">
+  <h2 class="admin-card__title mb-1">Default Variant</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    You are viewing the <strong>default</strong> variant of this page.
+    ActionVersionPreview lets you create alternate versions of any view using <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">+variant</code> template files.
+  </p>
+
+  <div class="flex flex-wrap gap-2 mb-4">
+    <%= admin_badge("ActionVersionPreview") %>
+    <%= admin_badge("Default Template") %>
+  </div>
+
+  <div class="bg-blue-50 border border-blue-200 rounded p-4">
+    <p class="text-sm text-blue-800">
+      This is the <strong>default</strong> version of the page. Try the v2 variant to see an alternate design.
+    </p>
+    <p class="mt-3">
+      <a href="<%= app_demo_variants_path(vv: "v2") %>" class="admin-button admin-button--secondary admin-button--sm">
+        Switch to v2 variant &rarr;
+      </a>
+    </p>
+  </div>
+</section>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# Section 2: How It Works                                                 %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6 mb-8">
+  <h2 class="admin-card__title mb-1">How Variants Work</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    The <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">variant_switcher</code> appears in the layout when
+    <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">?vv=</code> is in the URL and alternate variants exist.
+  </p>
+
+  <div class="space-y-4">
+    <div>
+      <h3 class="text-sm font-medium text-gray-700 mb-2">1. Create Variant Templates</h3>
+      <pre class="bg-gray-50 border border-gray-200 rounded p-3 text-xs font-mono text-gray-800 overflow-x-auto"><code># Default template
+app/views/app_demo/variants/show.html.erb
+
+# Alternate variant (append +variant_name before .erb)
+app/views/app_demo/variants/show.html+v2.erb</code></pre>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-700 mb-2">2. Switch Variants via URL</h3>
+      <pre class="bg-gray-50 border border-gray-200 rounded p-3 text-xs font-mono text-gray-800 overflow-x-auto"><code># Default: /app_demo/variants
+# v2 variant: /app_demo/variants?vv=v2
+
+# The variant_switcher in application.html.erb
+# automatically shows toggle UI when variants exist</code></pre>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-700 mb-2">3. Access Control</h3>
+      <pre class="bg-gray-50 border border-gray-200 rounded p-3 text-xs font-mono text-gray-800 overflow-x-auto"><code># config/initializers/action_version_preview.rb
+ActionVersionPreview.configure do |config|
+  config.access_check = ->(controller) {
+    Rails.env.development? ||
+    Rails.env.test? ||
+    controller.current_user&.admin?
+  }
+end</code></pre>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-700 mb-2">4. Use Cases</h3>
+      <ul class="text-sm text-gray-600 space-y-1 ml-4 list-disc">
+        <li>A/B testing page designs before committing</li>
+        <li>Showing stakeholders alternate layouts</li>
+        <li>Gradual rollout of new UI via feature flags</li>
+        <li>Comparing design iterations side-by-side</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</div>

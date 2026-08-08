@@ -1,0 +1,95 @@
+@layer components {
+  /* Sidebar base */
+  .admin-sidebar {
+    @apply border-r border-gray-200 bg-white flex flex-col;
+    transition: width 200ms ease-in-out;
+  }
+
+  .admin-sidebar--expanded {
+    @apply w-52;
+  }
+
+  .admin-sidebar--collapsed {
+    @apply w-16;
+  }
+
+  /* Branding */
+  .admin-sidebar__branding {
+    @apply px-3 h-12 text-lg font-semibold flex items-center justify-between gap-2 border-b border-gray-200;
+  }
+
+  .admin-sidebar--collapsed .admin-sidebar__branding {
+    @apply justify-center pr-[22px];
+  }
+
+  .admin-sidebar__branding-text {
+    @apply transition-opacity duration-200;
+  }
+
+  .admin-sidebar--collapsed .admin-sidebar__branding-text {
+    @apply opacity-0 w-0 overflow-hidden;
+  }
+
+  /* Toggle button */
+  .admin-sidebar__toggle {
+    @apply p-1 rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors flex-shrink-0;
+  }
+
+  .admin-sidebar__toggle-icon {
+    @apply size-5 transition-transform duration-200;
+  }
+
+  .admin-sidebar--collapsed .admin-sidebar__toggle-icon {
+    @apply rotate-180;
+  }
+
+  /* Navigation */
+  .admin-sidebar__nav {
+    @apply px-3 pb-6 flex-1 overflow-y-auto overflow-x-hidden;
+  }
+
+  .admin-sidebar__nav-list {
+    @apply space-y-1 mt-[18px];
+  }
+
+  .admin-sidebar__nav-link {
+    @apply flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors whitespace-nowrap;
+  }
+
+  .admin-sidebar__nav-link.active {
+    @apply bg-indigo-50 text-indigo-700;
+  }
+
+  /* Nav icons */
+  .admin-sidebar__nav-icon {
+    @apply size-5 flex-shrink-0;
+  }
+
+  /* Nav labels */
+  .admin-sidebar__nav-label {
+    @apply transition-opacity duration-200 flex-1;
+  }
+
+  .admin-sidebar--collapsed .admin-sidebar__nav-label {
+    @apply opacity-0 w-0 overflow-hidden;
+  }
+
+  /* External link icons */
+  .admin-sidebar__external-icon {
+    @apply size-3 opacity-50 flex-shrink-0 transition-opacity duration-200;
+  }
+
+  .admin-sidebar--collapsed .admin-sidebar__external-icon {
+    @apply opacity-0 w-0 overflow-hidden;
+  }
+
+  /* Collapsed link centering */
+  .admin-sidebar--collapsed .admin-sidebar__nav-link {
+    @apply p-2;
+  }
+
+  /* Hide hrs when collapsed */
+  .admin-sidebar--collapsed hr {
+    @apply mx-2;
+  }
+}

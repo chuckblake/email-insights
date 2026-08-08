@@ -1,0 +1,53 @@
+<%# Reusable modal wrapper - pass content via block %>
+<%# locals: id:, auto_open: false, remove_on_close: false %>
+<%#
+  Two usage modes:
+  - Self-managed (auto_open / remove_on_close): the partial declares its own
+    modal controller and opens itself on connect.
+  - Trigger-opened: render the partial NEXT TO the trigger button inside a
+    surrounding <div data-controller="modal"> so the trigger and dialog share
+    one controller instance. The partial must NOT declare its own controller
+    here — a nested controller would shadow the dialog target from the outer
+    scope and the trigger would do nothing.
+%>
+<% remove_on_close = local_assigns.fetch(:remove_on_close, false) %>
+<% auto_open = local_assigns.fetch(:auto_open, false) %>
+<% self_managed = auto_open || remove_on_close %>
+
+<div id="<%= id %>"
+     class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+     <% if self_managed %>data-controller="modal"<% end %>
+     data-modal-target="dialog"
+     data-modal-auto-open-value="<%= auto_open %>"
+     data-modal-remove-on-close-value="<%= remove_on_close %>">
+
+  <%# Semi-transparent backdrop with blur %>
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-150 opacity-0"
+       data-modal-target="backdrop"
+       data-action="click->modal#close"></div>
+
+  <%# Modal panel %>
+  <div class="relative bg-white rounded-lg shadow-xl max-w-md w-full z-10
+              transition-all duration-150 opacity-0 scale-95 overflow-hidden"
+       data-modal-target="panel">
+
+    <%# Close button %>
+    <button type="button"
+            class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10 transition-colors"
+            data-action="modal#close"
+            aria-label="Close modal">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+
+    <%# Content from block or partial %>
+    <div class="p-6">
+      <% if local_assigns[:content_partial] %>
+        <%= render content_partial, **(local_assigns[:content_locals] || {}) %>
+      <% else %>
+        <%= yield %>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,19 @@
+<%# Generic table header row %>
+<%# Locals: columns (array of hashes) %>
+<%# Column hash: { label:, col_span:, sortable:, key:, path_helper:, path_args:, frame: } %>
+
+<div class="data-table__header">
+  <div class="grid grid-cols-12 gap-4">
+    <% columns.each do |col| %>
+      <div class="<%= col[:col_span] || 'col-span-2' %>">
+        <% if col[:sortable] %>
+          <%= sortable_column(col[:key], col[:label], path_helper: col[:path_helper], path_args: col[:path_args] || [], frame: col[:frame]) %>
+        <% elsif col[:label].present? %>
+          <span class="data-table__header-cell"><%= col[:label] %></span>
+        <% else %>
+          <span class="sr-only">Actions</span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,63 @@
+<% content_for :title, "Variants Demo (v2)" %>
+<div data-controller="escape-redirect" data-escape-redirect-url-value="/app_demo">
+
+<h1 class="admin-page-title mb-2">View Variants — v2 Design</h1>
+<p class="text-sm text-gray-500 mb-8">Press <kbd class="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs font-mono">Esc</kbd> to return to app demo index.</p>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# v2 Variant: alternate layout / design                                   %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6 mb-8 border-l-4 border-l-indigo-500">
+  <h2 class="admin-card__title mb-1 text-indigo-700">Variant v2 — Alternate Design</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    This is the <strong>v2 variant</strong> of the same page. Notice the different styling — the indigo accent
+    border, different badge colors, and alternate content layout.
+  </p>
+
+  <div class="flex flex-wrap gap-2 mb-4">
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800">ActionVersionPreview</span>
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800">v2 Template</span>
+  </div>
+
+  <div class="bg-indigo-50 border border-indigo-200 rounded p-4">
+    <p class="text-sm text-indigo-800">
+      You're seeing the <strong>v2</strong> variant. This demonstrates how the same route
+      can serve completely different templates based on the <code class="text-xs bg-indigo-100 px-1 py-0.5 rounded">?vv=</code> parameter.
+    </p>
+    <p class="mt-3">
+      <a href="<%= app_demo_variants_path %>" class="admin-button admin-button--secondary admin-button--sm">
+        &larr; Back to default variant
+      </a>
+    </p>
+  </div>
+</section>
+
+<section class="admin-card p-6 mb-8 border-l-4 border-l-indigo-500">
+  <h2 class="admin-card__title mb-1">What Changed?</h2>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+    <div class="bg-gray-50 rounded p-4">
+      <h3 class="text-sm font-semibold text-gray-700 mb-2">Default Variant</h3>
+      <ul class="text-xs text-gray-600 space-y-1 list-disc ml-4">
+        <li>Blue accent colors</li>
+        <li>Standard card styling</li>
+        <li>Full "How It Works" documentation</li>
+        <li>Code snippets for all steps</li>
+      </ul>
+    </div>
+    <div class="bg-indigo-50 rounded p-4">
+      <h3 class="text-sm font-semibold text-indigo-700 mb-2">v2 Variant (this page)</h3>
+      <ul class="text-xs text-indigo-600 space-y-1 list-disc ml-4">
+        <li>Indigo accent colors</li>
+        <li>Left-border card emphasis</li>
+        <li>Comparison layout</li>
+        <li>Focused on differences</li>
+      </ul>
+    </div>
+  </div>
+  <p class="text-xs text-gray-400 mt-4">
+    File: <code>app/views/app_demo/variants/show.html+v2.erb</code>
+  </p>
+</section>
+
+</div>

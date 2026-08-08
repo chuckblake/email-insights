@@ -1,0 +1,76 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bin/agent-rspec:*)",
+      "Bash(bundle exec rubocop:*)",
+      "Bash(bin/dev)",
+      "Bash(bin/rails:*)",
+      "Bash(bin/rubocop:*)",
+      "Bash(bin/brakeman:*)",
+      "Bash(bin/ci:*)",
+      "Bash(bin/setup_db:*)",
+      "Bash(bin/worktree-env:*)",
+      "Bash(git:*)"
+    ],
+    "deny": [
+      "Skill(brainstorming)",
+      "Skill(execute-plan)",
+      "Skill(executing-plans)",
+      "Skill(git-worktree)",
+      "Skill(my:plan)",
+      "Skill(subagent-driven-development)",
+      "Skill(using-git-worktrees)",
+      "Skill(write-plan)",
+      "Skill(writing-plans)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/guard-bash.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/cb-branch-guard.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/cb-worklog-check.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"<EXTREMELY_IMPORTANT>\\nBEFORE YOU DO ANYTHING — read this and follow it.\\n\\nThis project has coding conventions in docs/conventions/. You MUST run the /conventions skill before writing or modifying ANY code.\\n\\n1. *ALWAYS* Run /conventions to load the convention index\\n2. *ALWAYS* Read the docs relevant to your task (the skill tells you which ones)\\n3. *ALWAYS* Output a Conventions loaded: block listing which docs you read\\n4. *NEVER* Write code without reading the appropriate convention docs for the code you are about to write\\n5. *NEVER* Skip re-reading conventions because you loaded them earlier in the session — context compression means earlier reads may be gone from working memory. Always re-read with the Read tool.\\n\\nIf you skip this, you WILL produce code that violates project patterns. This has happened before and caused complete rework.\\n\\nWorkflow skills:\\n- /cb:plan — Plan work (loads conventions automatically, writes plans to plans/). Use instead of /ce:plan or superpowers planning skills.\\n- /cb:work — Execute work (loads conventions, runs ce:work, writes tests). Use instead of /ce:work.\\n- /cb:done — End-of-feature ceremony (learnings, gates, push, PR).\\n- /system-docs — Load architecture docs from docs/\\n- /plans-sweep — Verify plan status, archive completed plans\\n\\nConvention skills:\\n- /conventions — Load the convention index (routes to domain skills)\\n- /conventions:{domain} — Load specific domain conventions (architecture, data-layer, domain, frontend, hotwire, integrations, operations, testing)\\n- /conventions-review — Run after completing work to check for violations\\n- /conventions-index — Run if you add/remove docs in docs/conventions/\\n- /conventions-update — Update or create convention docs\\n\\nConvention docs are in docs/conventions/. Critical rules are in CLAUDE.md.\\n</EXTREMELY_IMPORTANT>\"}}'"
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "impeccable@impeccable": true,
+    "compound-engineering@compound-engineering-plugin": true,
+    "ruby-lsp@claude-plugins-official": true,
+    "superpowers@claude-plugins-official": true,
+    "plan-interview@claude-code-in-avinyc": true
+  }
+}

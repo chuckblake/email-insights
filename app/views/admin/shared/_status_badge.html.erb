@@ -1,0 +1,18 @@
+<%# Status badge (green/gray with dot indicator) %>
+<%# Locals: present (boolean), label (string), link_path (optional) %>
+
+<% link_path = local_assigns[:link_path] %>
+<% badge_variant = present ? "admin-badge admin-badge--green" : "admin-badge admin-badge--gray" %>
+<% dot_classes = present ? "bg-green-500" : "bg-gray-400" %>
+
+<% if link_path && present %>
+  <%= link_to link_path, class: "#{badge_variant} inline-flex items-center gap-2 hover:opacity-80 transition", data: { turbo_frame: "_top" } do %>
+    <span class="h-2 w-2 rounded-full <%= dot_classes %>"></span>
+    <%= label %>
+  <% end %>
+<% else %>
+  <span class="<%= badge_variant %> inline-flex items-center gap-2">
+    <span class="h-2 w-2 rounded-full <%= dot_classes %>"></span>
+    <%= label %>
+  </span>
+<% end %>

@@ -1,0 +1,17 @@
+<%# Page header partial for admin pages %>
+<%# Locals: title (string), description (string), back_link (optional hash {label:, path:}), actions (optional block) %>
+
+<div class="admin-page-header">
+  <div class="admin-page-header__row">
+    <h1 class="admin-page-title"><%= title %></h1>
+    <div class="admin-page-header__actions">
+      <% if local_assigns[:back_link] %>
+        <%= link_to back_link[:label], back_link[:path], class: "admin-back-link" %>
+      <% end %>
+      <%= yield if block_given? %>
+    </div>
+  </div>
+  <% if description.present? %>
+    <p class="admin-page-description"><%= description %></p>
+  <% end %>
+</div>

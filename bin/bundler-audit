@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+# Checks Gemfile.lock against the ruby-advisory-db (see docs/operations/dependency_security.md).
+if [ $# -eq 0 ]; then
+  exec bundle exec bundler-audit check --update --config config/bundler-audit.yml
+fi
+exec bundle exec bundler-audit "$@"

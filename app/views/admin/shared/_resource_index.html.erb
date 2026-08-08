@@ -1,0 +1,58 @@
+<%# Shared admin resource index layout — search bar, filter dropdown, active badges, table yield %>
+<%# Locals: title:, description:, search_url:, search_placeholder: "Search...", clear_path: search_url %>
+<%# Yields: main block for table content %>
+<%# content_for :admin_actions — header action buttons %>
+<%# content_for :admin_filters — per-resource filter partial content %>
+<%# content_for :admin_filter_keys — array of param keys for active filter badges %>
+
+<% search_placeholder ||= "Search..." %>
+<% clear_path ||= search_url %>
+
+<%= render "admin/shared/breadcrumb", title: title %>
+
+<!-- Header -->
+<div class="flex justify-between items-center mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900"><%= title %></h1>
+    <p class="text-sm text-gray-500 mt-0.5"><%= description %></p>
+  </div>
+  <% if content_for?(:admin_actions) %>
+    <div class="flex items-center gap-2"><%= yield :admin_actions %></div>
+  <% end %>
+</div>
+
+<!-- Search + Filters (one form) -->
+<form action="<%= search_url %>" method="get" data-controller="autosubmit" class="flex items-center gap-3 mb-4">
+  <!-- Search input + button -->
+  <div class="relative flex-1">
+    <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-4.35-4.35"/></svg>
+    <input type="text" name="search" value="<%= params[:search] %>" placeholder="<%= search_placeholder %>"
+           class="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-sm shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow">
+  </div>
+  <button type="submit" class="inline-flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium shadow-sm transition-colors cursor-pointer">
+    Search
+  </button>
+
+  <% if content_for?(:admin_filters) %>
+    <!-- Filter dropdown -->
+    <div data-controller="dropdown" class="relative">
+      <button type="button" data-action="click->dropdown#toggle"
+              class="inline-flex items-center gap-2 px-4 py-3 border border-gray-200 bg-white rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 shadow-sm transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+        Filters
+      </button>
+
+      <div data-dropdown-target="menu" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-xl border border-gray-200 shadow-lg z-20 p-5">
+        <%= yield :admin_filters %>
+      </div>
+    </div>
+  <% end %>
+</form>
+
+<!-- Active filter badges -->
+<% if content_for?(:admin_filter_badges) %>
+  <%= yield :admin_filter_badges %>
+<% end %>
+
+<!-- Table content -->
+<%= yield %>

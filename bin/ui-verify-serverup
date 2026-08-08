@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Ensure a development Rails server is listening on PORT.
+#
+# Usage: bin/ui-verify-serverup <port>
+#
+# Stdout (machine-consumed — never add extra output here):
+#   reused        — a server was already listening; caller must NOT kill it
+#   started <pid> — this script started the server; caller should kill <pid> on teardown
+#
+# Stderr: one concise human/log line on failure.
+# Exit code: 0 on success, non-zero on failure.
+set -euo pipefail
+
+PORT="${1:-}"
+if [ -z "$PORT" ]; then
+  echo "usage: bin/ui-verify-serverup <port>" >&2
+  exit 1
+fi
+
+EXPECTED_IDENTITY=$(sed -nE 's/^module[[:space:]]+([A-Za-z0-9_:]+).*$/\1/p' config/application.rb | head -n1)
+if [ -z "$EXPECTED_IDENTITY" ]; then
+  echo "could not derive app identity from config/application.rb" >&2
+  exit 1
+fi
+
+IDENTITY_STATUS=""
+IDENTITY_BODY=""
+
+identity_probe() {
+  local body_file
+  body_file=$(mktemp "${TMPDIR:-/tmp}/ui-verify-identity-XXXXXXXX")
+  IDENTITY_STATUS=$(curl --max-time 2 -s -o "$body_file" -w "%{http_code}" \
+    "http://localhost:$PORT/up/identity" 2>/dev/null || true)
+  IDENTITY_BODY=$(head -c 120 "$body_file" | tr '\r\n' '  ' | sed 's/[[:space:]]*$//')
+  rm -f "$body_file"
+
+  [ -n "$IDENTITY_BODY" ] || IDENTITY_BODY="<empty>"
+
+  if [ "$IDENTITY_STATUS" = "000" ]; then
+    return 1
+  fi
+
+  if [ "$IDENTITY_STATUS" -ge 200 ] && [ "$IDENTITY_STATUS" -lt 300 ] && [ "$IDENTITY_BODY" = "$EXPECTED_IDENTITY" ]; then
+    return 0
+  fi
+
+  return 2
+}
+
+occupied_diagnostic() {
+  printf "port %s is occupied by a non-matching or unhealthy app (GET /up/identity -> HTTP %s '%s'; expected '%s'); refusing to reuse or launch here\n" \
+    "$PORT" "$IDENTITY_STATUS" "$IDENTITY_BODY" "$EXPECTED_IDENTITY" >&2
+}
+
+probe_status=0
+identity_probe || probe_status=$?
+
+if [ "$probe_status" -eq 0 ]; then
+  echo "reused"
+  exit 0
+fi
+
+if [ "$probe_status" -eq 2 ]; then
+  occupied_diagnostic
+  exit 1
+fi
+
+if (echo > /dev/tcp/localhost/"$PORT") 2>/dev/null; then
+  IDENTITY_STATUS="000"
+  IDENTITY_BODY="non-HTTP listener"
+  occupied_diagnostic
+  exit 1
+fi
+
+# --- Start a daemonized Rails server ---
+# Redirect all server output so only our stdout tokens reach the caller.
+if ! bin/rails server -p "$PORT" -d >/dev/null 2>&1; then
+  echo "failed to launch Rails server on port $PORT" >&2
+  exit 1
+fi
+
+# --- Poll until the identity probe passes (max 30 s) ---
+# We launched this server ourselves, so a failing probe here is never another
+# app squatting on the port: probe_status 1 (no answer yet) and probe_status 2
+# (non-2xx or body mismatch — e.g. a transient boot error or pending-migrations
+# 500) are BOTH retryable until MAX_WAIT expires.
+MAX_WAIT=30
+elapsed=0
+while true; do
+  probe_status=0
+  identity_probe || probe_status=$?
+
+  if [ "$probe_status" -eq 0 ]; then
+    break
+  fi
+
+  if [ "$elapsed" -ge "$MAX_WAIT" ]; then
+    if [ "$probe_status" -eq 2 ]; then
+      printf "server was started but did not become healthy / identity did not match after %ss (GET /up/identity -> HTTP %s '%s'; expected '%s')\n" \
+        "$MAX_WAIT" "$IDENTITY_STATUS" "$IDENTITY_BODY" "$EXPECTED_IDENTITY" >&2
+    else
+      echo "server was started but never answered on port $PORT after ${MAX_WAIT}s" >&2
+    fi
+    exit 1
+  fi
+  sleep 1
+  elapsed=$((elapsed + 1))
+done
+
+# --- Resolve the server PID from the listening socket ---
+SERVER_PID=$(lsof -ti tcp:"$PORT" 2>/dev/null | head -1)
+if [ -z "$SERVER_PID" ]; then
+  echo "server is listening on $PORT but pid could not be determined" >&2
+  exit 1
+fi
+
+echo "started $SERVER_PID"

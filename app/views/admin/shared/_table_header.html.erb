@@ -1,0 +1,28 @@
+<%# Table header row %>
+<%# Locals: columns (array of hashes), bulk_selection (boolean, optional) %>
+<%# Column hash: { label:, col_span:, sortable:, key:, path_helper:, path_args:, frame: } %>
+
+<div class="admin-table__header">
+  <div class="grid grid-cols-12 gap-4">
+    <% if defined?(bulk_selection) && bulk_selection %>
+      <div class="col-span-1">
+        <input type="checkbox"
+               data-action="bulk-selection#toggleAll"
+               data-bulk-selection-target="selectAll"
+               class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+      </div>
+    <% end %>
+
+    <% columns.each do |col| %>
+      <div class="<%= col[:col_span] || 'col-span-2' %>">
+        <% if col[:sortable] %>
+          <%= sortable_column(col[:key], col[:label], path_helper: col[:path_helper], path_args: col[:path_args] || [], frame: col[:frame]) %>
+        <% elsif col[:label].present? %>
+          <h3 class="admin-table__header-cell"><%= col[:label] %></h3>
+        <% else %>
+          <span class="sr-only">Actions</span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

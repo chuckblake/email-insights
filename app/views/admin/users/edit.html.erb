@@ -1,0 +1,16 @@
+<%= render "admin/shared/breadcrumb", title: "Edit", links: [{label: "Users", path: admin_users_path}, {label: @user.email_address, path: admin_user_path(@user)}] %>
+
+<%= admin_page_header(title: "Edit User ##{@user.id}", description: @user.email_address) do %>
+  <%= button_to admin_user_path(@user), method: :delete,
+      data: { turbo_confirm: "Are you sure you want to delete #{@user.email_address}? This cannot be undone." },
+      class: "admin-button admin-button--danger admin-button--md" do %>
+    <%= admin_icon(:delete, size: "w-4 h-4 mr-2") %>
+    Delete User
+  <% end %>
+<% end %>
+
+<div class="admin-card">
+  <div class="px-6 py-8">
+    <%= render "form", user: @user %>
+  </div>
+</div>

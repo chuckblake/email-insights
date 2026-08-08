@@ -1,0 +1,7 @@
+<%= turbo_stream.replace dom_id(@message) do %>
+  <%= render "app_demo/modals/message", message: @message %>
+<% end %>
+
+<%= turbo_stream.replace dom_id(@message, :confirm) do %>
+  <%= render "app_demo/modals/confirm_message", message: @message %>
+<% end %>

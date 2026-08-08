@@ -1,0 +1,89 @@
+<%= render "admin/shared/breadcrumb", title: @user.email_address, links: [{label: "Users", path: admin_users_path}] %>
+
+<%= admin_page_header(title: "User ##{@user.id}", description: @user.email_address) do %>
+  <%= button_to impersonate_admin_user_path(@user), method: :post,
+      class: "admin-button admin-button--secondary admin-button--md",
+      data: { turbo: false } do %>
+    <%= admin_icon(:impersonate, size: "w-4 h-4 mr-2") %>
+    Impersonate
+  <% end %>
+  <%= link_to edit_admin_user_path(@user),
+      class: "admin-button admin-button--secondary admin-button--md" do %>
+    <%= admin_icon(:edit, size: "w-4 h-4 mr-2") %>
+    Edit
+  <% end %>
+  <%= button_to admin_user_path(@user), method: :delete,
+      data: { turbo_confirm: "Are you sure you want to delete #{@user.email_address}? This cannot be undone." },
+      class: "admin-button admin-button--danger admin-button--md" do %>
+    <%= admin_icon(:delete, size: "w-4 h-4 mr-2") %>
+    Delete
+  <% end %>
+<% end %>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+  <div class="lg:col-span-2">
+    <div class="admin-card p-6">
+      <h3 class="admin-card__title">User Details</h3>
+
+      <dl class="admin-detail-list">
+        <div>
+          <dt class="admin-detail-label">Email</dt>
+          <dd class="admin-detail-value"><%= @user.email_address %></dd>
+        </div>
+        <div>
+          <dt class="admin-detail-label">First Name</dt>
+          <dd class="admin-detail-value"><%= @user.first_name.presence || "—" %></dd>
+        </div>
+        <div>
+          <dt class="admin-detail-label">Last Name</dt>
+          <dd class="admin-detail-value"><%= @user.last_name.presence || "—" %></dd>
+        </div>
+        <div>
+          <dt class="admin-detail-label">Role</dt>
+          <dd class="mt-1">
+            <% badge_variant = { "admin" => "admin-badge--purple", "user" => "admin-badge--blue" } %>
+            <span class="admin-badge <%= badge_variant[@user.role] || 'admin-badge--gray' %>">
+              <%= @user.role.humanize %>
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt class="admin-detail-label">Staff</dt>
+          <dd class="mt-1">
+            <% if @user.staff? %>
+              <span class="admin-badge admin-badge--blue">Staff</span>
+            <% else %>
+              <span class="admin-detail-value">—</span>
+            <% end %>
+          </dd>
+        </div>
+        <div>
+          <dt class="admin-detail-label">Created</dt>
+          <dd class="admin-detail-value">
+            <%= @user.created_at.strftime("%B %d, %Y at %l:%M %p") %>
+            <span class="text-gray-500">(<%= time_ago_in_words(@user.created_at) %> ago)</span>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <div class="admin-card p-6">
+      <h3 class="admin-card__title">Account</h3>
+      <% if @user.account %>
+        <p class="text-sm text-gray-900"><%= @user.account.name %></p>
+        <p class="text-xs text-gray-500 mt-1">
+          <%= @user.account.paid? ? "Paid" : "Free" %> plan
+        </p>
+      <% else %>
+        <p class="text-sm text-gray-500">No account</p>
+      <% end %>
+    </div>
+
+    <div class="admin-card p-6">
+      <h3 class="admin-card__title">Sessions</h3>
+      <p class="text-sm text-gray-900"><%= @user.sessions.count %> active sessions</p>
+    </div>
+  </div>
+</div>

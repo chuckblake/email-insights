@@ -1,0 +1,34 @@
+<%# Bulletproof CTA Button with VML fallback for Outlook %>
+<%# Usage: render 'shared/mailer/button', url: some_url, text: "Click Here" %>
+<%# With color: render 'shared/mailer/button', url: some_url, text: "Warning", color: :warning %>
+<%# Parameters: url (required), text (required), color (optional: :primary, :secondary, :warning) %>
+<%
+  colors = {
+    primary: { bg: '#4f46e5', text: '#FFFFFF' },
+    secondary: { bg: '#1f2937', text: '#FFFFFF' },
+    warning: { bg: '#dc2626', text: '#FFFFFF' }
+  }
+  color ||= :primary
+  c = colors[color.to_sym] || colors[:primary]
+%>
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tr>
+    <td align="center" style="padding: 10px 0;">
+      <!--[if mso]>
+      <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word"
+        href="<%= url %>" style="height:48px;v-text-anchor:middle;width:240px;" arcsize="13%"
+        strokecolor="<%= c[:bg] %>" fillcolor="<%= c[:bg] %>">
+        <w:anchorlock/>
+        <center style="color:<%= c[:text] %>;font-family:Arial,sans-serif;font-size:16px;font-weight:bold;">
+          <%= text %>
+        </center>
+      </v:roundrect>
+      <![endif]-->
+      <!--[if !mso]><!-->
+      <a href="<%= url %>" class="button" style="display: inline-block; padding: 14px 40px; font-family: Arial, Helvetica, sans-serif; font-size: 16px; font-weight: bold; color: <%= c[:text] %>; text-decoration: none; border-radius: 6px; background-color: <%= c[:bg] %>; mso-hide: all;">
+        <%= text %>
+      </a>
+      <!--<![endif]-->
+    </td>
+  </tr>
+</table>

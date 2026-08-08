@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+set -e
+
+if ! command -v overmind >/dev/null 2>&1; then
+  echo "Overmind not found. Install it:"
+  echo "  brew install overmind"
+  exit 1
+fi
+
+if [ -x bin/worktree-env ]; then
+  worktree_env="$(bin/worktree-env || true)"
+  if [ -n "$worktree_env" ]; then
+    eval "$worktree_env"
+  fi
+fi
+
+# Parse -p / --port flag
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -p|--port)
+      export PORT="$2"
+      shift 2
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+
+export PORT="${PORT:-3000}"
+if [ -n "${DATABASE_URL:-}" ]; then
+  export DATABASE_URL
+fi
+export RUBY_DEBUG_OPEN="${RUBY_DEBUG_OPEN:-true}"
+export RUBY_DEBUG_LAZY="${RUBY_DEBUG_LAZY:-true}"
+
+exec overmind start -f Procfile.dev

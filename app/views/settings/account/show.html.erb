@@ -1,0 +1,89 @@
+<% content_for :title, "Account Settings" %>
+<%= render layout: "settings/shared/wrapper" do %>
+<div class="space-y-6">
+  <div>
+    <h2 class="text-lg font-medium text-gray-900 dark:text-white">Account</h2>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage your organization account.</p>
+  </div>
+
+  <% if @account %>
+    <%= form_with model: @account, url: settings_account_path, method: :patch, class: "space-y-6" do |f| %>
+      <% if @account.errors.any? %>
+        <div class="rounded-lg bg-red-50 dark:bg-red-900/20 p-4 text-sm text-red-700 dark:text-red-400">
+          <ul class="list-disc list-inside space-y-1">
+            <% @account.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <!-- Account Name -->
+      <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          Organization name
+        </label>
+        <%= f.text_field :name,
+            placeholder: "Your company name",
+            class: "w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-gray-900 dark:text-white placeholder-gray-400 focus:border-primary focus:ring-1 focus:ring-primary" %>
+        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+          This is your organization's display name.
+        </p>
+      </div>
+
+      <!-- Team Members (placeholder) -->
+      <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-sm font-medium text-gray-900 dark:text-white">Team members</h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400">People with access to this account.</p>
+          </div>
+          <button type="button" disabled class="px-3 py-1.5 text-sm font-medium text-gray-400 bg-gray-100 dark:bg-gray-700 rounded-lg cursor-not-allowed">
+            Invite (coming soon)
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Current user -->
+          <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+            <div class="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium uppercase">
+              <%= @user.first_name&.first || @user.email_address.first %>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
+                <%= @user.name || @user.email_address %>
+              </p>
+              <p class="text-xs text-gray-500 dark:text-gray-400 truncate"><%= @user.email_address %></p>
+            </div>
+            <span class="text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-200 dark:bg-gray-600 px-2 py-0.5 rounded">
+              Owner
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <div class="flex justify-end">
+        <%= f.submit "Save changes",
+            class: "px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors cursor-pointer" %>
+      </div>
+    <% end %>
+  <% else %>
+    <!-- No account yet -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 text-center">
+      <div class="w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+        </svg>
+      </div>
+      <h3 class="text-sm font-medium text-gray-900 dark:text-white mb-1">No organization yet</h3>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+        Create an organization to manage team access and billing.
+      </p>
+      <button type="button" disabled class="px-4 py-2 text-sm font-medium text-gray-400 bg-gray-100 dark:bg-gray-700 rounded-lg cursor-not-allowed">
+        Create organization (coming soon)
+      </button>
+    </div>
+  <% end %>
+</div>
+<% end %>

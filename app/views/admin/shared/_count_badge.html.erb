@@ -1,0 +1,9 @@
+<%# Count badge (colored pill) %>
+<%# Locals: count (integer), label (string), color (symbol: :blue, :green, :purple - defaults to :blue) %>
+
+<% color = local_assigns[:color] || :blue %>
+<% variant = { blue: "admin-badge--blue", green: "admin-badge--green", purple: "admin-badge--purple" } %>
+
+<span class="admin-badge <%= variant[color] || variant[:blue] %>">
+  <%= count %> <%= label.pluralize(count) %>
+</span>

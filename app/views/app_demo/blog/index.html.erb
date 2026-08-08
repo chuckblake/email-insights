@@ -1,0 +1,130 @@
+<% content_for :title, "Blog Demo" %>
+<div data-controller="escape-redirect" data-escape-redirect-url-value="/app_demo">
+
+<h1 class="admin-page-title mb-2">Blog (Railspress)</h1>
+<p class="text-sm text-gray-500 mb-8">Press <kbd class="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs font-mono">Esc</kbd> to return to app demo index.</p>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# Section 1: Overview                                                     %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6 mb-8">
+  <h2 class="admin-card__title mb-1">Railspress Blog Engine</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    Railspress is a mountable Rails engine that provides a full blog system with posts, categories, tags,
+    and image variants. It integrates with ActionText for rich content and ActiveStorage for media.
+  </p>
+
+  <div class="flex flex-wrap gap-2 mb-4">
+    <%= admin_badge("Railspress") %>
+    <%= admin_badge("ActiveStorage") %>
+    <%= admin_badge("ActionText") %>
+    <%= admin_badge("Image Variants") %>
+  </div>
+
+  <% if defined?(Railspress::Engine) %>
+    <p class="text-sm text-green-700 bg-green-50 border border-green-200 rounded px-3 py-2 mb-4">
+      <%= admin_icon(:success, size: "w-4 h-4 inline-block align-text-bottom mr-1") %>
+      Railspress is loaded. <a href="<%= railspress_path %>" class="underline font-medium">Open Railspress admin &rarr;</a>
+    </p>
+  <% else %>
+    <p class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-4">
+      <%= admin_icon(:warning, size: "w-4 h-4 inline-block align-text-bottom mr-1") %>
+      Railspress engine is not loaded. Ensure the <code class="text-xs bg-amber-100 px-1 py-0.5 rounded">railspress-engine</code> gem is in your Gemfile and run <code class="text-xs bg-amber-100 px-1 py-0.5 rounded">bundle install</code>.
+    </p>
+  <% end %>
+</section>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# Section 2: Published Posts                                              %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6 mb-8">
+  <h2 class="admin-card__title mb-1">Published Posts</h2>
+  <p class="text-sm text-gray-500 mb-4">
+    Query posts with <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">Railspress::Post.published</code>.
+  </p>
+
+  <% if @posts.any? %>
+    <div class="divide-y divide-gray-200">
+      <% @posts.each do |post| %>
+        <div class="py-4">
+          <h3 class="font-medium text-gray-900"><%= post.title %></h3>
+          <p class="text-sm text-gray-500 mt-1"><%= truncate(strip_tags(post.content.to_plain_text), length: 150) %></p>
+          <div class="flex gap-2 mt-2">
+            <span class="text-xs text-gray-400"><%= post.created_at.strftime("%b %d, %Y") %></span>
+            <% if post.respond_to?(:category) && post.category %>
+              <%= admin_badge(post.category.name) %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="text-center py-8 text-gray-400">
+      <p class="text-sm">No published posts yet.</p>
+      <% if defined?(Railspress::Engine) %>
+        <p class="text-xs mt-1">Create posts in the <a href="<%= railspress_path %>" class="underline">Railspress admin</a>.</p>
+      <% else %>
+        <p class="text-xs mt-1">Enable Railspress and seed content to see posts here.</p>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<%# ──────────────────────────────────────────────────────────────────────── %>
+<%# Section 3: Usage Patterns                                               %>
+<%# ──────────────────────────────────────────────────────────────────────── %>
+
+<section class="admin-card p-6 mb-8">
+  <h2 class="admin-card__title mb-1">Usage Patterns</h2>
+  <p class="text-sm text-gray-500 mb-4">Common Railspress queries and configuration.</p>
+
+  <div class="space-y-4">
+    <div>
+      <h3 class="text-sm font-medium text-gray-700 mb-2">Querying Posts</h3>
+      <pre class="bg-gray-50 border border-gray-200 rounded p-3 text-xs font-mono text-gray-800 overflow-x-auto"><code># All published posts (ordered by created_at desc)
+Railspress::Post.published.ordered
+
+# Recent posts (last 10)
+Railspress::Post.published.recent
+
+# Eager load associations
+Railspress::Post.published.includes(:category, :tags).ordered
+
+# Single post by slug
+Railspress::Post.published.find_by!(slug: "my-post")</code></pre>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-700 mb-2">Image Variants</h3>
+      <pre class="bg-gray-50 border border-gray-200 rounded p-3 text-xs font-mono text-gray-800 overflow-x-auto"><code># config/initializers/railspress.rb — configured variants
+config.post_image_variants = {
+  hero:  { resize_to_fill: [1920, 1080] },
+  card:  { resize_to_fill: [800, 450] },
+  thumb: { resize_to_fill: [400, 225] },
+  og:    { resize_to_fill: [1200, 630] }
+}</code></pre>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-700 mb-2">Route Configuration</h3>
+      <pre class="bg-gray-50 border border-gray-200 rounded p-3 text-xs font-mono text-gray-800 overflow-x-auto"><code># config/routes.rb — mount behind admin constraint
+constraints AdminConstraint do
+  mount Railspress::Engine => "/railspress"
+end</code></pre>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-700 mb-2">Seeding Content</h3>
+      <pre class="bg-gray-50 border border-gray-200 rounded p-3 text-xs font-mono text-gray-800 overflow-x-auto"><code># Create posts via Railspress admin at /railspress/admin
+# Or use the Lexxy rich text editor for content authoring
+#
+# Posts use ActionText for content:
+post.content          # ActionText RichText
+post.content.to_plain_text  # Plain text extraction</code></pre>
+    </div>
+  </div>
+</section>
+
+</div>

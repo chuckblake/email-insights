@@ -1,0 +1,64 @@
+<% content_for :title, "Create Account" %>
+<div class="min-h-screen flex items-center justify-center bg-background">
+  <div class="w-full max-w-md p-8 bg-card rounded-lg shadow-md">
+    <h1 class="text-2xl font-bold text-center mb-6">Create Account</h1>
+
+    <%= form_with model: @form, url: registration_path, scope: :registration_form, class: "space-y-4" do |f| %>
+      <% if @form.errors.any? %>
+        <div class="bg-destructive/10 text-destructive p-3 rounded-md text-sm">
+          <% @form.errors.full_messages.each do |msg| %>
+            <p><%= msg %></p>
+          <% end %>
+        </div>
+      <% end %>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <%= f.label :first_name, class: "block text-sm font-medium text-foreground" %>
+          <%= f.text_field :first_name, required: true,
+              class: "mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground shadow-sm focus:border-primary focus:ring-1 focus:ring-primary" %>
+        </div>
+        <div>
+          <%= f.label :last_name, class: "block text-sm font-medium text-foreground" %>
+          <%= f.text_field :last_name, required: true,
+              class: "mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground shadow-sm focus:border-primary focus:ring-1 focus:ring-primary" %>
+        </div>
+      </div>
+
+      <div>
+        <%= f.label :email_address, class: "block text-sm font-medium text-foreground" %>
+        <%= f.email_field :email_address, autofocus: true, autocomplete: "email", required: true,
+            class: "mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground shadow-sm focus:border-primary focus:ring-1 focus:ring-primary" %>
+      </div>
+
+      <% if RegistrationForm.invite_required? %>
+        <div>
+          <%= f.label :invite_code, "Invite code", class: "block text-sm font-medium text-foreground" %>
+          <%= f.text_field :invite_code, required: true, autocomplete: "off", spellcheck: "false",
+              class: "mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground shadow-sm focus:border-primary focus:ring-1 focus:ring-primary font-mono" %>
+          <p class="mt-1 text-xs text-muted-foreground">Required. Ask an admin if you don't have one.</p>
+        </div>
+      <% end %>
+
+      <div>
+        <%= f.label :password, class: "block text-sm font-medium text-foreground" %>
+        <%= f.password_field :password, autocomplete: "new-password", required: true,
+            class: "mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground shadow-sm focus:border-primary focus:ring-1 focus:ring-primary" %>
+      </div>
+
+      <div>
+        <%= f.label :password_confirmation, class: "block text-sm font-medium text-foreground" %>
+        <%= f.password_field :password_confirmation, autocomplete: "new-password", required: true,
+            class: "mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground shadow-sm focus:border-primary focus:ring-1 focus:ring-primary" %>
+      </div>
+
+      <div>
+        <%= f.submit "Create Account", class: "w-full bg-primary text-primary-foreground py-2 px-4 rounded-md hover:opacity-90 cursor-pointer" %>
+      </div>
+    <% end %>
+
+    <p class="mt-4 text-center text-sm text-muted-foreground">
+      Already have an account? <%= link_to "Sign in", new_session_path, class: "text-primary hover:underline" %>
+    </p>
+  </div>
+</div>

@@ -1,0 +1,47 @@
+<!-- Hero Section -->
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tr>
+    <td align="center" style="padding: 0 0 30px 0;">
+      <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: bold; color: #1A1D1A; font-family: Arial, Helvetica, sans-serif;">
+        Refund Processed
+      </h1>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding: 0 0 30px 0; font-size: 16px; line-height: 24px; color: #1A1D1A; font-family: Arial, Helvetica, sans-serif; text-align: center;">
+      <p style="margin: 0;">
+        Your refund has been processed and is on its way back to you.
+      </p>
+    </td>
+  </tr>
+</table>
+
+<!-- Refund Amount -->
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tr>
+    <td align="center" style="padding: 20px 0;">
+      <div style="font-size: 48px; font-weight: bold; color: #2E9B6F; line-height: 1;">
+        $<%= (@payment.amount_cents / 100.0).round(2) %>
+      </div>
+      <div style="font-size: 16px; color: #6B7B6D; margin-top: 8px;">refund amount</div>
+    </td>
+  </tr>
+</table>
+
+<!-- Timeline Info -->
+<%= render layout: 'shared/mailer/info_box', locals: { type: :info, title: "When to expect your refund" } do %>
+  <p style="margin: 0; color: #1A1D1A;">
+    The refund will be returned to your original payment method. Depending on your bank, it may take <strong>5-10 business days</strong> to appear in your account.
+  </p>
+<% end %>
+
+<!-- Support Note -->
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tr>
+    <td align="center" style="padding: 30px 0 0 0; font-size: 14px; line-height: 20px; color: #6B7B6D; font-family: Arial, Helvetica, sans-serif;">
+      <p style="margin: 0 0 15px 0;">
+        If you have any questions about this refund, please reply to this email.
+      </p>
+    </td>
+  </tr>
+</table>

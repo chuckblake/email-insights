@@ -1,0 +1,18 @@
+#!/bin/bash -e
+
+# Production entrypoint for single-container deployments (Coolify).
+# Runs migrations + seeds, then starts web + worker via foreman.
+#
+# Usage: Set as the container start command in Coolify.
+# For Kamal deployments, use the default CMD (bin/thrust) instead —
+# Kamal handles migrations via pre-deploy hooks.
+
+export RAILS_ENV=production
+
+# Run pending migrations + seeds (both idempotent, safe every deploy)
+./bin/rails db:prepare
+./bin/rails db:seed
+
+# Install foreman (not in bundle, only needed for production multi-process)
+gem install foreman --no-document
+exec foreman start -f Procfile.production

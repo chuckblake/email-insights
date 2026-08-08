@@ -1,0 +1,12 @@
+<% content_for :title, "New Invite Code - Admin" %>
+<%= render "admin/shared/breadcrumb", title: "New", links: [{label: "Invite Codes", path: admin_invite_codes_path}] %>
+
+<%= render "admin/shared/page_header",
+    title: "New Invite Code",
+    description: "The code itself is generated automatically on save." %>
+
+<div class="admin-card">
+  <div class="px-6 py-8">
+    <%= render "form", invite_code: @invite_code %>
+  </div>
+</div>

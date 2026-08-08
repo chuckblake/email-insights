@@ -1,0 +1,34 @@
+<%# Info Box for alerts, warnings, and success messages %>
+<%# Usage: render layout: 'shared/mailer/info_box', locals: { type: :warning, title: "Important" } do %>
+<%#   Your content here %>
+<%# end %>
+<%# Parameters: type (optional: :warning, :success, :info), title (optional) %>
+<%
+  styles = {
+    warning: { bg: '#FFF9F0', border: '#FFE5C2' },
+    success: { bg: '#F5FFF9', border: '#C2FFE0' },
+    info: { bg: '#F0F7FF', border: '#C2DAFF' }
+  }
+  type ||= :warning
+  s = styles[type.to_sym] || styles[:warning]
+%>
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin: 20px 0;">
+  <tr>
+    <td style="padding: 20px; background-color: <%= s[:bg] %>; border: 1px solid <%= s[:border] %>; border-radius: 6px;">
+      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+        <% if defined?(title) && title.present? %>
+        <tr>
+          <td style="padding: 0 0 10px 0; font-size: 15px; font-weight: bold; color: #1a1a1a; font-family: Arial, Helvetica, sans-serif;">
+            <%= title %>
+          </td>
+        </tr>
+        <% end %>
+        <tr>
+          <td style="font-size: 14px; line-height: 22px; color: #1a1a1a; font-family: Arial, Helvetica, sans-serif;">
+            <%= yield %>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>

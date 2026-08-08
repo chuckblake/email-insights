@@ -1,0 +1,14 @@
+# Eval fixture for the ai/summarize prompt. must_mention terms should be
+# load-bearing, distinctive tokens a faithful summary cannot omit.
+input: |
+  Starting in March, Acme Robotics will move from per-seat pricing to
+  usage-based billing. Existing customers keep their current contracts until
+  renewal. The Starter plan stays at 49 dollars per month, while the new Scale
+  plan meters automation runs at 2 cents per run with a 500 dollar monthly
+  cap. Early trials with twelve design partners showed a median bill decrease
+  of 18 percent. Sales projects the change will shorten enterprise procurement
+  cycles because legal teams no longer need seat-count audits.
+max_words: 60
+must_mention:
+  - Acme
+  - billing

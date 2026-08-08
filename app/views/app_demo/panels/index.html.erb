@@ -1,0 +1,99 @@
+<%= admin_page_header(title: "Panels", description: "Right-side slideout panels using slideout_panel_controller. Static content and backend-loaded content via Turbo Frames.") %>
+
+<div class="space-y-8">
+  <%# Demo 1: Basic slideout panel with static content %>
+  <div class="admin-card p-6">
+    <h3 class="admin-card__title mb-2">Static Content Panel</h3>
+    <p class="text-sm text-gray-500 mb-4">
+      Basic slideout panel with inline content. Animates in from the right with an overlay backdrop.
+      Closes on overlay click or
+      <kbd class="text-xs font-mono bg-gray-100 px-1.5 py-0.5 rounded border border-gray-300">Esc</kbd>.
+    </p>
+
+    <div class="flex flex-wrap gap-2 mb-4">
+      <span class="admin-badge">slideout-panel#show</span>
+      <span class="admin-badge">slideout-panel#close</span>
+    </div>
+
+    <div data-controller="slideout-panel"
+         data-slideout-panel-url-value="#"
+         data-action="keydown.esc@document->slideout-panel#close">
+
+      <button type="button" data-action="click->slideout-panel#show" class="admin-button admin-button--primary admin-button--md">
+        Open Slideout Panel
+      </button>
+
+      <%# Overlay %>
+      <div data-slideout-panel-target="overlay"
+           data-action="click->slideout-panel#close"
+           class="hidden opacity-0 fixed inset-0 bg-black/30 z-40 transition-opacity duration-300"></div>
+
+      <%# Panel %>
+      <div data-slideout-panel-target="panel"
+           class="fixed top-0 right-0 h-full w-full max-w-lg bg-white shadow-2xl z-50 translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto">
+        <div class="p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h3 class="text-lg font-semibold text-gray-900">Panel Title</h3>
+            <button type="button" data-action="click->slideout-panel#close"
+                    class="text-gray-400 hover:text-gray-600 transition-colors">
+              <%= admin_icon(:x, size: "w-5 h-5") %>
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <p class="text-sm text-gray-600">
+              This panel slides in from the right edge. Use it for detail views, edit forms, or bulk operation confirmations without navigating away from the current page.
+            </p>
+
+            <%= admin_detail_list do %>
+              <%= admin_detail_item(label: "Status") do %>
+                <%= admin_badge("Active") %>
+              <% end %>
+              <%= admin_detail_item(label: "Created", value: "March 12, 2026") %>
+              <%= admin_detail_item(label: "Updated", value: "March 12, 2026 at 3:15 PM") %>
+              <%= admin_detail_item(label: "Owner", value: "alice@example.com") %>
+            <% end %>
+
+            <div class="admin-form__actions">
+              <%= admin_button "Save Changes" %>
+              <button type="button" data-action="click->slideout-panel#close" class="admin-button admin-button--secondary admin-button--md">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%# Demo 2: Backend-loaded panel with openWithSrc %>
+  <div class="admin-card p-6" id="section-slideout-openwithsrc">
+    <h3 class="admin-card__title mb-2">Backend-Loaded Content</h3>
+    <p class="text-sm text-gray-500 mb-4">
+      Uses <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">openWithSrc</code> — one action sets the
+      Turbo Frame src and opens the panel. No
+      <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">data-turbo-frame</code> needed on the trigger.
+      Content resets on close.
+    </p>
+
+    <div class="flex flex-wrap gap-2 mb-4">
+      <span class="admin-badge">slideout-panel#openWithSrc</span>
+      <span class="admin-badge">data-slideout-panel-src-param</span>
+      <span class="admin-badge">resetFrame</span>
+    </div>
+
+    <div data-controller="slideout-panel"
+         data-action="keydown.esc@document->slideout-panel#close">
+      <div class="flex gap-2 mb-4">
+        <% User.order(:email_address).each do |user| %>
+          <button id="panel-user-<%= user.id %>"
+                  data-action="click->slideout-panel#openWithSrc"
+                  data-slideout-panel-src-param="<%= user_panel_app_demo_panels_path(user_id: user.id) %>"
+                  class="admin-button admin-button--secondary admin-button--sm">
+            <%= user.email_address %>
+          </button>
+        <% end %>
+      </div>
+
+      <%= render "admin/shared/slideout_panel" %>
+    </div>
+  </div>
+</div>

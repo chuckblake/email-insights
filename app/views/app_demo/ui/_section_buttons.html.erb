@@ -1,0 +1,62 @@
+<div class="admin-card p-6">
+    <h2 class="admin-card__title">Buttons</h2>
+    <p class="text-sm text-gray-500 mb-6">
+      Button variants using
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">.admin-button</code>
+      with variant (<code class="text-xs font-mono bg-gray-100 px-1 rounded">--primary</code>,
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">--secondary</code>,
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">--danger</code>)
+      and size (<code class="text-xs font-mono bg-gray-100 px-1 rounded">--sm</code>,
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">--md</code>,
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">--lg</code>) modifiers.
+    </p>
+
+    <%# Button matrix via admin_button helper %>
+    <div class="mb-8">
+      <table class="w-full">
+        <thead>
+          <tr>
+            <th class="text-left text-xs font-mono text-gray-400 pb-3 w-32"></th>
+            <th class="text-left text-xs font-mono text-gray-400 pb-3">Small (--sm)</th>
+            <th class="text-left text-xs font-mono text-gray-400 pb-3">Medium (--md)</th>
+            <th class="text-left text-xs font-mono text-gray-400 pb-3">Large (--lg)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-xs font-mono text-gray-400 py-3 align-middle">--primary</td>
+            <td class="py-3"><%= admin_button "Small", variant: :primary, size: :sm %></td>
+            <td class="py-3"><%= admin_button "Medium", variant: :primary, size: :md %></td>
+            <td class="py-3"><%= admin_button "Large", variant: :primary, size: :lg %></td>
+          </tr>
+          <tr>
+            <td class="text-xs font-mono text-gray-400 py-3 align-middle">--secondary</td>
+            <td class="py-3"><%= admin_button "Small", variant: :secondary, size: :sm %></td>
+            <td class="py-3"><%= admin_button "Medium", variant: :secondary, size: :md %></td>
+            <td class="py-3"><%= admin_button "Large", variant: :secondary, size: :lg %></td>
+          </tr>
+          <tr>
+            <td class="text-xs font-mono text-gray-400 py-3 align-middle">--danger</td>
+            <td class="py-3"><%= admin_button "Small", variant: :danger, size: :sm %></td>
+            <td class="py-3"><%= admin_button "Medium", variant: :danger, size: :md %></td>
+            <td class="py-3"><%= admin_button "Large", variant: :danger, size: :lg %></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <%# Icon buttons %>
+    <div>
+      <p class="text-xs font-mono text-gray-400 mb-3">.admin-icon-button variants in an .admin-action-group</p>
+      <div class="flex items-center gap-6">
+        <div class="text-center">
+          <div class="admin-action-group">
+            <button type="button" class="admin-icon-button admin-icon-button--view"><%= admin_icon(:view, size: "w-5 h-5") %></button>
+            <button type="button" class="admin-icon-button admin-icon-button--edit"><%= admin_icon(:edit, size: "w-5 h-5") %></button>
+            <button type="button" class="admin-icon-button admin-icon-button--delete"><%= admin_icon(:delete, size: "w-5 h-5") %></button>
+          </div>
+          <p class="text-xs text-gray-400 mt-2 font-mono">--view, --edit, --delete</p>
+        </div>
+      </div>
+    </div>
+  </div>

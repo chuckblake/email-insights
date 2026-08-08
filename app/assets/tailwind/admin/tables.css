@@ -1,0 +1,42 @@
+@layer components {
+  .admin-table {
+    @apply bg-white rounded-lg shadow-sm border border-gray-200;
+  }
+
+  .admin-table__header {
+    @apply rounded-t-lg px-6 py-4 border-b border-gray-200 bg-gray-50;
+  }
+
+  .admin-table__header-cell {
+    @apply text-sm font-medium text-gray-900;
+  }
+
+  .admin-table__row {
+    @apply px-6 py-4 hover:bg-gray-50 transition-colors duration-150;
+  }
+
+  .admin-table__cell {
+    @apply text-sm text-gray-500;
+  }
+
+  .admin-table__body {
+    @apply divide-y divide-gray-200;
+  }
+
+  .admin-table__empty {
+    @apply px-6 py-12 text-center;
+  }
+
+  /* HTML table element variants (for <table>/<tr>/<th>/<td> markup) */
+  .admin-table__th {
+    @apply px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider;
+  }
+
+  .admin-table__tr {
+    @apply border-b border-gray-200 hover:bg-gray-50 transition-colors duration-150;
+  }
+
+  .admin-table__td {
+    @apply px-4 py-3 text-sm text-gray-600;
+  }
+}

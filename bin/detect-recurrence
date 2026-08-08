@@ -1,0 +1,99 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Report recurring bug classes in docs/solutions/ and flag them for promotion into an
+# authoritative docs/conventions/ rule.
+#
+#   bin/detect-recurrence
+#
+# Why this exists: the compound-learning loop captures fixes (ce-compound) and recalls
+# them during planning (ce-learnings-researcher), but nothing stops a documented bug class from
+# recurring. This is the "missing middle" — it surfaces a class once it has recurred and is not yet
+# promoted (no convention links back to it), so a human can lift it into a single authoritative rule.
+#
+# Detection logic lives in Solutions::RecurrenceDetector (pure, Rails-free); this script is just the
+# I/O edge: glob, split frontmatter, print, exit. Mirrors bin/lint-solutions.
+#
+# EXIT CONTRACT: ALWAYS exits 0 — this is a REPORT, not a gate. A recurrence is informational and
+# must never turn CI red on its own (warn-tier, per the  family of learnings). It is wired
+# NON-BLOCKING into bin/ci and the CI `lint` job.
+
+require "yaml"
+require "date"
+require_relative "../lib/solutions/recurrence_detector"
+
+ROOT = File.expand_path("..", __dir__)
+SOLUTIONS_DIR = File.join(ROOT, "docs", "solutions")
+CONVENTIONS_DIR = File.join(ROOT, "docs", "conventions")
+
+def relative(path) = path.delete_prefix("#{ROOT}/")
+
+# Returns [frontmatter_string_or_nil, body_string]. Mirrors the fence handling in
+# Solutions::FrontmatterLinter.extract_frontmatter (which is private), kept here so the edge stays
+# self-contained.
+def split_frontmatter(content)
+  return [nil, content] unless content.start_with?("---\n")
+
+  end_idx = content.index("\n---\n", 4)
+  return [nil, content] unless end_idx
+
+  [content[4...end_idx], content[(end_idx + 5)..].to_s]
+end
+
+def parse_solution(path)
+  frontmatter, body = split_frontmatter(File.read(path))
+  title = nil
+  if frontmatter
+    data = begin
+      YAML.safe_load(frontmatter, permitted_classes: [Date, Time])
+    rescue Psych::Exception
+      nil
+    end
+    title = data["title"] if data.is_a?(Hash)
+  end
+  { path: relative(path), title: title || File.basename(path, ".md"), body: }
+end
+
+def markdown_files(dir)
+  Dir.glob(File.join(dir, "**", "*.md"))
+     .reject { |path| File.basename(path) == "README.md" }
+     .sort
+end
+
+def count(noun, number) = "#{number} #{noun}#{'s' unless number == 1}"
+
+solutions = markdown_files(SOLUTIONS_DIR).map { |path| parse_solution(path) }
+conventions = markdown_files(CONVENTIONS_DIR).map { |path| { path: relative(path), body: File.read(path) } }
+
+recurrences = Solutions::RecurrenceDetector.detect(solutions:, conventions:)
+flagged = recurrences.select(&:flagged?)
+promoted = recurrences.reject(&:flagged?)
+
+if recurrences.empty?
+  puts "detect-recurrence: no recurring bug classes (within-doc signal) across #{count('solution', solutions.size)}."
+else
+  unless flagged.empty?
+    puts "detect-recurrence: #{count('bug class', flagged.size)} RECURRED and not yet promoted — " \
+         "lift each into a single authoritative docs/conventions/ rule:"
+    flagged.each do |recurrence|
+      refs = recurrence.convention_refs.empty? ? "(none referenced)" : recurrence.convention_refs.join(", ")
+      puts "  • #{recurrence.title}"
+      puts "      #{recurrence.path}  (#{count('incident', recurrence.occurrences)}; issues: #{recurrence.issue_refs.join(', ')})"
+      puts "      → referenced conventions: #{refs}"
+    end
+  end
+  unless promoted.empty?
+    puts "detect-recurrence: #{count('recurred class', promoted.size)} already promoted " \
+         "(a referenced convention links back) — loop closed:"
+    promoted.each { |recurrence| puts "  ✓ #{recurrence.title} — #{recurrence.path}" }
+  end
+end
+
+puts
+puts "Note: WITHIN-DOC signal only — a class with a primary incident plus one or more"
+puts "'## Also seen on' sections. Cross-doc recurrences (the same class spread across separate docs)"
+puts "are NOT detected here; reliable cross-doc identity needs an authored key, not inferred metadata"
+puts "(inferring identity from fuzzy metadata over-clusters)."
+
+# Report-only: never fail the build. See EXIT CONTRACT above.
+exit 0

@@ -1,0 +1,7 @@
+/* Shared UI components — badges, tooltips, avatars, etc.
+ *
+ * Examples:
+ *   .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
+ *   .badge-primary { @apply bg-primary/10 text-primary; }
+ *   .avatar { @apply inline-flex items-center justify-center rounded-full bg-muted; }
+ */

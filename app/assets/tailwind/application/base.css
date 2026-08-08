@@ -1,0 +1,7 @@
+/* Global resets and base element styles.
+ *
+ * Examples:
+ *   body { @apply bg-background text-foreground; }
+ *   a { @apply text-primary hover:underline; }
+ *   ::selection { @apply bg-primary/20; }
+ */

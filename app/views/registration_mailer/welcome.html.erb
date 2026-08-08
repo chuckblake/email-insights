@@ -1,0 +1,5 @@
+<h2>Welcome, <%= @user.first_name %>!</h2>
+
+<p>Your account has been created successfully.</p>
+
+<%= render "shared/mailer/button", url: root_url, text: "Get Started" %>

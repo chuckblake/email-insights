@@ -1,0 +1,31 @@
+# SolidQueue recurring (cron) job configuration.
+#
+# Schedule syntax: cron expressions or human phrases.
+#   schedule: "0 * * * *"     # every hour on the hour
+#   schedule: "every hour"
+#   schedule: "every 5 minutes"
+#   schedule: "every day at 4am"
+#
+# Only the `production` block runs by default — development/test do not
+# dispatch recurring jobs unless you add entries under those keys.
+
+production:
+  # Operations cleanup — enabled by default so finished SolidQueue jobs and
+  # stale sessions don't accumulate forever.
+  clear_solid_queue_finished_jobs:
+    command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
+    schedule: every hour at minute 12
+  prune_stale_sessions:
+    command: 'Session.where("updated_at < ?", 90.days.ago).delete_all'
+    schedule: every day at 04:17
+
+  # Optional examples — uncomment as needed.
+  # verify_pending_payments:
+  #   class: VerifyPendingPaymentsJob
+  #   schedule: "0 * * * *"
+  # database_backup:
+  #   class: DatabaseBackupJob
+  #   schedule: "0 */6 * * *"
+  # sitemap_generation:
+  #   class: SitemapGenerationJob
+  #   schedule: "0 4 * * *"

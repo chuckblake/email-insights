@@ -1,0 +1,51 @@
+@layer components {
+  .admin-button {
+    @apply inline-flex items-center justify-center rounded-md font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-70;
+  }
+
+  .admin-button--primary {
+    @apply bg-indigo-600 text-white hover:bg-indigo-500;
+  }
+
+  .admin-button--secondary {
+    @apply border border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+  }
+
+  .admin-button--danger {
+    @apply bg-rose-600 text-white hover:bg-rose-500;
+  }
+
+  .admin-button--sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  .admin-button--md {
+    @apply px-4 py-2 text-sm;
+  }
+
+  .admin-button--lg {
+    @apply px-5 py-3 text-base;
+  }
+
+  /* Icon buttons — small action buttons with icon only */
+  .admin-icon-button {
+    @apply p-1 rounded transition-colors;
+  }
+
+  .admin-icon-button--edit {
+    @apply text-yellow-600 hover:bg-yellow-50;
+  }
+
+  .admin-icon-button--delete {
+    @apply text-red-600 hover:bg-red-50;
+  }
+
+  .admin-icon-button--view {
+    @apply text-blue-600 hover:bg-blue-50;
+  }
+
+  /* Action button group — row of icon buttons */
+  .admin-action-group {
+    @apply flex items-center space-x-2;
+  }
+}

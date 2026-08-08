@@ -1,0 +1,41 @@
+@layer components {
+  .admin-card {
+    @apply bg-white rounded-lg shadow-sm border border-gray-200;
+  }
+
+  .admin-stat-card {
+    @apply bg-white rounded-lg shadow-sm border border-gray-200 p-6;
+  }
+
+  .admin-stat-card__label {
+    @apply text-sm font-medium text-gray-500;
+  }
+
+  .admin-stat-card__value {
+    @apply text-3xl font-bold text-gray-900 mt-1;
+  }
+
+  .admin-card__title {
+    @apply text-lg font-semibold text-gray-900 mb-4;
+  }
+
+  .admin-detail-list {
+    @apply space-y-4;
+  }
+
+  .admin-detail-label {
+    @apply text-sm font-medium text-gray-500;
+  }
+
+  .admin-detail-value {
+    @apply mt-1 text-sm text-gray-900;
+  }
+
+  .admin-card__body {
+    @apply p-6;
+  }
+
+  .admin-grid {
+    @apply grid grid-cols-1 md:grid-cols-3 gap-6;
+  }
+}

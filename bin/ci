@@ -1,0 +1,51 @@
+#!/usr/bin/env sh
+set -e
+
+echo "Running CI pipeline locally..."
+echo ""
+
+echo "==> Lockfile check (bundler version skew)"
+bin/lockfile-check
+echo ""
+
+echo "==> Brakeman (security scan)"
+bundle exec brakeman --no-pager -q
+echo ""
+
+echo "==> Bundler Audit (known gem vulnerabilities)"
+bin/bundler-audit
+echo ""
+
+echo "==> Gitleaks (secret scan)"
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks detect --redact
+else
+  echo "gitleaks not installed — skipping (install: brew install gitleaks)"
+fi
+echo ""
+
+echo "==> RuboCop (Ruby lint)"
+bundle exec rubocop
+echo ""
+
+echo "==> Herb (ERB lint)"
+npx @herb-tools/linter
+echo ""
+
+echo "==> Solutions frontmatter lint"
+bin/lint-solutions
+echo ""
+
+echo "==> Solutions index check"
+bin/index-solutions --check
+echo ""
+
+echo "==> RSpec (tests)"
+bundle exec rspec --fail-fast
+echo ""
+
+echo "==> Importmap audit"
+bin/importmap audit
+echo ""
+
+echo "CI pipeline passed!"

@@ -1,0 +1,22 @@
+<% content_for :title, "Support" %>
+<h1 class="text-2xl font-bold text-foreground mb-6">Support</h1>
+
+<div class="max-w-3xl space-y-6">
+  <p class="text-sm text-muted-foreground">
+    The in-app manual for email_insights — what each part of the product does and where
+    to find your account and billing settings.
+  </p>
+
+  <nav aria-label="On this page" class="bg-card rounded-lg border border-border p-4">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">On this page</h2>
+    <ol class="text-sm space-y-1 list-decimal list-inside text-foreground">
+      <li><a href="#overview" class="text-primary hover:underline">Overview</a></li>
+      <li><a href="#api" class="text-primary hover:underline">API access</a></li>
+      <li><a href="#settings" class="text-primary hover:underline">Settings</a></li>
+    </ol>
+  </nav>
+
+  <%= render "support/overview" %>
+  <%= render "support/api" %>
+  <%= render "support/settings" %>
+</div>

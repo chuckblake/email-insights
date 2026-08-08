@@ -1,0 +1,47 @@
+<div id="ai_response_<%= response.id %>" class="admin-card p-4 mb-3">
+  <div class="flex items-start justify-between mb-2">
+    <div>
+      <span class="admin-badge"><%= response.method_name.humanize %></span>
+      <% if response.prompt_label.present? %>
+        <span class="admin-badge ml-1"><%= response.prompt_label %></span>
+      <% end %>
+      <% if response.model.present? %>
+        <span class="text-xs text-gray-400 ml-2"><%= response.model %></span>
+      <% end %>
+    </div>
+    <div class="flex items-center gap-2">
+      <% if response.duration_ms %>
+        <span class="text-xs text-gray-400"><%= response.duration_ms %>ms</span>
+      <% end %>
+      <% if response.processing? %>
+        <span class="inline-flex items-center gap-1 text-xs text-blue-600">
+          <span class="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
+          Processing...
+        </span>
+      <% elsif response.completed? %>
+        <span class="text-xs text-green-600">Completed</span>
+      <% elsif response.failed? %>
+        <span class="text-xs text-red-600">Failed</span>
+      <% else %>
+        <span class="text-xs text-gray-400">Pending</span>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="text-sm text-gray-600 mb-2">
+    <strong>Prompt:</strong> <%= truncate(response.prompt_text, length: 200) %>
+  </div>
+
+  <% if response.response_text.present? %>
+    <div class="text-sm bg-gray-50 rounded p-3 mt-2">
+      <strong class="text-gray-500">Response:</strong>
+      <div class="mt-1"><%= simple_format(response.response_text) %></div>
+    </div>
+  <% end %>
+
+  <% if response.failed? && response.error_message.present? %>
+    <div class="text-sm bg-red-50 border border-red-200 rounded p-3 mt-2 text-red-700">
+      <%= response.error_message %>
+    </div>
+  <% end %>
+</div>

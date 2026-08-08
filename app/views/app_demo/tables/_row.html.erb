@@ -1,0 +1,61 @@
+<%# Row partial for AppDemo::Message in the tables demo %>
+<%# Locals: message (AppDemo::Message) %>
+
+<%
+  badge_class = case message.status
+                when "active"   then "admin-badge--green"
+                when "pending"  then "admin-badge--yellow"
+                when "failed"   then "admin-badge--red"
+                when "archived" then "admin-badge--gray"
+                else "admin-badge--gray"
+                end
+%>
+
+<div id="<%= dom_id(message) %>" class="admin-table__row">
+  <div class="grid grid-cols-12 gap-4 items-center">
+    <div class="col-span-1">
+      <input type="checkbox"
+             name="ids[]"
+             value="<%= message.id %>"
+             data-action="bulk-selection#toggle"
+             data-bulk-selection-target="checkbox"
+             class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+    </div>
+
+    <div class="col-span-1" data-controller="clipboard" data-clipboard-success-content-value="Copied!">
+      <input type="hidden" value="<%= message.id %>" data-clipboard-target="source">
+      <button type="button" data-action="clipboard#copy" data-clipboard-target="button" class="admin-table__cell text-gray-500 hover:text-gray-700 cursor-pointer" title="Copy ID">
+        #<%= message.id %>
+      </button>
+    </div>
+
+    <div class="col-span-3">
+      <p class="text-sm text-gray-900 truncate"><%= message.content %></p>
+    </div>
+
+    <div class="col-span-2">
+      <p class="admin-table__cell"><%= message.author %></p>
+    </div>
+
+    <div class="col-span-2">
+      <span class="admin-badge <%= badge_class %>"><%= message.status %></span>
+    </div>
+
+    <div class="col-span-2">
+      <p class="admin-table__cell text-xs text-gray-400"><%= message.created_at.strftime("%b %d, %Y") %></p>
+    </div>
+
+    <div class="col-span-1">
+      <div data-controller="clipboard" data-clipboard-success-content-value="Copied!">
+        <input type="hidden" value="<%= message.content %>" data-clipboard-target="source">
+        <button type="button"
+                data-action="clipboard#copy"
+                data-clipboard-target="button"
+                class="text-xs text-gray-500 hover:text-gray-700"
+                title="Copy content">
+          Copy
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

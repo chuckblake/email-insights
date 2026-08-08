@@ -1,0 +1,116 @@
+<% content_for :turbo_streams do %>
+  <%= turbo_stream_from :app_demo_notifications %>
+<% end %>
+
+<% content_for :title, "Notifications Demo" %>
+<h1 class="admin-page-title mb-2">Notifications</h1>
+<p class="text-gray-600 mb-8">Every notification pattern available in the app: standard flash via redirect, inline Turbo Stream toasts, and broadcast toasts from background jobs.</p>
+
+<%# === Flash via Redirect === %>
+<div class="admin-card p-6 mb-6">
+  <h2 class="admin-card__title mb-2">Flash via Redirect</h2>
+  <p class="text-sm text-gray-600 mb-4">Standard Rails flash messages. Each button triggers a <code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">redirect_to</code> with a flash type. The page reloads and the notification auto-dismisses after 5 seconds.</p>
+
+  <div class="flex flex-wrap gap-3">
+    <%= button_to "Notice", app_demo_notifications_path, params: { variant: "notice" }, class: "admin-button admin-button--primary admin-button--sm" %>
+    <%= button_to "Alert", app_demo_notifications_path, params: { variant: "alert" }, class: "admin-button admin-button--danger admin-button--sm" %>
+    <%= button_to "Success", app_demo_notifications_path, params: { variant: "success" }, class: "admin-button admin-button--primary admin-button--sm" %>
+    <%= button_to "Warning", app_demo_notifications_path, params: { variant: "warning" }, class: "admin-button admin-button--secondary admin-button--sm" %>
+  </div>
+</div>
+
+<%# === Turbo Stream Toast === %>
+<div class="admin-card p-6 mb-6">
+  <h2 class="admin-card__title mb-2">Turbo Stream Toast</h2>
+  <p class="text-sm text-gray-600 mb-4">Delivers a notification inline without a page redirect. The server responds with a <code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">turbo_stream.append</code> that inserts a flash message directly into the <code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">#flash_messages</code> container.</p>
+
+  <div class="flex flex-wrap gap-3">
+    <%= button_to "Send Turbo Stream Toast", app_demo_notifications_path, params: { variant: "turbo_toast" }, class: "admin-button admin-button--primary admin-button--sm" %>
+  </div>
+</div>
+
+<%# === Broadcast Toast === %>
+<div class="admin-card p-6 mb-6">
+  <h2 class="admin-card__title mb-2">Broadcast Toast</h2>
+  <p class="text-sm text-gray-600 mb-4">Enqueues a background job that broadcasts a flash notification after a 2-second delay via Action Cable. Demonstrates the <code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">BackgroundBroadcastable#broadcast_flash</code> concern pattern for async server-initiated notifications.</p>
+
+  <div class="flex flex-wrap gap-3">
+    <%= button_to "Send Broadcast Toast", app_demo_notifications_path, params: { variant: "broadcast_toast" }, class: "admin-button admin-button--primary admin-button--sm" %>
+  </div>
+</div>
+
+<%# === Configuration Reference === %>
+<div class="admin-card p-6">
+  <h2 class="admin-card__title mb-4">Configuration Reference</h2>
+
+  <h3 class="text-sm font-semibold text-gray-700 mb-2">notification_controller.js</h3>
+  <p class="text-sm text-gray-600 mb-3">A Stimulus controller that auto-shows notifications on connect and auto-hides them after a configurable delay.</p>
+
+  <table class="admin-table mb-6">
+    <thead>
+      <tr>
+        <th class="admin-table__th">Attribute</th>
+        <th class="admin-table__th">Default</th>
+        <th class="admin-table__th">Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="admin-table__tr">
+        <td class="admin-table__td"><code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">data-notification-delay-value</code></td>
+        <td class="admin-table__td">5000</td>
+        <td class="admin-table__td">Milliseconds before auto-dismiss. Set to <code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">0</code> to disable auto-dismiss.</td>
+      </tr>
+      <tr class="admin-table__tr">
+        <td class="admin-table__td"><code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">data-action="notification#hide"</code></td>
+        <td class="admin-table__td">--</td>
+        <td class="admin-table__td">Wire to a close button for manual dismiss.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 class="text-sm font-semibold text-gray-700 mb-2">Animation Classes</h3>
+  <p class="text-sm text-gray-600 mb-3">Notifications enter from the right with a slide-and-fade animation:</p>
+  <div class="bg-gray-50 rounded-md p-4 font-mono text-xs text-gray-700 mb-6">
+    <div class="mb-1"><span class="text-gray-400">/* hidden */</span> opacity-0 translate-x-6</div>
+    <div><span class="text-gray-400">/* visible */</span> opacity-100 translate-x-0</div>
+  </div>
+
+  <h3 class="text-sm font-semibold text-gray-700 mb-2">Flash Types</h3>
+  <table class="admin-table mb-6">
+    <thead>
+      <tr>
+        <th class="admin-table__th">Type</th>
+        <th class="admin-table__th">Color</th>
+        <th class="admin-table__th">Usage</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="admin-table__tr">
+        <td class="admin-table__td"><code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">notice</code></td>
+        <td class="admin-table__td"><span class="inline-block w-3 h-3 rounded bg-green-500 mr-1"></span> Green</td>
+        <td class="admin-table__td">Informational messages</td>
+      </tr>
+      <tr class="admin-table__tr">
+        <td class="admin-table__td"><code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">success</code></td>
+        <td class="admin-table__td"><span class="inline-block w-3 h-3 rounded bg-green-500 mr-1"></span> Green</td>
+        <td class="admin-table__td">Completed actions</td>
+      </tr>
+      <tr class="admin-table__tr">
+        <td class="admin-table__td"><code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">alert</code></td>
+        <td class="admin-table__td"><span class="inline-block w-3 h-3 rounded bg-red-500 mr-1"></span> Red</td>
+        <td class="admin-table__td">Errors and failures</td>
+      </tr>
+      <tr class="admin-table__tr">
+        <td class="admin-table__td"><code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">warning</code></td>
+        <td class="admin-table__td"><span class="inline-block w-3 h-3 rounded bg-yellow-500 mr-1"></span> Yellow</td>
+        <td class="admin-table__td">Cautions and caveats</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 class="text-sm font-semibold text-gray-700 mb-2">Custom Delay Example</h3>
+  <p class="text-sm text-gray-600 mb-3">Render a notification that stays visible for 10 seconds:</p>
+  <div class="bg-gray-50 rounded-md p-4 font-mono text-xs text-gray-700">
+    &lt;%= render "admin/shared/flash_message", type: "notice", message: "Stays for 10s", auto_hide: 10000 %&gt;
+  </div>
+</div>

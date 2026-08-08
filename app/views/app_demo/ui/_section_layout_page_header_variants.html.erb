@@ -1,0 +1,73 @@
+<div class="admin-card p-6">
+    <h2 class="admin-card__title">Page Headers</h2>
+    <p class="text-sm text-gray-500 mb-6">
+      Page-level headers using
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">.admin-page-header</code>,
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">.admin-page-title</code>, and
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">.admin-page-description</code>.
+    </p>
+
+    <%# Variant 1: Plain title + description %>
+    <div class="mb-8 border border-dashed border-gray-300 rounded-lg p-4">
+      <p class="text-xs font-mono text-gray-400 mb-3">Plain title + description</p>
+      <div class="admin-page-header">
+        <div class="admin-page-header__row">
+          <h1 class="admin-page-title">Dashboard</h1>
+        </div>
+        <p class="admin-page-description">Overview of your application metrics</p>
+      </div>
+    </div>
+
+    <%# Variant 2: With actions block (2 buttons) %>
+    <div class="mb-8 border border-dashed border-gray-300 rounded-lg p-4">
+      <p class="text-xs font-mono text-gray-400 mb-3">With actions block (2 buttons)</p>
+      <div class="admin-page-header">
+        <div class="admin-page-header__row">
+          <h1 class="admin-page-title">Users</h1>
+          <div class="admin-page-header__actions">
+            <button type="button" class="admin-button admin-button--secondary admin-button--md">
+              <%= admin_icon(:download, size: "w-4 h-4 mr-2") %>
+              Export
+            </button>
+            <button type="button" class="admin-button admin-button--primary admin-button--md">
+              <%= admin_icon(:plus, size: "w-4 h-4 mr-2") %>
+              Add User
+            </button>
+          </div>
+        </div>
+        <p class="admin-page-description">Manage user accounts and permissions</p>
+      </div>
+    </div>
+
+    <%# Variant 3: Breadcrumb + header with actions %>
+    <div class="mb-8 border border-dashed border-gray-300 rounded-lg p-4">
+      <p class="text-xs font-mono text-gray-400 mb-3">Breadcrumb + header with actions</p>
+      <%= render "admin/shared/breadcrumb", title: "Users" %>
+      <div class="admin-page-header">
+        <div class="admin-page-header__row">
+          <h1 class="admin-page-title">Users</h1>
+          <div class="admin-page-header__actions">
+            <button type="button" class="admin-button admin-button--primary admin-button--md">
+              <%= admin_icon(:plus, size: "w-4 h-4 mr-2") %>
+              New User
+            </button>
+          </div>
+        </div>
+        <p class="admin-page-description">Manage user accounts and permissions</p>
+      </div>
+    </div>
+
+    <%# Variant 4: With back link %>
+    <div class="border border-dashed border-gray-300 rounded-lg p-4">
+      <p class="text-xs font-mono text-gray-400 mb-3">With <code class="text-xs font-mono bg-gray-100 px-1 rounded">.admin-back-link</code></p>
+      <div class="admin-page-header">
+        <div class="admin-page-header__row">
+          <h1 class="admin-page-title">User Details</h1>
+          <div class="admin-page-header__actions">
+            <a href="#" class="admin-back-link">Back to Users</a>
+          </div>
+        </div>
+        <p class="admin-page-description">Viewing user profile and activity</p>
+      </div>
+    </div>
+  </div>

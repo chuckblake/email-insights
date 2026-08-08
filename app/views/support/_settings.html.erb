@@ -1,0 +1,17 @@
+<section id="settings" class="bg-card rounded-lg border border-border p-6 space-y-3">
+  <h2 class="text-lg font-medium text-foreground">Settings</h2>
+
+  <p class="text-sm text-foreground leading-6">
+    Everything about your profile and account lives under
+    <%= link_to "Settings", settings_root_path, class: "text-primary hover:underline" %>:
+  </p>
+
+  <ul class="text-sm text-foreground leading-6 list-disc list-inside space-y-1 pl-2">
+    <li><span class="font-medium">General</span> — your name and email address.</li>
+    <li><span class="font-medium">Account</span> — the account (workspace) you belong to.</li>
+    <li><span class="font-medium">Password</span> — change your password; passwordless sign-in via magic link is also available.</li>
+    <li><span class="font-medium">Preferences</span> — appearance and notification preferences.</li>
+    <li><span class="font-medium">Billing</span> — subscription status and payment history.</li>
+    <li><span class="font-medium">API Key</span> — bearer-token credentials for agents and scripts.</li>
+  </ul>
+</section>

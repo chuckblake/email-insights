@@ -1,0 +1,108 @@
+<%= render "admin/shared/breadcrumb", title: "##{@invite_code.id}", links: [{label: "Invite Codes", path: admin_invite_codes_path}] %>
+
+<%= admin_page_header(title: "Invite Code ##{@invite_code.id}", description: @invite_code.label.presence || "No label") do %>
+  <% unless @invite_code.spent? %>
+    <%= link_to edit_admin_invite_code_path(@invite_code),
+        class: "admin-button admin-button--secondary admin-button--md" do %>
+      <%= admin_icon(:edit, size: "w-4 h-4 mr-2") %>
+      Edit
+    <% end %>
+  <% end %>
+  <%= button_to admin_invite_code_path(@invite_code), method: :delete,
+      data: { turbo_confirm: "Delete this invite code? This cannot be undone." },
+      class: "admin-button admin-button--danger admin-button--md" do %>
+    <%= admin_icon(:delete, size: "w-4 h-4 mr-2") %>
+    Delete
+  <% end %>
+<% end %>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+  <div class="lg:col-span-2">
+    <div class="admin-card p-6">
+      <h3 class="admin-card__title">Code</h3>
+
+      <div class="mt-2 flex items-center gap-3"
+           data-controller="clipboard"
+           data-clipboard-success-content-value="Copied!">
+        <code class="text-lg font-mono bg-gray-100 px-3 py-2 rounded border border-gray-200 flex-1 break-all"
+              data-clipboard-target="source"><%= @invite_code.code %></code>
+        <button type="button"
+                class="admin-button admin-button--secondary admin-button--md shrink-0"
+                data-action="click->clipboard#copy"
+                data-clipboard-target="button">
+          <%= admin_icon(:copy, size: "w-4 h-4 mr-2") %>
+          Copy
+        </button>
+      </div>
+      <p class="mt-2 text-xs text-gray-500">Give this to the invitee. It is single-use — consuming one registration spends it.</p>
+    </div>
+
+    <div class="admin-card p-6 mt-6">
+      <h3 class="admin-card__title">Details</h3>
+      <dl class="admin-detail-list">
+        <div>
+          <dt class="admin-detail-label">Label</dt>
+          <dd class="admin-detail-value"><%= @invite_code.label.presence || "—" %></dd>
+        </div>
+        <div>
+          <dt class="admin-detail-label">Status</dt>
+          <dd class="mt-1"><%= admin_badge(@invite_code.display_status.humanize) %></dd>
+        </div>
+        <div>
+          <dt class="admin-detail-label">Expires</dt>
+          <dd class="admin-detail-value">
+            <% if @invite_code.expires_at %>
+              <%= @invite_code.expires_at.strftime("%B %d, %Y at %l:%M %p") %>
+              <% if @invite_code.expired? %>
+                <span class="text-red-600">(expired)</span>
+              <% end %>
+            <% else %>
+              <span class="text-gray-500">Never</span>
+            <% end %>
+          </dd>
+        </div>
+        <div>
+          <dt class="admin-detail-label">Created</dt>
+          <dd class="admin-detail-value">
+            <%= @invite_code.created_at.strftime("%B %d, %Y at %l:%M %p") %>
+            <span class="text-gray-500">(<%= time_ago_in_words(@invite_code.created_at) %> ago)</span>
+          </dd>
+        </div>
+        <div>
+          <dt class="admin-detail-label">Created by</dt>
+          <dd class="admin-detail-value">
+            <%= link_to @invite_code.created_by_user.email_address, admin_user_path(@invite_code.created_by_user), class: "text-blue-600 hover:underline" %>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <div class="admin-card p-6">
+      <h3 class="admin-card__title">Consumption</h3>
+      <% if @invite_code.spent? %>
+        <dl class="admin-detail-list">
+          <div>
+            <dt class="admin-detail-label">Used at</dt>
+            <dd class="admin-detail-value">
+              <%= @invite_code.used_at.strftime("%b %d, %Y at %l:%M %p") %>
+            </dd>
+          </div>
+          <div>
+            <dt class="admin-detail-label">Used by</dt>
+            <dd class="admin-detail-value">
+              <% if @invite_code.used_by_user %>
+                <%= link_to @invite_code.used_by_user.email_address, admin_user_path(@invite_code.used_by_user), class: "text-blue-600 hover:underline" %>
+              <% else %>
+                <span class="text-gray-500">User deleted</span>
+              <% end %>
+            </dd>
+          </div>
+        </dl>
+      <% else %>
+        <p class="text-sm text-gray-500">Not yet used.</p>
+      <% end %>
+    </div>
+  </div>
+</div>

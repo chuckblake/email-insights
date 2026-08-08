@@ -1,0 +1,21 @@
+#!/usr/bin/env sh
+set -e
+
+echo "Setting up database..."
+
+# Create databases
+bin/rails db:create 2>/dev/null || echo "Databases already exist"
+
+# Load dump if provided
+if [ -n "$1" ]; then
+  echo "Loading database dump from $1..."
+  pg_restore --no-owner --no-privileges -d "$(bin/rails runner 'puts ActiveRecord::Base.connection.current_database')" "$1" 2>/dev/null || true
+fi
+
+# Run pending migrations
+bin/rails db:migrate
+
+# Seed
+bin/rails db:seed
+
+echo "Database setup complete!"

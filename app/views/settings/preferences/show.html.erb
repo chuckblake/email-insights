@@ -1,0 +1,49 @@
+<% content_for :title, "Preferences" %>
+<%= render layout: "settings/shared/wrapper" do %>
+<div class="space-y-6">
+  <div>
+    <h2 class="text-lg font-medium text-gray-900 dark:text-white">Preferences</h2>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage your email and communication preferences.</p>
+  </div>
+
+  <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+    <p class="text-sm text-blue-800 dark:text-blue-200">
+      This preferences page is an example stub. To remove it, delete the
+      <code class="bg-blue-100 dark:bg-blue-900/40 px-1 rounded">Settings::PreferencesController</code>,
+      the <code class="bg-blue-100 dark:bg-blue-900/40 px-1 rounded">resource :preferences</code> route in
+      <code class="bg-blue-100 dark:bg-blue-900/40 px-1 rounded">config/routes.rb</code>,
+      and the <code class="bg-blue-100 dark:bg-blue-900/40 px-1 rounded">app/views/settings/preferences/</code> views.
+      Or use this page for your own preference settings.
+    </p>
+  </div>
+
+  <%= form_with url: settings_preferences_path, method: :patch, class: "space-y-6" do |form| %>
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 opacity-50">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-medium text-gray-900 dark:text-white">Marketing emails</h3>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Product updates and announcements
+          </p>
+        </div>
+        <label class="relative inline-flex items-center shrink-0">
+          <input type="hidden" name="marketing_opt_in" value="0" disabled />
+          <input type="checkbox" name="marketing_opt_in" value="1"
+                 class="sr-only peer" disabled />
+          <div class="w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary cursor-not-allowed"></div>
+        </label>
+      </div>
+    </div>
+
+    <p class="text-xs text-gray-500 dark:text-gray-400">
+      You'll still receive transactional emails like password resets and security alerts regardless of this setting.
+    </p>
+
+    <div class="flex justify-end">
+      <%= form.submit "Save preferences",
+          disabled: true,
+          class: "px-4 py-2 bg-gray-300 text-gray-500 rounded-lg font-medium cursor-not-allowed" %>
+    </div>
+  <% end %>
+</div>
+<% end %>

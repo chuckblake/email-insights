@@ -1,0 +1,87 @@
+<div class="admin-card p-6 mb-6">
+  <h3 class="admin-card__title mb-2">Backend-Loaded Content Modal</h3>
+  <p class="text-sm text-gray-600 mb-4">
+    Modal that loads content from the backend via
+    <code class="text-sm bg-gray-100 px-1.5 py-0.5 rounded">data-modal-src-param</code>.
+    Each button opens the same modal but loads a different user's details.
+    Content resets on close so the next open fetches fresh data.
+  </p>
+
+  <div class="flex flex-wrap gap-2 mb-4">
+    <span class="admin-badge">modal#open</span>
+    <span class="admin-badge">data-modal-src-param</span>
+    <span class="admin-badge">turbo-frame</span>
+    <span class="admin-badge">resetFrame</span>
+  </div>
+
+  <div data-controller="modal">
+    <div class="flex gap-2 mb-4">
+      <% User.order(:email_address).each do |user| %>
+        <button id="modal-user-<%= user.id %>"
+                data-action="click->modal#open"
+                data-modal-src-param="<%= user_modal_app_demo_ui_path(user_id: user.id) %>"
+                class="admin-button admin-button--primary admin-button--sm">
+          <%= user.email_address %>
+        </button>
+      <% end %>
+    </div>
+
+    <div data-modal-target="dialog" class="modal-container hidden">
+      <div data-modal-target="backdrop"
+           data-action="click->modal#close"
+           class="modal-backdrop opacity-0"></div>
+
+      <div data-modal-target="panel"
+           class="modal-panel modal-panel--md opacity-0 scale-95">
+        <button type="button" class="modal-close" data-action="modal#close" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+
+        <turbo-frame id="modal_user_content">
+          <div class="p-6 space-y-3 animate-pulse">
+            <div class="flex items-center gap-4">
+              <div class="w-14 h-14 rounded-full bg-gray-200"></div>
+              <div class="space-y-2">
+                <div class="h-4 w-32 bg-gray-200 rounded"></div>
+                <div class="h-3 w-48 bg-gray-200 rounded"></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="h-3 w-20 bg-gray-200 rounded"></div>
+              <div class="h-3 w-24 bg-gray-200 rounded"></div>
+            </div>
+          </div>
+        </turbo-frame>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%# Code reference %>
+<div class="admin-card p-6">
+  <h4 class="text-sm font-semibold text-gray-700 mb-3">How it works</h4>
+  <pre class="text-xs bg-gray-50 rounded-lg p-4 overflow-x-auto"><code>&lt;button data-action="click-&gt;modal#open"
+        data-modal-src-param="/records/1"&gt;
+  View Record
+&lt;/button&gt;
+
+&lt;div data-modal-target="panel"&gt;
+  &lt;turbo-frame id="modal_content"&gt;
+    &lt;!-- Skeleton placeholder --&gt;
+  &lt;/turbo-frame&gt;
+&lt;/div&gt;
+
+&lt;!-- Backend renders standard Turbo Frame response --&gt;
+&lt;%= turbo_frame_tag "modal_content" do %&gt;
+  &lt;!-- loaded content --&gt;
+&lt;% end %&gt;</code></pre>
+  <p class="text-xs text-gray-500 mt-3">
+    The <code class="bg-gray-100 px-1 py-0.5 rounded">modal_controller</code> reads
+    <code class="bg-gray-100 px-1 py-0.5 rounded">data-modal-src-param</code> from the trigger element,
+    sets the Turbo Frame's <code class="bg-gray-100 px-1 py-0.5 rounded">src</code>, and opens the modal.
+    On close, <code class="bg-gray-100 px-1 py-0.5 rounded">resetFrame()</code> clears the content so the
+    next open fetches fresh data from the backend.
+  </p>
+</div>

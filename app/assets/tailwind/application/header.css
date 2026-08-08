@@ -1,0 +1,132 @@
+@layer components {
+  /* --- App header (top navbar for the user-facing area) --- */
+  .app-header {
+    @apply sticky top-0 z-40 bg-card/95 backdrop-blur border-b border-border;
+  }
+
+  .app-header__inner {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4;
+  }
+
+  .app-header__brand {
+    @apply flex items-center gap-2 text-foreground font-semibold text-lg no-underline;
+  }
+
+  .app-header__nav {
+    @apply hidden sm:flex items-center gap-1 flex-1 ml-6;
+  }
+
+  .app-header__nav-link {
+    @apply px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors;
+  }
+
+  .app-header__nav-link.active {
+    @apply text-foreground bg-muted;
+  }
+
+  .app-header__actions {
+    @apply flex items-center gap-2;
+  }
+
+  .app-header__link {
+    @apply hidden sm:inline-block px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground;
+  }
+
+  .app-header__cta {
+    @apply hidden sm:inline-block px-4 py-2 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90;
+  }
+
+  .app-header__mobile-toggle {
+    @apply sm:hidden inline-flex items-center justify-center p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer;
+  }
+
+  .app-header__mobile-panel {
+    @apply sm:hidden border-t border-border bg-card;
+  }
+
+  .app-header__mobile-link {
+    @apply block w-full text-left px-4 py-3 text-sm font-medium text-foreground hover:bg-muted border-b border-border/50;
+  }
+
+  .app-header__mobile-link.active {
+    @apply bg-muted;
+  }
+
+  .app-header__mobile-link--button {
+    @apply bg-transparent cursor-pointer;
+  }
+
+  /* --- App breadcrumb --- */
+  .app-breadcrumb {
+    @apply mb-4;
+  }
+
+  .app-breadcrumb__list {
+    @apply flex flex-wrap items-center gap-x-2 text-sm;
+  }
+
+  .app-breadcrumb__item {
+    @apply inline-flex items-center;
+  }
+
+  .app-breadcrumb__link {
+    @apply text-muted-foreground hover:text-foreground no-underline;
+  }
+
+  .app-breadcrumb__separator {
+    @apply mx-2 text-muted-foreground/60;
+  }
+
+  .app-breadcrumb__current {
+    @apply font-medium text-foreground;
+  }
+
+  /* --- User menu dropdown --- */
+  .app-user-menu {
+    @apply relative;
+  }
+
+  .app-user-menu__trigger {
+    @apply flex items-center gap-2 px-2 py-1 rounded-md hover:bg-muted cursor-pointer border-0 bg-transparent;
+  }
+
+  .app-user-menu__avatar {
+    @apply inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-medium uppercase;
+  }
+
+  .app-user-menu__name {
+    @apply hidden sm:inline text-sm font-medium text-foreground;
+  }
+
+  .app-user-menu__panel {
+    @apply absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-card border border-border py-1 z-50;
+  }
+
+  .app-user-menu__header {
+    @apply px-4 py-3 border-b border-border;
+  }
+
+  .app-user-menu__header-name {
+    @apply text-sm font-medium text-foreground truncate;
+  }
+
+  .app-user-menu__header-email {
+    @apply text-xs text-muted-foreground truncate;
+  }
+
+  .app-user-menu__item {
+    @apply block w-full text-left px-4 py-2 text-sm text-foreground hover:bg-muted no-underline;
+  }
+
+  .app-user-menu__item--button {
+    @apply cursor-pointer border-0 bg-transparent;
+  }
+
+  .app-user-menu__form {
+    @apply m-0;
+  }
+
+  .app-user-menu__divider {
+    @apply my-1 border-t border-border;
+  }
+}

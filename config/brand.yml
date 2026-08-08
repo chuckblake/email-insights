@@ -1,0 +1,98 @@
+# ==============================================================================
+# Brand configuration (Rails-side)
+# ==============================================================================
+# Canonical source of truth for the Rails-specific parts of this app's brand.
+# Committed to git. Edited by humans directly, by `bin/setup_brand` interactively,
+# or by an AI agent.
+#
+# WHAT BELONGS HERE
+#   Rails wiring that Impeccable doesn't touch:
+#     - app display name and tagline
+#     - logo file paths (site header, mailer header)
+#     - favicon directory (where to source <link> tags from)
+#     - legal/contact copy that shows up in the UI
+#
+# WHAT DOES NOT BELONG HERE
+#   Design tokens — colors, typography, spacing, motion.
+#   Those are owned by `DESIGN.md` and managed via `/impeccable teach`.
+#   `bin/setup_brand apply` reads `DESIGN.md`'s `colors:` block and writes
+#   `app/assets/tailwind/application/theme.css` for you — do not duplicate
+#   color values here.
+#
+# HOW TO USE
+#   1. Edit this file directly (it's just YAML — comments are preserved).
+#   2. Run `bin/setup_brand` to review the current state.
+#   3. Run `bin/setup_brand apply` to propagate changes into:
+#        - app/views/shared/header/_logo.html.erb
+#        - app/views/shared/mailer/_header.html.erb
+#        - app/assets/tailwind/application/theme.css (colors from DESIGN.md)
+#        - <link> tags in app/views/layouts/application.html.erb
+#   4. Commit the resulting diff.
+# ==============================================================================
+
+app:
+  # Human-readable display name (appears in the header, page titles, emails).
+  # Defaults to the Rails EmailInsights constant if left blank.
+  display_name: EmailInsights
+
+  # Short tagline shown beside the logo on marketing pages, if any.
+  tagline: ""
+
+logo:
+  # Path under app/assets/images/ — relative, no leading slash.
+  # Drop your logo file in app/assets/images/ and reference it here.
+  # Supported formats: svg (preferred), png, jpg.
+  site: "logo.svg"
+
+  # Logo used in HTML email headers. Emails can't reference the asset
+  # pipeline reliably — use an absolute URL for production, or leave blank
+  # to fall back to a styled text logo.
+  mailer_url: ""
+
+  # Alt text for screen readers and fallback rendering.
+  alt: "EmailInsights"
+
+  # CSS classes applied to the site logo's <img> tag.
+  css_class: "h-8 w-auto"
+
+favicon:
+  # Directory under public/ that holds favicon assets. `bin/setup_brand apply`
+  # reads this directory and wires the appropriate <link rel="icon"> tags into
+  # the application layout.
+  #
+  # Expected files (drop whatever subset you have):
+  #   favicon.ico
+  #   icon.svg
+  #   icon.png            (512x512 recommended)
+  #   apple-touch-icon.png (180x180 recommended)
+  #   manifest.webmanifest
+  dir: "public"
+
+copy:
+  # Small pieces of brand copy that live in shared partials.
+  footer_legal: "© EmailInsights. All rights reserved."
+  support_email: "hello@emailinsights.com"
+
+# Map DESIGN.md color token names onto Tailwind semantic slots.
+#
+# Impeccable's `/impeccable teach` writes DESIGN.md with editorial token names
+# like "editorial-magenta", "warm-ash-cream" — names specific to your brand.
+# Our Rails theme.css uses fixed semantic slots: primary, accent, foreground,
+# background, muted, destructive, border, primary-foreground.
+#
+# After running `/impeccable teach`, open DESIGN.md, then fill in the mapping
+# below so `bin/setup_brand apply` knows which of your brand tokens maps to
+# each slot.
+#
+# Leave unmapped slots blank — they'll keep their current theme.css values.
+# If your DESIGN.md already uses semantic names (primary, accent, etc.),
+# leave this whole block empty — `setup_brand` auto-detects those.
+color_mapping:
+  primary: ""               # e.g. "editorial-magenta"
+  primary_foreground: ""    # e.g. "crisp-paper-white"
+  accent: ""                # e.g. "editorial-magenta-deep"
+  foreground: ""            # e.g. "deep-graphite"
+  background: ""            # e.g. "warm-ash-cream"
+  muted: ""                 # e.g. "paper-mist"
+  destructive: ""
+  border: ""                # e.g. "mid-ash"

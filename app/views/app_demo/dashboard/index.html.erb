@@ -1,0 +1,135 @@
+<% content_for :title, "App Demo" %>
+<h1 class="admin-page-title mb-8">AppDemo</h1>
+
+<p class="text-gray-600 mb-8">Interactive demos of the patterns, components, and conventions used in this app. Each section is a working example you can explore and reference.</p>
+
+<div class="space-y-4">
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "Streams", app_demo_streams_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">Real-time Turbo Stream broadcasts. A live chat-style interface demonstrating model callbacks that broadcast changes to all connected clients.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("broadcasts_to") %>
+      <%= admin_badge("scroll_bottom_controller") %>
+      <%= admin_badge("form_reset_controller") %>
+      <%= admin_badge("char_count_controller") %>
+    </div>
+  <% end %>
+
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "Jobs", app_demo_jobs_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">Background jobs with live progress. Kick off SolidQueue workers and watch real-time progress updates streamed back to the page via Turbo Streams.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("SolidQueue") %>
+      <%= admin_badge("BackgroundBroadcastable") %>
+      <%= admin_badge("Turbo Stream replace") %>
+    </div>
+  <% end %>
+
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "Modals", app_demo_modals_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">Modal dialog patterns. Inline forms, confirmation dialogs, and backend-loaded content via Turbo Frames with auto-close on success.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("modal_controller") %>
+      <%= admin_badge("Turbo Frames") %>
+      <%= admin_badge("data-modal-src-param") %>
+      <%= admin_badge("resetFrame") %>
+    </div>
+  <% end %>
+
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "Panels", app_demo_panels_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">Right-side slideout panels. Static content and backend-loaded content via Turbo Frames using openWithSrc. Content resets on close for fresh data.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("slideout_panel_controller") %>
+      <%= admin_badge("openWithSrc") %>
+      <%= admin_badge("closeOnSuccess") %>
+      <%= admin_badge("Turbo Frames") %>
+    </div>
+  <% end %>
+
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "Reveal", app_demo_reveals_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">Show/hide content with reveal_controller. Toggle, value-based matching (radios, selects, links, buttons), and lazy-loaded backend content via Turbo Frames.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("reveal_controller") %>
+      <%= admin_badge("match") %>
+      <%= admin_badge("data-reveal-src") %>
+      <%= admin_badge("loadFrame") %>
+    </div>
+  <% end %>
+
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "Notifications", app_demo_notifications_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">Flash and toast message patterns. Standard flash notices, error alerts, and broadcast toasts with auto-dismiss and transition animations.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("notification_controller") %>
+      <%= admin_badge("flash types") %>
+      <%= admin_badge("Turbo Stream toast") %>
+      <%= admin_badge("broadcast toast") %>
+    </div>
+  <% end %>
+
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "Tables", app_demo_tables_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">Bulk selection and admin table patterns. Checkbox-driven row selection, bulk actions, clipboard copy, and the standard admin table component classes.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("bulk_selection_controller") %>
+      <%= admin_badge("clipboard_controller") %>
+      <%= admin_badge("admin table classes") %>
+    </div>
+  <% end %>
+
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "Forms", app_demo_forms_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">Form patterns and components. Character counters, conditional field reveals, escape-to-cancel navigation, and the standard admin form component classes.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("char_count_controller") %>
+      <%= admin_badge("reveal_controller") %>
+      <%= admin_badge("escape_redirect_controller") %>
+      <%= admin_badge("admin form classes") %>
+    </div>
+  <% end %>
+
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "UI Kit", app_demo_ui_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">CSS component reference. A visual catalog of admin component classes — page headers, buttons, badges, cards, tables, forms, errors, and dropdowns.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("lightbox_controller") %>
+      <%= admin_badge("admin CSS components") %>
+    </div>
+  <% end %>
+
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "Blog", app_demo_blog_index_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">Railspress blog engine demo. Query published posts, render content with image variants, and manage blog content through the Railspress admin UI.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("Railspress") %>
+      <%= admin_badge("ActiveStorage") %>
+      <%= admin_badge("Image Variants") %>
+    </div>
+  <% end %>
+
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "Variants", app_demo_variants_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">View variant A/B testing with ActionVersionPreview. Create alternate template files and switch between them with URL parameters.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("ActionVersionPreview") %>
+      <%= admin_badge("variant_switcher") %>
+      <%= admin_badge("+variant templates") %>
+    </div>
+  <% end %>
+
+  <%# AI_SYSTEM_DASHBOARD_CARD %>
+  <%= admin_card do %>
+    <h3 class="admin-card__title"><%= link_to "AI System", app_demo_ai_index_path, class: "hover:text-indigo-600 transition-colors" %></h3>
+    <p class="text-sm text-gray-600 mt-2 mb-3">AI/LLM integration demos. Simple ask, prompt objects, PromptEngine prompts, and real-time streaming chat — all running through background jobs with Turbo Stream broadcasts.</p>
+    <div class="flex flex-wrap gap-2">
+      <%= admin_badge("Ai::Client") %>
+      <%= admin_badge("Prompt Objects") %>
+      <%= admin_badge("PromptEngine") %>
+      <%= admin_badge("Streaming") %>
+      <%= admin_badge("Background Jobs") %>
+    </div>
+  <% end %>
+  <%# /AI_SYSTEM_DASHBOARD_CARD %>
+</div>

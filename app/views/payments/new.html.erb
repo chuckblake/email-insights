@@ -1,0 +1,67 @@
+<% content_for :title, "Get Access" %>
+
+<div class="max-w-2xl mx-auto py-12 px-4">
+  <div class="bg-white rounded-lg shadow-lg p-8">
+    <% if @show_renewal %>
+      <h1 class="text-3xl font-bold text-gray-900 mb-4 text-center">Your Access Has Expired</h1>
+      <p class="text-gray-600 mb-8 text-center">Renew your subscription to continue accessing premium features.</p>
+    <% else %>
+      <h1 class="text-3xl font-bold text-gray-900 mb-4 text-center">Unlock Full Access</h1>
+      <p class="text-gray-600 mb-8 text-center">Get access to all premium features.</p>
+    <% end %>
+
+    <div class="bg-gray-50 rounded-lg p-6 mb-8">
+      <div class="flex justify-between items-center mb-4">
+        <span class="text-xl font-semibold">Premium Membership</span>
+        <div class="text-right">
+          <span class="text-2xl font-bold">$<%= Payment::PRICE_CENTS / 100 %></span>
+          <span class="text-gray-500 text-sm block">one-time</span>
+        </div>
+      </div>
+
+      <%# CUSTOMIZE PER APP: Update the feature list for your product %>
+      <ul class="space-y-3 text-gray-600 mb-6">
+        <li class="flex items-start">
+          <svg class="w-5 h-5 text-green-500 mr-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+          </svg>
+          <span><strong><%= Payment::ACCESS_MONTHS %> months</strong> of full access</span>
+        </li>
+        <li class="flex items-start">
+          <svg class="w-5 h-5 text-green-500 mr-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+          </svg>
+          <span><strong>Premium feature 1</strong> description here</span>
+        </li>
+        <li class="flex items-start">
+          <svg class="w-5 h-5 text-green-500 mr-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+          </svg>
+          <span><strong>Premium feature 2</strong> description here</span>
+        </li>
+        <li class="flex items-start">
+          <svg class="w-5 h-5 text-green-500 mr-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+          </svg>
+          <span><strong>Priority support</strong></span>
+        </li>
+      </ul>
+
+      <%= button_to "Get Access Now", payments_path, method: :post,
+        data: { turbo: false },
+        class: "w-full bg-indigo-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-indigo-700 transition-colors text-lg" %>
+    </div>
+
+    <!-- Money back guarantee -->
+    <div class="flex items-center justify-center gap-2 text-gray-600 mb-8 bg-green-50 border border-green-100 rounded-lg p-4">
+      <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+      </svg>
+      <span><strong><%= Payment::REFUND_WINDOW_DAYS %>-day money-back guarantee.</strong> If it's not useful, we'll refund you.</span>
+    </div>
+
+    <p class="text-sm text-gray-500 text-center">
+      Secure payment via Stripe. No subscription. No auto-renewal.
+    </p>
+  </div>
+</div>

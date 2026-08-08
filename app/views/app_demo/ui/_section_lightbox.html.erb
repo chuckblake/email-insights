@@ -1,0 +1,24 @@
+<div class="admin-card p-6">
+    <h2 class="admin-card__title">Lightbox</h2>
+    <p class="text-sm text-gray-500 mb-6">
+      Image gallery using
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">lightbox_controller</code>.
+      Click any image to open the full-screen overlay. Use
+      <kbd class="text-xs font-mono bg-gray-100 px-1.5 py-0.5 rounded border border-gray-300">Esc</kbd> to close,
+      <kbd class="text-xs font-mono bg-gray-100 px-1.5 py-0.5 rounded border border-gray-300">&larr;</kbd> /
+      <kbd class="text-xs font-mono bg-gray-100 px-1.5 py-0.5 rounded border border-gray-300">&rarr;</kbd> to navigate.
+    </p>
+
+    <div data-controller="lightbox">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <% 8.times do |i| %>
+          <div data-lightbox-target="slide" data-action="click->lightbox#open" data-index="<%= i %>" class="cursor-pointer">
+            <img src="https://picsum.photos/seed/app-demo-<%= i + 1 %>/800/600"
+                 alt="Sample image <%= i + 1 %>"
+                 class="rounded-lg shadow-sm hover:shadow-md transition-shadow w-full h-auto aspect-[4/3] object-cover"
+                 loading="lazy">
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>

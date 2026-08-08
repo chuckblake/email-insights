@@ -1,0 +1,47 @@
+<%#
+  Renders the onboarding steps from a single Onboarding::Checklist.
+  locals:
+    checklist: Onboarding::Checklist
+    detailed:  Boolean — when true, show descriptions + support deep-links (the
+               full /getting-started guide). When false, the compact dashboard card.
+%>
+<% detailed = local_assigns.fetch(:detailed, false) %>
+<ul class="divide-y divide-border">
+  <% checklist.steps.each do |step| %>
+    <% done = checklist.complete?(step) %>
+    <li class="flex items-start gap-3 py-3">
+      <span class="mt-0.5 shrink-0">
+        <% if done %>
+          <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-green-100 text-green-700 text-xs">&#10003;</span>
+        <% else %>
+          <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-border text-muted-foreground text-xs">&#9675;</span>
+        <% end %>
+      </span>
+
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-sm font-medium <%= done ? "text-muted-foreground line-through" : "text-foreground" %>">
+            <%= step.title %>
+          </span>
+          <% unless done %>
+            <%= link_to step.cta_label, public_send(step.route),
+                class: "text-xs font-medium text-primary hover:underline" %>
+          <% end %>
+        </div>
+
+        <% if detailed %>
+          <p class="mt-1 text-sm text-muted-foreground"><%= step.description %></p>
+        <% end %>
+
+        <% if step.warning.present? && !done %>
+          <p class="mt-1 text-xs text-yellow-700">&#9888; <%= step.warning %></p>
+        <% end %>
+
+        <% if detailed %>
+          <%= link_to "Learn more", support_path(anchor: step.support_anchor),
+              class: "mt-1 inline-block text-xs text-muted-foreground hover:text-foreground hover:underline" %>
+        <% end %>
+      </div>
+    </li>
+  <% end %>
+</ul>

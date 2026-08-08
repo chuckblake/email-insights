@@ -1,0 +1,7 @@
+<%= admin_page_header(title: "Dashboard", description: "Overview of your application") %>
+
+<div class="admin-grid">
+  <%= admin_stat_card(label: "Total Users", value: @users_count) %>
+  <%= admin_stat_card(label: "Total Accounts", value: @accounts_count) %>
+  <%= admin_stat_card(label: "Environment", value: Rails.env) %>
+</div>

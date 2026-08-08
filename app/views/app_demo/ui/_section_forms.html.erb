@@ -1,0 +1,99 @@
+<div class="admin-card p-6">
+    <h2 class="admin-card__title">Forms</h2>
+    <p class="text-sm text-gray-500 mb-6">
+      Form components using
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">.admin-form</code>,
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">.admin-form__group</code>,
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">.admin-label</code>,
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">.admin-input</code>,
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">.admin-select</code>, and
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">.admin-textarea</code>
+      with size modifiers.
+    </p>
+
+    <div class="admin-form">
+      <%# Text inputs — all 3 sizes %>
+      <div class="admin-form__group">
+        <label class="admin-label">Text Input <code class="text-xs font-mono text-gray-400 font-normal">.admin-input</code></label>
+        <input type="text" class="admin-input" placeholder="Default size input">
+      </div>
+
+      <div class="admin-form__group">
+        <label class="admin-label">Small Input <code class="text-xs font-mono text-gray-400 font-normal">.admin-input .admin-input--sm</code></label>
+        <input type="text" class="admin-input admin-input--sm" placeholder="Small size input">
+      </div>
+
+      <div class="admin-form__group">
+        <label class="admin-label">Large Input <code class="text-xs font-mono text-gray-400 font-normal">.admin-input .admin-input--lg</code></label>
+        <input type="text" class="admin-input admin-input--lg" placeholder="Large size input">
+      </div>
+
+      <%# Input with help text %>
+      <div class="admin-form__group">
+        <label class="admin-label">Email with Help Text</label>
+        <input type="email" class="admin-input" placeholder="user@example.com">
+        <p class="admin-field-help">We'll never share your email with anyone else.</p>
+      </div>
+
+      <%# Input with error %>
+      <div class="admin-form__group">
+        <label class="admin-label">Password with Error</label>
+        <input type="password" class="admin-input border-red-300" value="short">
+        <p class="admin-field-error">Password must be at least 8 characters long.</p>
+      </div>
+
+      <%# Select dropdowns — all 3 sizes %>
+      <div class="admin-form__group">
+        <label class="admin-label">Select <code class="text-xs font-mono text-gray-400 font-normal">.admin-select</code></label>
+        <select class="admin-select">
+          <option>Choose an option...</option>
+          <option>Option A</option>
+          <option>Option B</option>
+          <option>Option C</option>
+        </select>
+      </div>
+
+      <div class="admin-form__group">
+        <label class="admin-label">Small Select <code class="text-xs font-mono text-gray-400 font-normal">.admin-select .admin-select--sm</code></label>
+        <select class="admin-select admin-select--sm">
+          <option>Choose...</option>
+          <option>Alpha</option>
+          <option>Beta</option>
+        </select>
+      </div>
+
+      <div class="admin-form__group">
+        <label class="admin-label">Large Select <code class="text-xs font-mono text-gray-400 font-normal">.admin-select .admin-select--lg</code></label>
+        <select class="admin-select admin-select--lg">
+          <option>Choose an option...</option>
+          <option>First Choice</option>
+          <option>Second Choice</option>
+        </select>
+      </div>
+
+      <%# Textareas — all 3 sizes %>
+      <div class="admin-form__group">
+        <label class="admin-label">Textarea <code class="text-xs font-mono text-gray-400 font-normal">.admin-textarea</code></label>
+        <textarea class="admin-textarea" rows="3" placeholder="Default size textarea"></textarea>
+      </div>
+
+      <div class="admin-form__group">
+        <label class="admin-label">Small Textarea <code class="text-xs font-mono text-gray-400 font-normal">.admin-textarea .admin-textarea--sm</code></label>
+        <textarea class="admin-textarea admin-textarea--sm" rows="2" placeholder="Small size textarea"></textarea>
+      </div>
+
+      <div class="admin-form__group">
+        <label class="admin-label">Large Textarea <code class="text-xs font-mono text-gray-400 font-normal">.admin-textarea .admin-textarea--lg</code></label>
+        <textarea class="admin-textarea admin-textarea--lg" rows="4" placeholder="Large size textarea"></textarea>
+      </div>
+
+      <%# Form actions %>
+      <div>
+        <p class="text-xs font-mono text-gray-400 mb-3">.admin-form__actions</p>
+        <div class="admin-form__actions">
+          <%= admin_button "Save Changes" %>
+          <%= admin_button "Cancel", variant: :secondary %>
+        </div>
+      </div>
+    </div>
+  </div>

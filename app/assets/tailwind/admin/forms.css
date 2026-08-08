@@ -1,0 +1,64 @@
+@layer components {
+  .admin-form {
+    @apply space-y-6;
+  }
+
+  .admin-form__group {
+    @apply space-y-1;
+  }
+
+  .admin-label {
+    @apply block text-sm font-medium text-gray-700;
+  }
+
+  .admin-input {
+    @apply block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm transition-colors;
+    @apply hover:border-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-0;
+  }
+
+  .admin-input--sm {
+    @apply px-2 py-1.5 text-xs;
+  }
+
+  .admin-input--lg {
+    @apply px-4 py-3 text-base;
+  }
+
+  .admin-select {
+    @apply block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm transition-colors;
+    @apply hover:border-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-0;
+  }
+
+  .admin-select--sm {
+    @apply px-2 py-1.5 text-xs;
+  }
+
+  .admin-select--lg {
+    @apply px-4 py-3 text-base;
+  }
+
+  .admin-textarea {
+    @apply block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm transition-colors;
+    @apply hover:border-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-0;
+  }
+
+  .admin-textarea--sm {
+    @apply px-2 py-1.5 text-xs;
+  }
+
+  .admin-textarea--lg {
+    @apply px-4 py-3 text-base;
+  }
+
+  .admin-field-help {
+    @apply text-xs text-gray-500;
+  }
+
+  .admin-field-error {
+    @apply text-xs text-red-600;
+  }
+
+  .admin-form__actions {
+    @apply flex items-center gap-3;
+  }
+}

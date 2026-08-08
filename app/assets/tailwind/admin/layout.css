@@ -1,0 +1,13 @@
+@layer components {
+  .admin-layout {
+    @apply flex min-h-screen bg-gray-50 text-gray-900;
+  }
+
+  .admin-main {
+    @apply flex flex-1 flex-col bg-white;
+  }
+
+  .admin-content {
+    @apply flex-1 space-y-6 bg-gray-50 px-6 py-6;
+  }
+}

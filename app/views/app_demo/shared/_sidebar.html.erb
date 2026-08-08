@@ -1,0 +1,111 @@
+<aside class="admin-sidebar admin-sidebar--expanded"
+      data-controller="sidebar"
+      data-sidebar-target="sidebar"
+      data-sidebar-storage-key-value="app-demo-sidebar-collapsed">
+  <div class="admin-sidebar__branding">
+    <span class="admin-sidebar__branding-text" data-sidebar-target="branding">AppDemo</span>
+    <button type="button"
+            class="admin-sidebar__toggle"
+            data-action="click->sidebar#toggle"
+            aria-label="Toggle sidebar">
+      <%= admin_icon(:chevrons_left, size: "admin-sidebar__toggle-icon") %>
+    </button>
+  </div>
+  <nav class="admin-sidebar__nav" aria-label="Demo navigation">
+    <%# Demo Pages %>
+    <ul class="admin-sidebar__nav-list">
+      <li>
+        <%= link_to app_demo_root_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'dashboard'}" do %>
+          <%= admin_icon(:dashboard, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Dashboard</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_streams_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'streams'}" do %>
+          <%= admin_icon(:send, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Streams</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_jobs_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'jobs'}" do %>
+          <%= admin_icon(:bolt, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Jobs</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_modals_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'modals'}" do %>
+          <%= admin_icon(:sparkles, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Modals</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_notifications_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'notifications'}" do %>
+          <%= admin_icon(:info, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Notifications</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_tables_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'tables'}" do %>
+          <%= admin_icon(:database, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Tables</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_forms_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'forms'}" do %>
+          <%= admin_icon(:clipboard, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Forms</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_reveals_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'reveals'}" do %>
+          <%= admin_icon(:view, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Reveal</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_panels_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'panels'}" do %>
+          <%= admin_icon(:chevron_left, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Panels</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_ui_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'ui'}" do %>
+          <%= admin_icon(:code, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">UI Kit</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_blog_index_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'blog'}" do %>
+          <%= admin_icon(:railspress, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Blog</span>
+        <% end %>
+      </li>
+      <li>
+        <%= link_to app_demo_variants_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'variants'}" do %>
+          <%= admin_icon(:settings, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Variants</span>
+        <% end %>
+      </li>
+      <%# AI_SYSTEM_DEMO_SIDEBAR_LINK %>
+      <li>
+        <%= link_to app_demo_ai_index_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'ai'}" do %>
+          <%= admin_icon(:sparkles, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">AI System</span>
+        <% end %>
+      </li>
+      <%# /AI_SYSTEM_DEMO_SIDEBAR_LINK %>
+    </ul>
+
+    <hr class="my-3 border-black/20">
+
+    <%# Back to Admin %>
+    <ul class="admin-sidebar__nav-list">
+      <li>
+        <%= link_to admin_root_path, class: "admin-sidebar__nav-link" do %>
+          <%= admin_icon(:chevron_left, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Back to Admin</span>
+        <% end %>
+      </li>
+    </ul>
+  </nav>
+</aside>

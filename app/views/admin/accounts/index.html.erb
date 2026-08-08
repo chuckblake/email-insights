@@ -1,0 +1,65 @@
+<%= render "admin/shared/breadcrumb", title: "Accounts" %>
+
+<%= admin_page_header(title: "Accounts", description: "Manage organization accounts") %>
+
+<%= turbo_frame_tag "admin_accounts_table" do %>
+  <div class="admin-table">
+    <% if @accounts.any? %>
+      <%= render "admin/shared/table_header", columns: [
+        { label: "ID",      col_span: "col-span-1", sortable: true, key: "id",         path_helper: :admin_accounts_path },
+        { label: "Name",    col_span: "col-span-4", sortable: true, key: "name",       path_helper: :admin_accounts_path },
+        { label: "Users",   col_span: "col-span-2", sortable: true, key: "users_count", path_helper: :admin_accounts_path },
+        { label: "Created", col_span: "col-span-3", sortable: true, key: "created_at", path_helper: :admin_accounts_path },
+        { label: nil,       col_span: "col-span-2" }
+      ] %>
+
+      <div class="admin-table__body">
+        <% @accounts.each do |account| %>
+          <div class="admin-table__row">
+            <div class="grid grid-cols-12 gap-4 items-center">
+              <div class="col-span-1">
+                <span class="admin-table__cell">#<%= account.id %></span>
+              </div>
+              <div class="col-span-4">
+                <%= link_to admin_account_path(account), class: "hover:text-blue-600" do %>
+                  <p class="text-sm font-medium text-gray-900 hover:text-blue-600"><%= account.name %></p>
+                <% end %>
+              </div>
+              <div class="col-span-2">
+                <span class="admin-table__cell"><%= account.users.count %></span>
+              </div>
+              <div class="col-span-3">
+                <p class="admin-table__cell"><%= account.created_at.strftime("%b %d, %Y") %></p>
+              </div>
+              <div class="col-span-2">
+                <div class="admin-action-group">
+                  <%= link_to edit_admin_account_path(account), class: "admin-icon-button admin-icon-button--edit", title: "Edit" do %>
+                    <%= admin_icon(:edit, size: "w-4 h-4") %>
+                  <% end %>
+                  <%= button_to admin_account_path(account), method: :delete,
+                      class: "admin-icon-button admin-icon-button--delete",
+                      title: "Delete",
+                      data: { turbo_confirm: "Are you sure you want to delete this account?" } do %>
+                    <%= admin_icon(:delete, size: "w-4 h-4") %>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <%= render "admin/shared/table_empty_state",
+        icon: :accounts,
+        title: "No accounts",
+        description: "Accounts are created when users register." %>
+    <% end %>
+  </div>
+
+  <div class="flex items-center justify-between py-3">
+    <div class="text-sm text-gray-500">
+      <%= page_entries_info @accounts, entry_name: "account" %>
+    </div>
+    <%= paginate @accounts, theme: "admin" %>
+  </div>
+<% end %>

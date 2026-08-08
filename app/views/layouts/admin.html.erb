@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "Admin - EmailInsights" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <%= stylesheet_link_tag "admin", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="admin-layout"
+        data-controller="dev-tools"
+        data-dev-tools-panel-outlet="[data-controller='panel']">
+    <%= turbo_stream_from current_user if logged_in? %>
+    <%= yield :turbo_streams %>
+    <%= render sidebar_partial %>
+
+    <div class="admin-main">
+      <%= render "admin/shared/header" %>
+      <main class="admin-content">
+        <!-- Flash messages container for Turbo Stream broadcasts -->
+        <div id="flash_messages" class="notification-container space-y-2">
+          <% if flash.any? %>
+            <% flash.each do |type, msg| %>
+              <%= render "admin/shared/flash_message", type: type, message: msg %>
+            <% end %>
+          <% end %>
+        </div>
+
+        <%= yield %>
+      </main>
+    </div>
+    <%= render "shared/debug_panel" %>
+    <% if show_admin_menu? %>
+      <%= render "shared/admin_menu" %>
+    <% end %>
+  </body>
+</html>

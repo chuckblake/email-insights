@@ -1,0 +1,70 @@
+<div class="admin-card p-6">
+    <h2 class="admin-card__title">Dropdown</h2>
+    <p class="text-sm text-gray-500 mb-6">
+      Click-to-toggle dropdown menus using
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">dropdown_controller</code>.
+      Closes on click outside. Uses <code class="text-xs font-mono bg-gray-100 px-1 rounded">toggle</code> action and
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">menu</code> target.
+    </p>
+
+    <div class="flex flex-wrap gap-6">
+      <%# Basic dropdown %>
+      <div>
+        <p class="text-xs font-mono text-gray-400 mb-3">Basic dropdown</p>
+        <div data-controller="dropdown" class="relative inline-block">
+          <button type="button" data-action="click->dropdown#toggle" class="admin-button admin-button--secondary admin-button--md">
+            Options
+            <%= admin_icon(:chevron_down, size: "w-4 h-4 ml-1") %>
+          </button>
+          <div data-dropdown-target="menu" class="hidden absolute left-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
+            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Edit</a>
+            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Duplicate</a>
+            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Archive</a>
+            <div class="border-t border-gray-100 my-1"></div>
+            <a href="#" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Delete</a>
+          </div>
+        </div>
+      </div>
+
+      <%# Dropdown with icons %>
+      <div>
+        <p class="text-xs font-mono text-gray-400 mb-3">With icons</p>
+        <div data-controller="dropdown" class="relative inline-block">
+          <button type="button" data-action="click->dropdown#toggle" class="admin-button admin-button--primary admin-button--md">
+            Actions
+            <%= admin_icon(:chevron_down, size: "w-4 h-4 ml-1") %>
+          </button>
+          <div data-dropdown-target="menu" class="hidden absolute left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
+            <a href="#" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+              <%= admin_icon(:download, size: "w-4 h-4 text-gray-400") %>
+              Export CSV
+            </a>
+            <a href="#" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+              <%= admin_icon(:edit, size: "w-4 h-4 text-gray-400") %>
+              Bulk Edit
+            </a>
+            <div class="border-t border-gray-100 my-1"></div>
+            <a href="#" class="flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+              <%= admin_icon(:delete, size: "w-4 h-4") %>
+              Delete Selected
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <%# Icon-only dropdown %>
+      <div>
+        <p class="text-xs font-mono text-gray-400 mb-3">Icon-only trigger</p>
+        <div data-controller="dropdown" class="relative inline-block">
+          <button type="button" data-action="click->dropdown#toggle" class="admin-icon-button admin-icon-button--view">
+            <%= admin_icon(:dots, size: "w-5 h-5") %>
+          </button>
+          <div data-dropdown-target="menu" class="hidden absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
+            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">View</a>
+            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Edit</a>
+            <a href="#" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Delete</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

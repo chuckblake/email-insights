@@ -1,0 +1,30 @@
+/* Shared lightbox component classes
+ * Used by both admin and application layouts.
+ * Works with the lightbox_controller.js Stimulus controller.
+ *
+ * The controller creates the overlay DOM dynamically and uses
+ * these class names for event binding:
+ *   .lightbox-backdrop — click to close
+ *   .lightbox-image    — the displayed image
+ *   .lightbox-close    — close button
+ *   .lightbox-prev     — previous slide button
+ *   .lightbox-next     — next slide button
+ *   .lightbox-counter  — slide counter text
+ *
+ * The controller's inline Tailwind handles most styling.
+ * These classes provide semantic hooks and overridable defaults.
+ */
+
+@layer components {
+  .lightbox-backdrop {
+    @apply absolute inset-0;
+    background-color: rgb(0 0 0 / 0.9);
+    backdrop-filter: blur(var(--overlay-blur));
+  }
+
+  .lightbox-image {
+    @apply object-contain rounded-lg shadow-2xl pointer-events-auto;
+    max-height: 90vh;
+    max-width: 90vw;
+  }
+}

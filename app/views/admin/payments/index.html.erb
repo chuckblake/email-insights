@@ -1,0 +1,70 @@
+<%= render "admin/shared/breadcrumb", title: "Payments" %>
+
+<%= render "admin/shared/page_header",
+    title: "Payments",
+    description: "Track customer payments and subscriptions" %>
+
+<!-- Payments List -->
+<div class="admin-card">
+  <% if @payments.any? %>
+    <div class="admin-table">
+      <div class="admin-table__header">
+        <div class="admin-table__header-cell" style="width: 60px;">ID</div>
+        <div class="admin-table__header-cell" style="width: 100px;">Date</div>
+        <div class="admin-table__header-cell" style="flex: 2;">Account</div>
+        <div class="admin-table__header-cell" style="width: 80px;">Amount</div>
+        <div class="admin-table__header-cell" style="width: 100px;">Status</div>
+        <div class="admin-table__header-cell" style="width: 100px;">Expires</div>
+        <div class="admin-table__header-cell" style="width: 60px;"></div>
+      </div>
+
+      <% @payments.each do |payment| %>
+        <div class="admin-table__row">
+          <div class="admin-table__cell" style="width: 60px;">
+            <span class="text-sm text-gray-500">#<%= payment.id %></span>
+          </div>
+
+          <div class="admin-table__cell" style="width: 100px;">
+            <span class="text-sm text-gray-900"><%= payment.created_at.strftime("%b %d") %></span>
+          </div>
+
+          <div class="admin-table__cell" style="flex: 2;">
+            <%= link_to payment.account.name, admin_account_path(payment.account), class: "text-sm font-medium text-gray-900 hover:text-blue-600 truncate block" %>
+          </div>
+
+          <div class="admin-table__cell" style="width: 80px;">
+            <span class="text-sm font-medium text-gray-900">$<%= payment.amount_cents / 100 %></span>
+          </div>
+
+          <div class="admin-table__cell" style="width: 100px;">
+            <% case payment.status %>
+            <% when "completed" %>
+              <span class="admin-badge admin-badge--green"><%= payment.status.humanize %></span>
+            <% when "pending" %>
+              <span class="admin-badge admin-badge--yellow"><%= payment.status.humanize %></span>
+            <% when "refunded" %>
+              <span class="admin-badge admin-badge--red"><%= payment.status.humanize %></span>
+            <% end %>
+          </div>
+
+          <div class="admin-table__cell" style="width: 100px;">
+            <span class="text-sm text-gray-500"><%= payment.access_ends_at&.strftime("%b %d") || "-" %></span>
+          </div>
+
+          <div class="admin-table__cell" style="width: 60px;">
+            <div class="admin-action-group">
+              <%= admin_action_button admin_payment_path(payment),
+                  icon: :view,
+                  color: :blue,
+                  title: "View" %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="admin-table__empty">
+      <p class="text-gray-500">No payments yet. Payments will appear here when customers complete purchases.</p>
+    </div>
+  <% end %>
+</div>

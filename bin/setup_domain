@@ -1,0 +1,36 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "fileutils"
+
+domain = ARGV[0]
+
+unless domain
+  puts "Usage: bin/setup_domain emailinsights.com"
+  exit 1
+end
+
+FILES_TO_UPDATE = [
+  "config/storage.yml",
+  "config/deploy.yml",
+  "app/mailers/application_mailer.rb",
+  "app/views/shared/mailer/_footer.html.erb"
+].freeze
+
+count = 0
+
+FILES_TO_UPDATE.each do |file|
+  path = File.join(__dir__, "..", file)
+  next unless File.exist?(path)
+
+  content = File.read(path)
+  if content.include?("emailinsights.com")
+    content.gsub!("emailinsights.com", domain)
+    File.write(path, content)
+    puts "Updated: #{file}"
+    count += 1
+  end
+end
+
+puts ""
+puts count > 0 ? "Updated #{count} files with domain: #{domain}" : "No files needed updating."

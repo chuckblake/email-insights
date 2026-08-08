@@ -1,0 +1,28 @@
+<%# Bulk selection bar %>
+<%# Locals: bulk_actions (array of {value:, label:}, optional) %>
+
+<div class="px-6 py-3 bg-gray-50 border-b border-gray-200" data-bulk-selection-target="actionsBar" style="display: none;">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <span class="text-sm text-gray-600">
+        <span class="font-medium text-gray-900" data-bulk-selection-target="count">0</span> selected
+      </span>
+      <button type="button" data-action="bulk-selection#selectAll" class="admin-button admin-button--secondary admin-button--sm">
+        Select All
+      </button>
+      <button type="button" data-action="bulk-selection#selectNone" class="admin-button admin-button--secondary admin-button--sm">
+        Clear
+      </button>
+    </div>
+    <% if local_assigns[:bulk_actions].present? %>
+      <select class="admin-select admin-select--sm"
+              data-bulk-selection-target="actionSelect"
+              data-action="change->slideout-panel#open change->bulk-selection#actionChanged">
+        <option value="">Choose Action...</option>
+        <% bulk_actions.each do |action| %>
+          <option value="<%= action[:value] %>"><%= action[:label] %></option>
+        <% end %>
+      </select>
+    <% end %>
+  </div>
+</div>

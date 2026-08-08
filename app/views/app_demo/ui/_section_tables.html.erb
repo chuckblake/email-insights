@@ -1,0 +1,103 @@
+<div class="admin-card p-6">
+    <h2 class="admin-card__title">Tables</h2>
+    <p class="text-sm text-gray-500 mb-6">
+      Table components using
+      <code class="text-xs font-mono bg-gray-100 px-2 py-1 rounded">.admin-table</code>
+      with header, body, rows, and cells. Uses the
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">admin/shared/table_header</code> and
+      <code class="text-xs font-mono bg-gray-100 px-1 rounded">admin/shared/table_empty_state</code> partials.
+    </p>
+
+    <%# Populated table %>
+    <div class="mb-8">
+      <p class="text-xs font-mono text-gray-400 mb-3">Populated table with rows</p>
+      <div class="admin-table">
+        <%= render "admin/shared/table_header", columns: [
+          { label: "ID", col_span: "col-span-1" },
+          { label: "Email", col_span: "col-span-4" },
+          { label: "Role", col_span: "col-span-2" },
+          { label: "Created", col_span: "col-span-3" },
+          { label: nil, col_span: "col-span-2" }
+        ] %>
+        <div class="admin-table__body">
+          <div class="admin-table__row">
+            <div class="grid grid-cols-12 gap-4 items-center">
+              <div class="col-span-1"><span class="admin-table__cell">#1</span></div>
+              <div class="col-span-4"><p class="text-sm font-medium text-gray-900">alice@example.com</p></div>
+              <div class="col-span-2"><%= admin_badge("Admin") %></div>
+              <div class="col-span-3"><p class="admin-table__cell">Jan 15, 2026</p></div>
+              <div class="col-span-2">
+                <div class="admin-action-group">
+                  <button type="button" class="admin-icon-button admin-icon-button--view"><%= admin_icon(:view, size: "w-4 h-4") %></button>
+                  <button type="button" class="admin-icon-button admin-icon-button--edit"><%= admin_icon(:edit, size: "w-4 h-4") %></button>
+                  <button type="button" class="admin-icon-button admin-icon-button--delete"><%= admin_icon(:delete, size: "w-4 h-4") %></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="admin-table__row">
+            <div class="grid grid-cols-12 gap-4 items-center">
+              <div class="col-span-1"><span class="admin-table__cell">#2</span></div>
+              <div class="col-span-4"><p class="text-sm font-medium text-gray-900">bob@example.com</p></div>
+              <div class="col-span-2"><%= admin_badge("Active") %></div>
+              <div class="col-span-3"><p class="admin-table__cell">Feb 3, 2026</p></div>
+              <div class="col-span-2">
+                <div class="admin-action-group">
+                  <button type="button" class="admin-icon-button admin-icon-button--view"><%= admin_icon(:view, size: "w-4 h-4") %></button>
+                  <button type="button" class="admin-icon-button admin-icon-button--edit"><%= admin_icon(:edit, size: "w-4 h-4") %></button>
+                  <button type="button" class="admin-icon-button admin-icon-button--delete"><%= admin_icon(:delete, size: "w-4 h-4") %></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="admin-table__row">
+            <div class="grid grid-cols-12 gap-4 items-center">
+              <div class="col-span-1"><span class="admin-table__cell">#3</span></div>
+              <div class="col-span-4"><p class="text-sm font-medium text-gray-900">carol@example.com</p></div>
+              <div class="col-span-2"><%= admin_badge("Pending") %></div>
+              <div class="col-span-3"><p class="admin-table__cell">Mar 1, 2026</p></div>
+              <div class="col-span-2">
+                <div class="admin-action-group">
+                  <button type="button" class="admin-icon-button admin-icon-button--view"><%= admin_icon(:view, size: "w-4 h-4") %></button>
+                  <button type="button" class="admin-icon-button admin-icon-button--edit"><%= admin_icon(:edit, size: "w-4 h-4") %></button>
+                  <button type="button" class="admin-icon-button admin-icon-button--delete"><%= admin_icon(:delete, size: "w-4 h-4") %></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="admin-table__row">
+            <div class="grid grid-cols-12 gap-4 items-center">
+              <div class="col-span-1"><span class="admin-table__cell">#4</span></div>
+              <div class="col-span-4"><p class="text-sm font-medium text-gray-900">dave@example.com</p></div>
+              <div class="col-span-2"><%= admin_badge("Inactive") %></div>
+              <div class="col-span-3"><p class="admin-table__cell">Mar 8, 2026</p></div>
+              <div class="col-span-2">
+                <div class="admin-action-group">
+                  <button type="button" class="admin-icon-button admin-icon-button--view"><%= admin_icon(:view, size: "w-4 h-4") %></button>
+                  <button type="button" class="admin-icon-button admin-icon-button--edit"><%= admin_icon(:edit, size: "w-4 h-4") %></button>
+                  <button type="button" class="admin-icon-button admin-icon-button--delete"><%= admin_icon(:delete, size: "w-4 h-4") %></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%# Empty state %>
+    <div>
+      <p class="text-xs font-mono text-gray-400 mb-3">.admin-table__empty via table_empty_state partial</p>
+      <div class="admin-table">
+        <%= render "admin/shared/table_header", columns: [
+          { label: "Name", col_span: "col-span-4" },
+          { label: "Status", col_span: "col-span-3" },
+          { label: "Date", col_span: "col-span-3" },
+          { label: nil, col_span: "col-span-2" }
+        ] %>
+        <%= render "admin/shared/table_empty_state",
+          icon: :users,
+          title: "No users found",
+          description: "Try adjusting your search or filter criteria." %>
+      </div>
+    </div>
+  </div>

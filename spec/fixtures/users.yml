@@ -1,0 +1,72 @@
+# == Schema Information
+#
+# Table name: users
+# Database name: primary
+#
+#  id                 :bigint           not null, primary key
+#  api_key_created_at :datetime
+#  api_key_digest     :string
+#  api_key_prefix     :string
+#  confirmed_at       :datetime
+#  email_address      :string           not null
+#  first_name         :string           not null
+#  global_uuid        :string
+#  last_name          :string           not null
+#  metadata           :jsonb
+#  password_digest    :string           not null
+#  role               :integer          default(1), not null
+#  staff              :boolean          default(FALSE), not null
+#  created_at         :datetime         not null
+#  updated_at         :datetime         not null
+#  account_id         :bigint           not null
+#
+# Indexes
+#
+#  index_users_on_account_id      (account_id)
+#  index_users_on_api_key_prefix  (api_key_prefix) UNIQUE WHERE (api_key_prefix IS NOT NULL)
+#  index_users_on_email_address   (email_address) UNIQUE
+#  index_users_on_global_uuid     (global_uuid) UNIQUE
+#  index_users_on_staff           (staff) WHERE staff
+#
+# Foreign Keys
+#
+#  fk_rails_...  (account_id => accounts.id)
+#
+DEFAULTS: &DEFAULTS
+  password_digest: <%= BCrypt::Password.create("password") %>
+
+admin_user:
+  <<: *DEFAULTS
+  account: default_account
+  email_address: admin@example.com
+  first_name: Admin
+  last_name: User
+  role: 2
+  staff: true
+  confirmed_at: <%= 1.week.ago %>
+
+regular_user:
+  <<: *DEFAULTS
+  account: default_account
+  email_address: user@example.com
+  first_name: Regular
+  last_name: User
+  role: 1
+  confirmed_at: <%= 1.week.ago %>
+
+unconfirmed_user:
+  <<: *DEFAULTS
+  account: default_account
+  email_address: unconfirmed@example.com
+  first_name: Unconfirmed
+  last_name: User
+  role: 1
+
+other_account_user:
+  <<: *DEFAULTS
+  account: other_account
+  email_address: other@example.com
+  first_name: Other
+  last_name: User
+  role: 1
+  confirmed_at: <%= 1.week.ago %>

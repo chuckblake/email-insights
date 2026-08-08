@@ -1,0 +1,49 @@
+# == Schema Information
+#
+# Table name: invite_codes
+# Database name: primary
+#
+#  id                 :bigint           not null, primary key
+#  code               :string           not null
+#  expires_at         :datetime
+#  label              :string
+#  status             :integer          default(0), not null
+#  used_at            :datetime
+#  created_at         :datetime         not null
+#  updated_at         :datetime         not null
+#  created_by_user_id :bigint           not null
+#  used_by_user_id    :bigint
+#
+# Indexes
+#
+#  index_invite_codes_on_code                (code) UNIQUE
+#  index_invite_codes_on_created_by_user_id  (created_by_user_id)
+#  index_invite_codes_on_expires_at          (expires_at)
+#  index_invite_codes_on_used_at             (used_at)
+#  index_invite_codes_on_used_by_user_id     (used_by_user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (created_by_user_id => users.id)
+#  fk_rails_...  (used_by_user_id => users.id)
+#
+active_code:
+  code: ACTIVE000000000000000000
+  label: active fixture
+  status: 0
+  created_by_user: admin_user
+
+spent_code:
+  code: SPENT00000000000000000000
+  label: already used
+  status: 1
+  used_at: <%= 2.days.ago %>
+  used_by_user: regular_user
+  created_by_user: admin_user
+
+expired_code:
+  code: EXPIRED000000000000000000
+  label: time-bombed
+  status: 0
+  expires_at: <%= 1.day.ago %>
+  created_by_user: admin_user

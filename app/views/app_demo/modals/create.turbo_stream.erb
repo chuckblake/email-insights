@@ -1,0 +1,10 @@
+<%= turbo_stream.prepend "app_demo_modal_messages" do %>
+  <%= render "app_demo/modals/message", message: @message %>
+<% end %>
+
+<%= turbo_stream.prepend "app_demo_confirm_messages" do %>
+  <%= render "app_demo/modals/confirm_message", message: @message %>
+<% end %>
+
+<%= turbo_stream.remove "modal_messages_empty" %>
+<%= turbo_stream.remove "confirm_messages_empty" %>

@@ -1,0 +1,16 @@
+# == Schema Information
+#
+# Table name: accounts
+# Database name: primary
+#
+#  id                      :bigint           not null, primary key
+#  name                    :string           not null
+#  subscription_expires_at :datetime
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#
+default_account:
+  name: Test Company
+
+other_account:
+  name: Other Company

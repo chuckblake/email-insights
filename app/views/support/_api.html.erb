@@ -1,0 +1,23 @@
+<section id="api" class="bg-card rounded-lg border border-border p-6 space-y-3">
+  <h2 class="text-lg font-medium text-foreground">API access</h2>
+
+  <p class="text-sm text-foreground leading-6">
+    Agents and scripts authenticate with a personal API key, sent as a bearer token:
+    <code class="font-mono bg-muted px-1 rounded text-xs">Authorization: Bearer email_insights_…</code>
+  </p>
+
+  <ul class="text-sm text-foreground leading-6 list-disc list-inside space-y-1 pl-2">
+    <li>Generate or revoke your key under <%= link_to "Settings → API Key", settings_api_key_path, class: "text-primary hover:underline" %>.</li>
+    <li>The raw key is shown <span class="font-medium">once</span> at generation — store it in a secret manager.</li>
+    <li>Revoking immediately invalidates the old key; generate a new one any time.</li>
+  </ul>
+
+  <p class="text-sm text-foreground leading-6">
+    Agent discovery: <code class="font-mono bg-muted px-1 rounded text-xs">GET /api/v1</code>
+    (also at <code class="font-mono bg-muted px-1 rounded text-xs">/.well-known/agent.json</code>) is the
+    unauthenticated entry point; <code class="font-mono bg-muted px-1 rounded text-xs">GET /api/v1/openapi</code>
+    serves the OpenAPI 3.1 contract, and <code class="font-mono bg-muted px-1 rounded text-xs">/llms.txt</code>
+    the llmstxt.org pointer file. <code class="font-mono bg-muted px-1 rounded text-xs">GET /api/v1/me</code>
+    verifies a key.
+  </p>
+</section>

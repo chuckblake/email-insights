@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+# Runs every rspec permutation and captures output to tmp/rspec/verify/
+# Each output file includes the command, timing, example counts, and full output.
+# Produces a summary table at the end for quick comparison.
+#
+# Usage: bash tmp/rspec-verify-all.sh
+
+set -uo pipefail
+
+DIR="tmp/rspec/verify"
+SUMMARY_FILE="$DIR/_summary.txt"
+rm -rf "$DIR"
+mkdir -p "$DIR"
+
+# Summary table header
+printf "%-35s %8s %8s %8s %6s %5s\n" "Run" "Examples" "Failures" "Pending" "Time" "Exit" > "$SUMMARY_FILE"
+printf "%-35s %8s %8s %8s %6s %5s\n" "---" "--------" "--------" "-------" "----" "----" >> "$SUMMARY_FILE"
+
+run() {
+  local name="$1"
+  shift
+  local cmd="$*"
+
+  echo "==> [$name] $cmd"
+
+  # Prepare test DB before each run
+  bundle exec rake db:test:prepare > /dev/null 2>&1
+
+  # Write header to output file
+  {
+    echo "# ============================================"
+    echo "# Run: $name"
+    echo "# Command: $cmd"
+    echo "# Date: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "# ============================================"
+    echo ""
+  } > "$DIR/$name.txt"
+
+  # Run and capture timing
+  local start_time=$(date +%s)
+  eval "$cmd" >> "$DIR/$name.txt" 2>&1
+  local status=$?
+  local end_time=$(date +%s)
+  local duration=$((end_time - start_time))
+
+  # Extract stats from output
+  local examples=$(grep -o '[0-9]* examples\?' "$DIR/$name.txt" | tail -1 | grep -o '[0-9]*')
+  local failures=$(grep -o '[0-9]* failures\?' "$DIR/$name.txt" | tail -1 | grep -o '[0-9]*')
+  local pending=$(grep -o '[0-9]* pending' "$DIR/$name.txt" | tail -1 | grep -o '[0-9]*')
+  local rspec_time=$(grep -o 'Finished in [0-9.]*' "$DIR/$name.txt" | tail -1 | grep -o '[0-9.]*')
+  local filtered=$(grep -c 'All examples were filtered out' "$DIR/$name.txt")
+
+  examples=${examples:-0}
+  failures=${failures:-0}
+  pending=${pending:-0}
+
+  # Append footer with extracted stats
+  {
+    echo ""
+    echo "# ============================================"
+    echo "# Results"
+    echo "# ============================================"
+    echo "# Examples: $examples"
+    echo "# Failures: $failures"
+    echo "# Pending: $pending"
+    echo "# RSpec time: ${rspec_time:-n/a}s"
+    echo "# Wall time: ${duration}s"
+    echo "# Exit code: $status"
+    if [ "$filtered" -gt 0 ]; then
+      echo "# WARNING: All examples were filtered out!"
+    fi
+    echo "# File pattern: $(grep -o '\-\-pattern [^ ]*' "$DIR/$name.txt" | head -1)"
+    echo "# Exclude pattern: $(grep -o '\-\-exclude-pattern [^ ]*' "$DIR/$name.txt" | head -1)"
+    echo "# Run options: $(grep 'Run options:' "$DIR/$name.txt" | head -1)"
+  } >> "$DIR/$name.txt"
+
+  # Print summary line
+  echo "    ${examples} examples, ${failures} failures | ${duration}s | exit $status"
+
+  # Append to summary table
+  printf "%-35s %8s %8s %8s %5ss %5s\n" "$name" "$examples" "$failures" "$pending" "$duration" "$status" >> "$SUMMARY_FILE"
+
+  sleep 1
+}
+
+run_agent() {
+  local name="$1"
+  shift
+  local cmd="$*"
+
+  echo "==> [$name] $cmd"
+
+  # Write header
+  {
+    echo "# ============================================"
+    echo "# Run: $name"
+    echo "# Command: $cmd"
+    echo "# Date: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "# ============================================"
+    echo ""
+  } > "$DIR/$name.txt"
+
+  local start_time=$(date +%s)
+  eval "$cmd" >> "$DIR/$name.txt" 2>&1
+  local status=$?
+  local end_time=$(date +%s)
+  local duration=$((end_time - start_time))
+
+  local examples=$(grep -o '[0-9]* examples\?' "$DIR/$name.txt" | tail -1 | grep -o '[0-9]*')
+  local failures=$(grep -o '[0-9]* failures\?' "$DIR/$name.txt" | tail -1 | grep -o '[0-9]*')
+  examples=${examples:-0}
+  failures=${failures:-0}
+
+  # Check for JSON output files (agent-rspec baseline/post)
+  local json_files=$(find tmp/rspec/ -name "*.json" -newer "$DIR/$name.txt" 2>/dev/null)
+
+  {
+    echo ""
+    echo "# ============================================"
+    echo "# Results"
+    echo "# ============================================"
+    echo "# Examples: $examples"
+    echo "# Failures: $failures"
+    echo "# Wall time: ${duration}s"
+    echo "# Exit code: $status"
+    if [ -n "$json_files" ]; then
+      echo "# JSON output created:"
+      echo "$json_files" | while read -r f; do
+        local size=$(wc -c < "$f" | tr -d ' ')
+        local valid=$(python3 -c "import json; json.load(open('$f')); print('valid')" 2>/dev/null || echo "invalid")
+        echo "#   $f (${size} bytes, $valid)"
+      done
+    fi
+  } >> "$DIR/$name.txt"
+
+  echo "    ${examples} examples, ${failures} failures | ${duration}s | exit $status"
+  printf "%-35s %8s %8s %8s %5ss %5s\n" "$name" "$examples" "$failures" "-" "$duration" "$status" >> "$SUMMARY_FILE"
+
+  sleep 1
+}
+
+echo "========================================"
+echo "  RSpec Verification Suite"
+echo "  $(date '+%Y-%m-%d %H:%M:%S')"
+echo "  Output: $DIR/"
+echo "========================================"
+echo ""
+
+# --- Rake Tasks ---
+echo "--- Rake Tasks ---"
+run "rake-spec"                    "bundle exec rake spec"
+run "rake-spec-all"                "bundle exec rake spec:all"
+run "rake-spec-unit"               "bundle exec rake spec:unit"
+run "rake-spec-requests"           "bundle exec rake spec:requests"
+run "rake-spec-system"             "bundle exec rake spec:system"
+run "rake-spec-models"             "bundle exec rake spec:models"
+run "rake-spec-jobs"               "bundle exec rake spec:jobs"
+
+# --- Rake with SPEC_OPTS ---
+echo ""
+echo "--- Rake with SPEC_OPTS ---"
+run "rake-spec-unit-format-doc"    "SPEC_OPTS='--format documentation' bundle exec rake spec:unit"
+run "rake-spec-failfast"           "SPEC_OPTS='--fail-fast' bundle exec rake spec"
+
+# --- Direct rspec CLI ---
+echo ""
+echo "--- Direct rspec CLI ---"
+run "rspec-all"                    "bundle exec rspec"
+run "rspec-tag-system"             "bundle exec rspec --tag system"
+run "rspec-tag-not-system"         "bundle exec rspec --tag '~system'"
+run "rspec-failfast-format-doc"    "bundle exec rspec --fail-fast --format documentation --tag '~system'"
+run "rspec-single-file"            "bundle exec rspec spec/models/user_spec.rb"
+run "rspec-single-file-format-doc" "bundle exec rspec spec/models/user_spec.rb --format documentation"
+run "rspec-directory"              "bundle exec rspec spec/models/"
+
+# --- System specs with env vars ---
+echo ""
+echo "--- System specs with env vars ---"
+run "rspec-system-headless"        "bundle exec rspec spec/system/"
+run "rspec-system-headful"         "HEADLESS=0 bundle exec rspec spec/system/"
+run "rspec-system-slowmo"          "HEADLESS=0 SLOWMO=0.1 bundle exec rspec spec/system/section_editing_spec.rb"
+
+# --- Agent rspec ---
+echo ""
+echo "--- Agent rspec ---"
+run_agent "agent-rspec-run-models"    "bin/agent-rspec run spec/models/user_spec.rb"
+run_agent "agent-rspec-run-system"    "bin/agent-rspec run spec/system/section_editing_spec.rb"
+run_agent "agent-rspec-baseline"      "bin/agent-rspec baseline verify-test"
+run_agent "agent-rspec-post"          "bin/agent-rspec post verify-test"
+run_agent "agent-rspec-diff"          "bin/agent-rspec diff verify-test"
+run_agent "agent-rspec-suite"         "bin/agent-rspec suite"
+
+# --- Print summary ---
+echo ""
+echo "========================================"
+echo "  Summary"
+echo "========================================"
+echo ""
+cat "$SUMMARY_FILE"
+echo ""
+echo "Full output files in $DIR/"
+echo "Summary table: $SUMMARY_FILE"

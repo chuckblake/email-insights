@@ -1,0 +1,179 @@
+<% content_for :title, "Billing" %>
+<%= render layout: "settings/shared/wrapper" do %>
+<div class="space-y-6">
+  <div>
+    <h2 class="text-lg font-medium text-gray-900 dark:text-white">Billing</h2>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage your subscription and view payment history.</p>
+  </div>
+
+  <!-- Subscription Status -->
+  <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-sm font-medium text-gray-900 dark:text-white">Subscription Status</h3>
+      <% if @account&.paid? %>
+        <span class="text-xs font-medium text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded">
+          Active
+        </span>
+      <% elsif @account&.subscription_expired? %>
+        <span class="text-xs font-medium text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-900/30 px-2 py-0.5 rounded">
+          Expired
+        </span>
+      <% else %>
+        <span class="text-xs font-medium text-gray-700 dark:text-gray-400 bg-gray-100 dark:bg-gray-900/30 px-2 py-0.5 rounded">
+          Free
+        </span>
+      <% end %>
+    </div>
+
+    <% if @account&.paid? %>
+      <div class="p-4 rounded-lg bg-gray-50 dark:bg-gray-700/50 mb-4">
+        <div class="flex items-baseline gap-2 mb-2">
+          <span class="text-2xl font-bold text-gray-900 dark:text-white">Premium</span>
+        </div>
+        <div class="space-y-1 text-sm text-gray-600 dark:text-gray-300">
+          <p>Access until: <span class="font-medium"><%= @account.subscription_expires_at.strftime("%B %d, %Y") %></span></p>
+          <p><%= @account.days_until_expiry %> days remaining</p>
+        </div>
+      </div>
+
+      <%= link_to new_payment_path(return_to: settings_billing_path),
+          class: "w-full px-4 py-2 text-sm font-medium text-center text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors block" do %>
+        Extend Access - $<%= Payment::PRICE_CENTS / 100 %>/<%= Payment::ACCESS_MONTHS %> months
+      <% end %>
+
+    <% elsif @account&.subscription_expired? %>
+      <div class="p-4 rounded-lg bg-red-50 dark:bg-red-900/20 mb-4">
+        <p class="text-sm text-red-700 dark:text-red-300">
+          Your access expired on <%= @account.subscription_expires_at.strftime("%B %d, %Y") %>.
+          Renew to continue accessing premium features.
+        </p>
+      </div>
+
+      <%= link_to new_payment_path(return_to: settings_billing_path),
+          class: "w-full px-4 py-2 text-sm font-medium text-center text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors block" do %>
+        Renew Access - $<%= Payment::PRICE_CENTS / 100 %>/<%= Payment::ACCESS_MONTHS %> months
+      <% end %>
+
+    <% else %>
+      <div class="p-4 rounded-lg bg-gray-50 dark:bg-gray-700/50 mb-4">
+        <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">
+          No active subscription. Unlock full access to premium features.
+        </p>
+        <ul class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
+          <li class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+            </svg>
+            <%= Payment::ACCESS_MONTHS %> months of full access
+          </li>
+          <li class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+            </svg>
+            All premium features unlocked
+          </li>
+          <li class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+            </svg>
+            <%= Payment::REFUND_WINDOW_DAYS %>-day money-back guarantee
+          </li>
+        </ul>
+      </div>
+
+      <%= link_to new_payment_path(return_to: settings_billing_path),
+          class: "w-full px-4 py-2 text-sm font-medium text-center text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors block" do %>
+        Unlock Full Access - $<%= Payment::PRICE_CENTS / 100 %>/<%= Payment::ACCESS_MONTHS %> months
+      <% end %>
+    <% end %>
+  </div>
+
+  <!-- Refund Notice (if eligible) -->
+  <% if @latest_payment&.refundable? %>
+    <div class="bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800 p-4">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-blue-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <div>
+          <h4 class="text-sm font-medium text-blue-800 dark:text-blue-200">Eligible for refund</h4>
+          <p class="text-sm text-blue-700 dark:text-blue-300 mt-1">
+            Your most recent payment is within the <%= Payment::REFUND_WINDOW_DAYS %>-day refund window.
+            Contact support if you'd like a refund.
+          </p>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <!-- Payment History -->
+  <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+    <h3 class="text-sm font-medium text-gray-900 dark:text-white mb-4">Payment History</h3>
+
+    <% if @payments.any? %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-gray-200 dark:border-gray-700">
+              <th class="text-left py-2 text-gray-500 dark:text-gray-400 font-medium">Date</th>
+              <th class="text-left py-2 text-gray-500 dark:text-gray-400 font-medium">Amount</th>
+              <th class="text-left py-2 text-gray-500 dark:text-gray-400 font-medium">Status</th>
+              <th class="text-left py-2 text-gray-500 dark:text-gray-400 font-medium">Access Period</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+            <% @payments.each do |payment| %>
+              <tr>
+                <td class="py-3 text-gray-900 dark:text-white">
+                  <%= payment.created_at.strftime("%b %d, %Y") %>
+                </td>
+                <td class="py-3 text-gray-900 dark:text-white">
+                  $<%= payment.amount_cents / 100 %>
+                </td>
+                <td class="py-3">
+                  <% case payment.status %>
+                  <% when "completed" %>
+                    <span class="text-xs font-medium text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded">
+                      Completed
+                    </span>
+                  <% when "pending" %>
+                    <span class="text-xs font-medium text-yellow-700 dark:text-yellow-400 bg-yellow-100 dark:bg-yellow-900/30 px-2 py-0.5 rounded">
+                      Pending
+                    </span>
+                  <% when "refunded" %>
+                    <span class="text-xs font-medium text-gray-700 dark:text-gray-400 bg-gray-100 dark:bg-gray-900/30 px-2 py-0.5 rounded">
+                      Refunded
+                    </span>
+                  <% end %>
+                </td>
+                <td class="py-3 text-gray-600 dark:text-gray-300">
+                  <% if payment.access_starts_at && payment.access_ends_at %>
+                    <%= payment.access_starts_at.strftime("%b %d") %> - <%= payment.access_ends_at.strftime("%b %d, %Y") %>
+                  <% else %>
+                    --
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="text-center py-6">
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          No payment history yet.
+        </p>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Support -->
+  <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+    <h3 class="text-sm font-medium text-gray-900 dark:text-white mb-2">Need help?</h3>
+    <p class="text-sm text-gray-500 dark:text-gray-400">
+      For billing questions, refund requests, or other support needs, contact us at
+      <a href="mailto:support@emailinsights.com" class="text-primary hover:underline">support@emailinsights.com</a>.
+    </p>
+  </div>
+</div>
+<% end %>

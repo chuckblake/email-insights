@@ -1,0 +1,37 @@
+/* Generic data table component — used by both admin and application layouts.
+ * Admin may continue using .admin-table classes; this provides a theme-aware
+ * alternative that works with semantic design tokens.
+ *
+ * Structure: .data-table > _table_header partial > .data-table__body > _table_row partial
+ * Grid: each row is a `grid grid-cols-12` — cells use `col-span-*` for sizing.
+ */
+
+@layer components {
+  .data-table {
+    @apply bg-card rounded-lg shadow-sm border border-border;
+  }
+
+  .data-table__header {
+    @apply rounded-t-lg px-6 py-4 border-b border-border bg-muted;
+  }
+
+  .data-table__header-cell {
+    @apply text-sm font-medium text-foreground;
+  }
+
+  .data-table__body {
+    @apply divide-y divide-border;
+  }
+
+  .data-table__row {
+    @apply px-6 py-4 hover:bg-muted/50 transition-colors duration-150;
+  }
+
+  .data-table__cell {
+    @apply text-sm text-muted-foreground;
+  }
+
+  .data-table__empty {
+    @apply px-6 py-12 text-center;
+  }
+}

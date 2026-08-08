@@ -1,0 +1,49 @@
+<%# Tooltip Demo Section %>
+<div class="admin-card p-6">
+  <h2 class="admin-card__title">Tooltips</h2>
+  <p class="text-sm text-gray-500 mb-6">Hover or focus to see tooltip positions. Uses <code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">tooltip_controller</code>.</p>
+
+  <div class="flex flex-wrap items-center gap-4">
+    <button data-controller="tooltip"
+            data-tooltip-content-value="Tooltip on top"
+            data-tooltip-position-value="top"
+            class="admin-button admin-button--secondary admin-button--sm">
+      Top
+    </button>
+
+    <button data-controller="tooltip"
+            data-tooltip-content-value="Tooltip on right"
+            data-tooltip-position-value="right"
+            class="admin-button admin-button--secondary admin-button--sm">
+      Right
+    </button>
+
+    <button data-controller="tooltip"
+            data-tooltip-content-value="Tooltip on bottom"
+            data-tooltip-position-value="bottom"
+            class="admin-button admin-button--secondary admin-button--sm">
+      Bottom
+    </button>
+
+    <button data-controller="tooltip"
+            data-tooltip-content-value="Tooltip on left"
+            data-tooltip-position-value="left"
+            class="admin-button admin-button--secondary admin-button--sm">
+      Left
+    </button>
+
+    <span data-controller="tooltip"
+          data-tooltip-content-value="Icons can have tooltips too"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 cursor-help"
+          tabindex="0">
+      ?
+    </span>
+  </div>
+
+  <div class="mt-4 pt-4 border-t border-gray-200">
+    <p class="text-xs text-gray-500">
+      Usage: <code class="bg-gray-100 px-1.5 py-0.5 rounded">data-controller="tooltip" data-tooltip-content-value="Text"</code>
+      — Optional: <code class="bg-gray-100 px-1.5 py-0.5 rounded">data-tooltip-position-value="top|right|bottom|left"</code>
+    </p>
+  </div>
+</div>

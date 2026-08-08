@@ -1,0 +1,94 @@
+<div class="admin-card p-6 mb-6">
+  <h3 class="admin-card__title mb-2">Basic Modal</h3>
+  <p class="text-sm text-gray-600 mb-4">
+    The simplest modal pattern: a button opens a dialog with static content.
+    Closes via the X button, clicking the backdrop, or pressing Escape.
+    Uses <code class="text-sm bg-gray-100 px-1.5 py-0.5 rounded">modal_controller</code>
+    with <code class="text-sm bg-gray-100 px-1.5 py-0.5 rounded">dialog</code>,
+    <code class="text-sm bg-gray-100 px-1.5 py-0.5 rounded">backdrop</code>, and
+    <code class="text-sm bg-gray-100 px-1.5 py-0.5 rounded">panel</code> targets.
+  </p>
+
+  <div class="flex flex-wrap gap-2 mb-4">
+    <span class="admin-badge">modal#open</span>
+    <span class="admin-badge">modal#close</span>
+    <span class="admin-badge">Escape key</span>
+    <span class="admin-badge">backdrop click</span>
+  </div>
+
+  <%# Trigger button + modal dialog share one controller scope %>
+  <div data-controller="modal">
+    <button data-action="modal#open"
+            class="admin-button admin-button--primary admin-button--md">
+      Open Basic Modal
+    </button>
+
+    <%# Modal dialog (starts hidden, shown via modal#open) %>
+    <div data-modal-target="dialog"
+         class="modal-container hidden">
+      <%# Backdrop %>
+      <div data-modal-target="backdrop"
+           data-action="click->modal#close"
+           class="modal-backdrop opacity-0"></div>
+
+      <%# Panel %>
+      <div data-modal-target="panel"
+           class="modal-panel modal-panel--md opacity-0 scale-95">
+        <%# Close button %>
+        <button type="button"
+                class="modal-close"
+                data-action="modal#close"
+                aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+
+        <div class="p-6">
+          <h2 class="text-lg font-semibold text-gray-900 mb-4">Basic Modal</h2>
+          <p class="text-gray-600 mb-4">
+            This is a basic modal dialog. It demonstrates the core pattern: a hidden overlay
+            that appears when triggered, with multiple ways to dismiss it.
+          </p>
+          <ul class="text-sm text-gray-500 space-y-2 mb-6">
+            <li>Click the <strong>X button</strong> in the top right to close</li>
+            <li>Click the <strong>dark backdrop</strong> behind the modal to close</li>
+            <li>Press the <strong>Escape key</strong> to close</li>
+          </ul>
+          <div class="flex justify-end">
+            <button data-action="modal#close"
+                    class="admin-button admin-button--secondary admin-button--md">
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%# Code reference %>
+<div class="admin-card p-6">
+  <h4 class="text-sm font-semibold text-gray-700 mb-3">How it works</h4>
+  <pre class="text-xs bg-gray-50 rounded-lg p-4 overflow-x-auto"><code>&lt;div data-controller="modal"&gt;
+  &lt;button data-action="modal#open"&gt;Open&lt;/button&gt;
+
+  &lt;div data-modal-target="dialog" class="hidden ..."&gt;
+    &lt;div data-modal-target="backdrop"
+         data-action="click-&gt;modal#close"&gt;&lt;/div&gt;
+    &lt;div data-modal-target="panel"&gt;
+      &lt;button data-action="modal#close"&gt;X&lt;/button&gt;
+      &lt;!-- Modal content --&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+  <p class="text-xs text-gray-500 mt-3">
+    The trigger button and dialog live inside one
+    <code class="bg-gray-100 px-1 py-0.5 rounded">modal</code> controller scope.
+    The dialog starts <code class="bg-gray-100 px-1 py-0.5 rounded">hidden</code> and
+    animates in with opacity/scale transitions when opened. Three targets:
+    <code class="bg-gray-100 px-1 py-0.5 rounded">dialog</code> (the overlay wrapper),
+    <code class="bg-gray-100 px-1 py-0.5 rounded">backdrop</code> (click to close), and
+    <code class="bg-gray-100 px-1 py-0.5 rounded">panel</code> (animated content box).
+  </p>
+</div>

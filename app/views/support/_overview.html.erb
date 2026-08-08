@@ -1,0 +1,17 @@
+<%# CUSTOMIZE PER APP: this is the canonical in-app manual. CLAUDE.md rule:
+    every user-facing change updates the matching section partial in the same
+    PR — new subsystems get a new anchored <section> partial, listed in
+    show.html.erb's nav. The onboarding integrity spec verifies that
+    Onboarding::Checklist steps point at real anchors here. %>
+<section id="overview" class="bg-card rounded-lg border border-border p-6 space-y-3">
+  <h2 class="text-lg font-medium text-foreground">Overview</h2>
+
+  <p class="text-sm text-foreground leading-6">
+    Agent-assisted competitive email intelligence that turns permissioned evidence into one human-approved lifecycle experiment each week.
+  </p>
+
+  <p class="text-sm text-muted-foreground leading-6">
+    New here? The <%= link_to "Getting started guide", getting_started_path, class: "text-primary hover:underline" %>
+    walks through account setup step by step.
+  </p>
+</section>

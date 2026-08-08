@@ -1,0 +1,26 @@
+<%# App-area breadcrumb.
+    Locals:
+      title — string, current page label
+      links — optional array of { label:, path: } hashes for intermediate levels
+%>
+<% links ||= [] %>
+
+<nav class="app-breadcrumb" aria-label="Breadcrumb">
+  <ol class="app-breadcrumb__list">
+    <li class="app-breadcrumb__item">
+      <%= link_to "Home", root_path, class: "app-breadcrumb__link" %>
+    </li>
+
+    <% links.each do |link| %>
+      <li class="app-breadcrumb__item">
+        <span class="app-breadcrumb__separator" aria-hidden="true">/</span>
+        <%= link_to link[:label], link[:path], class: "app-breadcrumb__link" %>
+      </li>
+    <% end %>
+
+    <li class="app-breadcrumb__item" aria-current="page">
+      <span class="app-breadcrumb__separator" aria-hidden="true">/</span>
+      <span class="app-breadcrumb__current"><%= title %></span>
+    </li>
+  </ol>
+</nav>

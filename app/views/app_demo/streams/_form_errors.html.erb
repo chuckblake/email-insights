@@ -1,0 +1,9 @@
+<% if message.errors.any? %>
+  <div class="mb-3 rounded-md bg-red-50 p-3">
+    <ul class="text-sm text-red-700 list-disc list-inside">
+      <% message.errors.full_messages.each do |error| %>
+        <li><%= error %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

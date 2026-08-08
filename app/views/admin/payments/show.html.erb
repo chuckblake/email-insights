@@ -1,0 +1,115 @@
+<%= render "admin/shared/breadcrumb", title: "Payment ##{@payment.id}", back_path: admin_payments_path, back_label: "Payments" %>
+
+<div class="admin-card p-6">
+  <div class="flex justify-between items-start mb-6">
+    <h1 class="text-2xl font-bold">Payment Details</h1>
+    <% case @payment.status %>
+    <% when "completed" %>
+      <span class="admin-badge admin-badge--green">Completed</span>
+    <% when "pending" %>
+      <span class="admin-badge admin-badge--yellow">Pending</span>
+    <% when "refunded" %>
+      <span class="admin-badge admin-badge--red">Refunded</span>
+    <% end %>
+  </div>
+
+  <div class="grid grid-cols-2 gap-6">
+    <div>
+      <h3 class="text-sm font-medium text-gray-500 mb-1">Account</h3>
+      <p class="text-lg"><%= @payment.account.name %></p>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-500 mb-1">Payer</h3>
+      <p class="text-lg"><%= @payment.payer.email_address %></p>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-500 mb-1">Amount</h3>
+      <p class="text-lg">$<%= @payment.amount_cents / 100 %> <%= @payment.currency.upcase %></p>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-500 mb-1">Created</h3>
+      <p class="text-lg"><%= @payment.created_at.strftime("%Y-%m-%d %H:%M:%S") %></p>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-500 mb-1">Access Period</h3>
+      <p class="text-lg">
+        <% if @payment.access_starts_at && @payment.access_ends_at %>
+          <%= @payment.access_starts_at.strftime("%Y-%m-%d") %> to <%= @payment.access_ends_at.strftime("%Y-%m-%d") %>
+        <% else %>
+          Not activated
+        <% end %>
+      </p>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-500 mb-1">Refundable Until</h3>
+      <p class="text-lg">
+        <% if @payment.access_starts_at %>
+          <%= (@payment.access_starts_at + Payment::REFUND_WINDOW_DAYS.days).strftime("%Y-%m-%d") %>
+          <% if @payment.refundable? %>
+            <span class="text-green-600">(Eligible)</span>
+          <% else %>
+            <span class="text-gray-400">(Expired)</span>
+          <% end %>
+        <% else %>
+          -
+        <% end %>
+      </p>
+    </div>
+  </div>
+
+  <hr class="my-6">
+
+  <h3 class="text-lg font-medium mb-4">Stripe Details</h3>
+
+  <div class="grid grid-cols-2 gap-6">
+    <div>
+      <h3 class="text-sm font-medium text-gray-500 mb-1">Checkout Session ID</h3>
+      <p class="text-sm font-mono bg-gray-100 p-2 rounded"><%= @payment.stripe_checkout_session_id %></p>
+    </div>
+
+    <div>
+      <h3 class="text-sm font-medium text-gray-500 mb-1">Payment Intent ID</h3>
+      <p class="text-sm font-mono bg-gray-100 p-2 rounded"><%= @payment.stripe_payment_intent_id || "Not yet captured" %></p>
+    </div>
+  </div>
+
+  <% if @payment.stripe_payment_intent_id %>
+    <div class="mt-4">
+      <%= link_to "View in Stripe Dashboard →",
+        "https://dashboard.stripe.com/payments/#{@payment.stripe_payment_intent_id}",
+        target: "_blank",
+        class: "text-indigo-600 hover:text-indigo-900" %>
+    </div>
+  <% end %>
+
+  <% if @payment.completed? && @payment.refundable? %>
+    <hr class="my-6">
+
+    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+      <h3 class="text-lg font-medium text-yellow-800 mb-2">Refund Payment</h3>
+      <p class="text-yellow-700 mb-4">
+        This will issue a full refund to the customer and revoke their access.
+      </p>
+      <%= button_to "Process Refund", refund_admin_payment_path(@payment),
+        method: :post,
+        data: { turbo_confirm: "Are you sure you want to refund this payment? This cannot be undone." },
+        class: "bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700" %>
+    </div>
+  <% end %>
+
+  <% if @payment.refunded? %>
+    <hr class="my-6">
+
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+      <h3 class="text-lg font-medium text-gray-800 mb-2">Refund Details</h3>
+      <p class="text-gray-600">
+        Refunded on: <%= @payment.refunded_at&.strftime("%Y-%m-%d %H:%M:%S") %>
+      </p>
+    </div>
+  <% end %>
+</div>

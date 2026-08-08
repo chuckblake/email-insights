@@ -1,0 +1,4 @@
+web: bin/rails server -p ${PORT:-3000}
+css: bin/rails tailwindcss:watch
+css_admin: bin/rails tailwindcss:watch_admin
+jobs: bin/jobs

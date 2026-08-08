@@ -1,0 +1,23 @@
+<% if users.any? %>
+  <div class="divide-y divide-gray-100">
+    <% users.each do |user| %>
+      <div class="flex items-center justify-between px-3 py-2" data-testid="user-row-<%= user.id %>">
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-medium text-gray-900 truncate"><%= user.email_address %></p>
+          <p class="text-xs text-gray-500"><%= user.first_name %> <%= user.last_name %></p>
+        </div>
+        <div class="flex items-center gap-2 ml-2">
+          <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium <%= user.admin? ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800' %>">
+            <%= user.role.humanize %>
+          </span>
+          <%= button_to "Impersonate", impersonate_admin_user_path(user),
+              method: :post,
+              class: "text-xs text-indigo-600 hover:text-indigo-800 hover:underline font-medium",
+              data: { turbo: false } %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <p class="px-3 py-4 text-sm text-gray-500 italic text-center">No users found</p>
+<% end %>

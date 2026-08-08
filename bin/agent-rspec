@@ -1,0 +1,360 @@
+#!/usr/bin/env bash
+# bin/agent-rspec — RSpec runner optimized for AI agent workflows
+#
+# Handles db:test:prepare, JSON output, baseline/post comparisons,
+# and failure categorization so agents don't have to construct
+# rspec commands or parse output manually.
+#
+# Usage:
+#   bin/agent-rspec run [files...]           Run specs with --fail-fast (development)
+#   bin/agent-rspec baseline <work-name>     Full suite baseline before starting work
+#   bin/agent-rspec post <work-name>         Full suite after completing work
+#   bin/agent-rspec diff <work-name>         Compare baseline vs post, categorize failures
+#   bin/agent-rspec suite                    Full suite with db:test:prepare
+#   bin/agent-rspec parallel [args]          Full suite across CPU cores (parallel_tests)
+
+set -euo pipefail
+
+DATE=$(date +%Y-%m-%d)
+RSPEC_DIR="tmp/rspec"
+
+load_worktree_test_database_name() {
+  local test_database_name
+
+  test_database_name="$(WORKTREE_DB_CLONE=0 bin/worktree-env 2>/dev/null | sed -n 's/^TEST_DATABASE_NAME=//p' | head -1 || true)"
+  if [ -n "$test_database_name" ]; then
+    export TEST_DATABASE_NAME="$test_database_name"
+  else
+    unset TEST_DATABASE_NAME || true
+  fi
+}
+
+ensure_rspec_dir() {
+  mkdir -p "$RSPEC_DIR"
+}
+
+prepare_db() {
+  echo "==> Preparing test database..."
+  bin/rails db:test:prepare 2>&1
+  echo "==> Test database ready."
+}
+
+cmd_run() {
+  if [ $# -eq 0 ]; then
+    echo "Usage: bin/agent-rspec run <spec files...>"
+    echo "Example: bin/agent-rspec run spec/models/user_spec.rb spec/jobs/my_job_spec.rb"
+    exit 1
+  fi
+
+  bundle exec rspec --fail-fast "$@"
+}
+
+cmd_baseline() {
+  if [ $# -eq 0 ]; then
+    echo "Usage: bin/agent-rspec baseline <work-name>"
+    echo "Example: bin/agent-rspec baseline top-match-candidate-set"
+    exit 1
+  fi
+  local work_name="$1"
+  local outfile="${RSPEC_DIR}/${DATE}-${work_name}-baseline.json"
+
+  ensure_rspec_dir
+  prepare_db
+
+  echo "==> Running full suite (baseline)..."
+  echo "==> Output: ${outfile}"
+
+  # Run with both JSON (to file) and progress (to stdout)
+  # Use set +e so we capture the exit code but don't abort
+  set +e
+  bundle exec rspec --format json --out "$outfile" --format progress --profile 5
+  local exit_code=$?
+  set -e
+
+  # Summary
+  if command -v jq &>/dev/null; then
+    local total=$(jq '.summary.example_count' "$outfile")
+    local failures=$(jq '.summary.failure_count' "$outfile")
+    local pending=$(jq '.summary.pending_count' "$outfile")
+    echo ""
+    echo "==> Baseline saved: ${outfile}"
+    echo "==> Summary: ${total} examples, ${failures} failures, ${pending} pending"
+  else
+    echo ""
+    echo "==> Baseline saved: ${outfile}"
+    echo "==> Install jq for summary stats"
+  fi
+
+  return $exit_code
+}
+
+cmd_post() {
+  if [ $# -eq 0 ]; then
+    echo "Usage: bin/agent-rspec post <work-name>"
+    echo "Example: bin/agent-rspec post top-match-candidate-set"
+    exit 1
+  fi
+  local work_name="$1"
+  local outfile="${RSPEC_DIR}/${DATE}-${work_name}-post.json"
+
+  ensure_rspec_dir
+  prepare_db
+
+  echo "==> Running full suite (post)..."
+  echo "==> Output: ${outfile}"
+
+  set +e
+  bundle exec rspec --format json --out "$outfile" --format progress --profile 5
+  local exit_code=$?
+  set -e
+
+  if command -v jq &>/dev/null; then
+    local total=$(jq '.summary.example_count' "$outfile")
+    local failures=$(jq '.summary.failure_count' "$outfile")
+    local pending=$(jq '.summary.pending_count' "$outfile")
+    echo ""
+    echo "==> Post saved: ${outfile}"
+    echo "==> Summary: ${total} examples, ${failures} failures, ${pending} pending"
+  else
+    echo ""
+    echo "==> Post saved: ${outfile}"
+  fi
+
+  return $exit_code
+}
+
+cmd_diff() {
+  if [ $# -eq 0 ]; then
+    echo "Usage: bin/agent-rspec diff <work-name>"
+    echo "Example: bin/agent-rspec diff top-match-candidate-set"
+    exit 1
+  fi
+
+  if ! command -v jq &>/dev/null; then
+    echo "Error: jq is required for diff. Install with: brew install jq"
+    exit 1
+  fi
+
+  local work_name="$1"
+  local baseline="${RSPEC_DIR}/${DATE}-${work_name}-baseline.json"
+  local post="${RSPEC_DIR}/${DATE}-${work_name}-post.json"
+
+  if [ ! -f "$baseline" ]; then
+    echo "Error: Baseline not found: ${baseline}"
+    echo "Run: bin/agent-rspec baseline ${work_name}"
+    exit 1
+  fi
+
+  if [ ! -f "$post" ]; then
+    echo "Error: Post not found: ${post}"
+    echo "Run: bin/agent-rspec post ${work_name}"
+    exit 1
+  fi
+
+  # Extract failed example IDs from each run
+  local baseline_failures=$(jq -r '[.examples[] | select(.status == "failed") | .id] | sort | .[]' "$baseline")
+  local post_failures=$(jq -r '[.examples[] | select(.status == "failed") | .id] | sort | .[]' "$post")
+
+  # Get changed files in current branch vs main for categorization
+  local changed_files=""
+  if git rev-parse --git-dir &>/dev/null; then
+    changed_files=$(git diff --name-only main...HEAD 2>/dev/null || git diff --name-only HEAD~5 2>/dev/null || echo "")
+  fi
+
+  # Build comparison using temp files
+  local tmp_baseline=$(mktemp)
+  local tmp_post=$(mktemp)
+  echo "$baseline_failures" > "$tmp_baseline"
+  echo "$post_failures" > "$tmp_post"
+
+  # Compute sets
+  local new_failures=$(comm -13 "$tmp_baseline" "$tmp_post")
+  local fixed_tests=$(comm -23 "$tmp_baseline" "$tmp_post")
+  local unchanged_failures=$(comm -12 "$tmp_baseline" "$tmp_post")
+
+  rm -f "$tmp_baseline" "$tmp_post"
+
+  # Summary counts
+  local baseline_total=$(jq '.summary.example_count' "$baseline")
+  local baseline_fail=$(jq '.summary.failure_count' "$baseline")
+  local post_total=$(jq '.summary.example_count' "$post")
+  local post_fail=$(jq '.summary.failure_count' "$post")
+  local new_count=$(echo "$new_failures" | grep -c . 2>/dev/null || echo 0)
+  local fixed_count=$(echo "$fixed_tests" | grep -c . 2>/dev/null || echo 0)
+  local unchanged_count=$(echo "$unchanged_failures" | grep -c . 2>/dev/null || echo 0)
+
+  # Handle empty strings counting as 1
+  [ -z "$new_failures" ] && new_count=0
+  [ -z "$fixed_tests" ] && fixed_count=0
+  [ -z "$unchanged_failures" ] && unchanged_count=0
+
+  echo "============================================"
+  echo "  RSpec Diff: ${work_name}"
+  echo "============================================"
+  echo ""
+  echo "  Baseline: ${baseline_total} examples, ${baseline_fail} failures"
+  echo "  Post:     ${post_total} examples, ${post_fail} failures"
+  echo ""
+  echo "  New failures:       ${new_count}"
+  echo "  Fixed tests:        ${fixed_count}"
+  echo "  Unchanged failures: ${unchanged_count}"
+  echo ""
+
+  # Categorize new failures
+  if [ "$new_count" -gt 0 ]; then
+    echo "============================================"
+    echo "  NEW FAILURES (investigate these)"
+    echo "============================================"
+
+    echo "$new_failures" | while IFS= read -r failure_id; do
+      [ -z "$failure_id" ] && continue
+
+      # Get failure details from post JSON
+      local file_path=$(jq -r --arg id "$failure_id" '.examples[] | select(.id == $id) | .file_path' "$post")
+      local description=$(jq -r --arg id "$failure_id" '.examples[] | select(.id == $id) | .full_description' "$post")
+      local exception=$(jq -r --arg id "$failure_id" '.examples[] | select(.id == $id) | .exception.message' "$post" | head -3)
+
+      # Check if file is related to our work
+      local category="UNRELATED"
+      if [ -n "$changed_files" ]; then
+        # Check if the spec file or its subject file was changed
+        local spec_file=$(echo "$file_path" | sed 's|^\./||')
+        local subject_file=$(echo "$spec_file" | sed 's|^spec/|app/|; s|_spec\.rb$|.rb|')
+
+        if echo "$changed_files" | grep -q "$spec_file"; then
+          category="OUR_SPEC"
+        elif echo "$changed_files" | grep -q "$subject_file"; then
+          category="OUR_CODE"
+        fi
+      fi
+
+      echo ""
+      echo "  [${category}] ${description}"
+      echo "    File: ${file_path}"
+      echo "    Error: ${exception}"
+    done
+    echo ""
+  fi
+
+  if [ "$fixed_count" -gt 0 ]; then
+    echo "============================================"
+    echo "  FIXED TESTS (were failing, now passing)"
+    echo "============================================"
+    echo "$fixed_tests" | while IFS= read -r failure_id; do
+      [ -z "$failure_id" ] && continue
+      local description=$(jq -r --arg id "$failure_id" '.examples[] | select(.id == $id) | .full_description' "$baseline")
+      echo "  ✓ ${description}"
+    done
+    echo ""
+  fi
+
+  if [ "$unchanged_count" -gt 0 ]; then
+    echo "============================================"
+    echo "  PRE-EXISTING FAILURES (unchanged)"
+    echo "============================================"
+    echo "  ${unchanged_count} failures existed before our work."
+    echo "  Run: jq '[.examples[] | select(.status == \"failed\") | .full_description]' ${baseline}"
+    echo "  to see the full list."
+    echo ""
+  fi
+
+  # Output JSON summary for agent consumption
+  local summary_file="${RSPEC_DIR}/${DATE}-${work_name}-diff.json"
+  jq -n \
+    --arg work "$work_name" \
+    --arg date "$DATE" \
+    --arg baseline_file "$baseline" \
+    --arg post_file "$post" \
+    --argjson baseline_total "$baseline_total" \
+    --argjson baseline_fail "$baseline_fail" \
+    --argjson post_total "$post_total" \
+    --argjson post_fail "$post_fail" \
+    --argjson new_count "$new_count" \
+    --argjson fixed_count "$fixed_count" \
+    --argjson unchanged_count "$unchanged_count" \
+    '{
+      work_name: $work,
+      date: $date,
+      files: { baseline: $baseline_file, post: $post_file },
+      baseline: { total: $baseline_total, failures: $baseline_fail },
+      post: { total: $post_total, failures: $post_fail },
+      diff: { new_failures: $new_count, fixed: $fixed_count, unchanged: $unchanged_count }
+    }' > "$summary_file"
+
+  echo "==> Diff summary saved: ${summary_file}"
+}
+
+cmd_suite() {
+  prepare_db
+  echo "==> Running full suite..."
+  bundle exec rspec --format progress --profile 5
+}
+
+cmd_parallel() {
+  echo "==> Preparing parallel test databases..."
+  bundle exec rake parallel:setup 2>&1
+  echo "==> Running specs in parallel..."
+
+  set +e
+  bundle exec parallel_rspec --profile 5 "$@"
+  local exit_code=$?
+  set -e
+
+  return $exit_code
+}
+
+if [ -x bin/worktree-env ]; then
+  load_worktree_test_database_name
+fi
+
+# Main dispatch
+case "${1:-help}" in
+  run)
+    shift
+    cmd_run "$@"
+    ;;
+  baseline)
+    shift
+    cmd_baseline "$@"
+    ;;
+  post)
+    shift
+    cmd_post "$@"
+    ;;
+  diff)
+    shift
+    cmd_diff "$@"
+    ;;
+  suite)
+    cmd_suite
+    ;;
+  parallel)
+    shift
+    cmd_parallel "$@"
+    ;;
+  help|--help|-h)
+    echo "bin/agent-rspec — RSpec runner for AI agent workflows"
+    echo ""
+    echo "Commands:"
+    echo "  run <files...>        Run specs with --fail-fast (development)"
+    echo "  baseline <work-name>  Full suite baseline before work (with db:test:prepare)"
+    echo "  post <work-name>      Full suite after work (with db:test:prepare)"
+    echo "  diff <work-name>      Compare baseline vs post, categorize failures"
+    echo "  suite                 Full suite with db:test:prepare"
+    echo "  parallel [args]       Full suite across CPU cores (parallel_tests)"
+    echo ""
+    echo "Full-suite commands (suite, baseline, post) show the 5 slowest examples."
+    echo ""
+    echo "Examples:"
+    echo "  bin/agent-rspec run spec/models/user_spec.rb"
+    echo "  bin/agent-rspec baseline top-match-candidate-set"
+    echo "  bin/agent-rspec post top-match-candidate-set"
+    echo "  bin/agent-rspec diff top-match-candidate-set"
+    echo "  bin/agent-rspec parallel"
+    ;;
+  *)
+    echo "Unknown command: $1"
+    echo "Run 'bin/agent-rspec help' for usage"
+    exit 1
+    ;;
+esac

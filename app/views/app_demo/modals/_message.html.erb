@@ -1,0 +1,53 @@
+<div id="<%= dom_id(message) %>" class="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+  <div>
+    <p class="text-sm text-gray-900"><%= message.content %></p>
+    <p class="text-xs text-gray-500 mt-0.5">by <%= message.author %> &middot; <%= time_ago_in_words(message.created_at) %> ago</p>
+  </div>
+  <div class="flex items-center gap-2 ml-4 shrink-0">
+    <%# Edit button opens an inline edit modal %>
+    <div data-controller="modal">
+      <button data-action="modal#open"
+              class="admin-button admin-button--secondary admin-button--sm">
+        Edit
+      </button>
+
+      <div data-modal-target="dialog"
+           class="modal-container hidden">
+        <div data-modal-target="backdrop"
+             data-action="click->modal#close"
+             class="modal-backdrop opacity-0"></div>
+        <div data-modal-target="panel"
+             class="modal-panel modal-panel--md opacity-0 scale-95">
+          <button type="button"
+                  class="modal-close"
+                  data-action="modal#close"
+                  aria-label="Close modal">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+          <div class="p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Edit Message</h2>
+            <%= form_with url: app_demo_modal_path(message), method: :patch, class: "space-y-4" do |f| %>
+              <div class="admin-form__group">
+                <%= f.label :content, "Message", class: "admin-label" %>
+                <%= f.text_area :content, rows: 3,
+                    class: "admin-textarea",
+                    value: message.content,
+                    name: "message[content]",
+                    required: true %>
+              </div>
+              <div class="flex justify-end gap-2">
+                <button type="button" data-action="modal#close"
+                        class="admin-button admin-button--secondary admin-button--md">
+                  Cancel
+                </button>
+                <%= f.submit "Update Message", class: "admin-button admin-button--primary admin-button--md" %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

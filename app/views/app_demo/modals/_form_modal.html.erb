@@ -1,0 +1,110 @@
+<div class="admin-card p-6 mb-6">
+  <h3 class="admin-card__title mb-2">Turbo Frame Form Modal</h3>
+  <p class="text-sm text-gray-600 mb-4">
+    Modal with a real form that creates and edits
+    <code class="text-sm bg-gray-100 px-1.5 py-0.5 rounded">AppDemo::Message</code> records.
+    Form submission persists to the database and the modal auto-closes on success
+    (via <code class="text-sm bg-gray-100 px-1.5 py-0.5 rounded">turbo:submit-end</code> listener).
+    The response appends or replaces the message on the page via Turbo Stream.
+  </p>
+
+  <div class="flex flex-wrap gap-2 mb-4">
+    <span class="admin-badge">modal#open</span>
+    <span class="admin-badge">turbo:submit-end</span>
+    <span class="admin-badge">turbo_stream.append</span>
+    <span class="admin-badge">turbo_stream.replace</span>
+  </div>
+
+  <%# New message modal %>
+  <div data-controller="modal" class="mb-6">
+    <button data-action="modal#open"
+            class="admin-button admin-button--primary admin-button--md">
+      New Message
+    </button>
+
+    <div data-modal-target="dialog"
+         class="modal-container hidden">
+      <div data-modal-target="backdrop"
+           data-action="click->modal#close"
+           class="modal-backdrop opacity-0"></div>
+
+      <div data-modal-target="panel"
+           class="modal-panel modal-panel--md opacity-0 scale-95">
+        <button type="button"
+                class="modal-close"
+                data-action="modal#close"
+                aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+
+        <div class="p-6">
+          <h2 class="text-lg font-semibold text-gray-900 mb-4">New Message</h2>
+          <%= form_with url: app_demo_modals_path, class: "space-y-4" do |f| %>
+            <div class="admin-form__group">
+              <%= f.label :content, "Message", class: "admin-label" %>
+              <%= f.text_area :content, rows: 3,
+                  class: "admin-textarea",
+                  placeholder: "Type your message...",
+                  name: "message[content]",
+                  required: true %>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" data-action="modal#close"
+                      class="admin-button admin-button--secondary admin-button--md">
+                Cancel
+              </button>
+              <%= f.submit "Create Message", class: "admin-button admin-button--primary admin-button--md" %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%# Messages list %>
+<div class="admin-card p-6 mb-6">
+  <h4 class="text-sm font-semibold text-gray-700 mb-3">Messages</h4>
+  <div id="app_demo_modal_messages" class="space-y-2">
+    <% messages.each do |message| %>
+      <%= render "app_demo/modals/message", message: message %>
+    <% end %>
+  </div>
+
+  <% if messages.empty? %>
+    <p class="text-sm text-gray-400 italic" id="modal_messages_empty">
+      No messages yet. Use the "New Message" button above to create one.
+    </p>
+  <% end %>
+</div>
+
+<%# Code reference %>
+<div class="admin-card p-6">
+  <h4 class="text-sm font-semibold text-gray-700 mb-3">How it works</h4>
+  <pre class="text-xs bg-gray-50 rounded-lg p-4 overflow-x-auto"><code>&lt;div data-controller="modal"&gt;
+  &lt;button data-action="modal#open"&gt;New Message&lt;/button&gt;
+
+  &lt;div data-modal-target="dialog" class="hidden ..."&gt;
+    &lt;div data-modal-target="backdrop" ...&gt;&lt;/div&gt;
+    &lt;div data-modal-target="panel"&gt;
+      &lt;%= form_with url: app_demo_modals_path do |f| %&gt;
+        &lt;!-- form fields --&gt;
+        &lt;%= f.submit "Create" %&gt;
+      &lt;% end %&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;!-- Controller responds with Turbo Stream: --&gt;
+&lt;%= turbo_stream.append "messages_list" do %&gt;
+  &lt;!-- new message HTML --&gt;
+&lt;% end %&gt;</code></pre>
+  <p class="text-xs text-gray-500 mt-3">
+    The <code class="bg-gray-100 px-1 py-0.5 rounded">modal_controller</code> listens for
+    <code class="bg-gray-100 px-1 py-0.5 rounded">turbo:submit-end</code> events. On success,
+    it auto-closes the modal. The server responds with a Turbo Stream that appends or replaces
+    the message in the list. No manual close needed.
+  </p>
+</div>

@@ -1,0 +1,55 @@
+<%
+  color_classes = {
+    "notice" => "notification-toast--notice",
+    "success" => "notification-toast--success",
+    "alert" => "notification-toast--alert",
+    "error" => "notification-toast--error",
+    "warning" => "notification-toast--warning"
+  }
+  default_classes = "notification-toast--info"
+  classes = color_classes[type.to_s] || default_classes
+
+  icon_name = case type.to_s
+              when 'notice', 'success' then :success
+              when 'alert', 'error' then :error
+              when 'warning' then :info
+              else :info
+              end
+
+  icon_color = case type.to_s
+               when 'notice', 'success' then 'text-green-600'
+               when 'alert', 'error' then 'text-red-600'
+               when 'warning' then 'text-yellow-600'
+               else 'text-blue-600'
+               end
+
+  button_colors = {
+    "notice" => "text-green-500 hover:text-green-700",
+    "success" => "text-green-500 hover:text-green-700",
+    "alert" => "text-red-500 hover:text-red-700",
+    "error" => "text-red-500 hover:text-red-700",
+    "warning" => "text-yellow-500 hover:text-yellow-700"
+  }
+  default_button_colors = "text-blue-500 hover:text-blue-700"
+  btn_classes = button_colors[type.to_s] || default_button_colors
+
+  auto_hide ||= 5000
+%>
+
+<div
+  data-controller="notification"
+  data-notification-delay-value="<%= auto_hide %>"
+  class="notification-toast opacity-0 translate-x-6 mb-2 <%= classes %>">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center">
+      <%= admin_icon(icon_name, size: "h-5 w-5 mr-3", extra_class: icon_color) %>
+      <p class="text-sm"><%= message %></p>
+    </div>
+    <button
+      type="button"
+      data-action="notification#hide"
+      class="ml-4 transition cursor-pointer <%= btn_classes %>">
+      <%= admin_icon(:x, size: "h-4 w-4") %>
+    </button>
+  </div>
+</div>

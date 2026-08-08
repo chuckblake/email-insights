@@ -1,0 +1,55 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Lint the YAML frontmatter of every docs/solutions/ learning.
+#
+#   bin/lint-solutions
+#
+# Why this exists: the compound-learning loop writes learnings (ce-compound) and
+# reads them back during planning (ce-learnings-researcher) by matching on
+# frontmatter metadata. Drift there fails silently — a documented learning that
+# never resurfaces. This is the guard that turns that silent miss into a loud
+# failure. Runs in CI (the `lint` job) and in bin/ci. See docs/solutions/README.md.
+#
+# Validation lives in Solutions::FrontmatterLinter (pure, Rails-free); this script
+# is just the I/O edge: glob, read, print, exit.
+#
+# EXIT CONTRACT: any frontmatter error prints to stderr and exits 1 (fails the
+# build). Warnings print to stdout and never fail — they flag repo-coined values
+# outside the upstream enum, which are allowed by design.
+
+require_relative "../lib/solutions/frontmatter_linter"
+
+ROOT = File.expand_path("..", __dir__)
+SOLUTIONS_DIR = File.join(ROOT, "docs", "solutions")
+
+files = Dir.glob(File.join(SOLUTIONS_DIR, "**", "*.md"))
+           .reject { |path| %w[README.md INDEX.md].include?(File.basename(path)) }
+           .sort
+
+errors = []
+warnings = []
+
+files.each do |file|
+  relative = file.delete_prefix("#{ROOT}/")
+  result = Solutions::FrontmatterLinter.lint(content: File.read(file), path: relative)
+  errors.concat(result.errors)
+  warnings.concat(result.warnings)
+end
+
+def count(noun, number) = "#{number} #{noun}#{'s' unless number == 1}"
+
+warnings.each { |warning| puts "lint-solutions: #{warning}" }
+
+if errors.empty?
+  puts "lint-solutions: #{count('file', files.size)} OK (#{count('warning', warnings.size)})."
+  exit 0
+end
+
+warn ""
+errors.each { |error| warn "lint-solutions: #{error}" }
+warn ""
+warn "  #{count('frontmatter error', errors.size)} across docs/solutions/."
+warn "  See docs/solutions/README.md for the frontmatter contract both ce-compound and"
+warn "  ce-learnings-researcher depend on."
+exit 1

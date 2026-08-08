@@ -1,0 +1,16 @@
+<%# CUSTOMIZE PER APP — Mobile menu
+    Shown on small screens via mobile_menu_controller.js. Mirror your desktop nav links here.
+
+    Example:
+      <div data-mobile-menu-target="menu" class="hidden md:hidden border-t border-border">
+        <nav class="px-4 py-6 space-y-2">
+          <%= link_to "Features", "#", class: "block py-2 text-foreground" %>
+          <%= link_to "Pricing", "#", class: "block py-2 text-foreground" %>
+          <% if logged_in? %>
+            <%= button_to "Sign Out", session_path, method: :delete, class: "block py-2 text-destructive" %>
+          <% else %>
+            <%= link_to "Sign In", new_session_path, class: "block py-2 text-primary font-medium" %>
+          <% end %>
+        </nav>
+      </div>
+%>

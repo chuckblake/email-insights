@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= content_for(:title) || "EmailInsights" %></title>
+  <meta name="description" content="<%= content_for(:description) || "" %>">
+  <meta name="application-name" content="EmailInsights">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <%# Open Graph / Twitter Card %>
+  <meta property="og:title" content="<%= content_for(:title) || "EmailInsights" %>">
+  <meta property="og:description" content="<%= content_for(:description) || "" %>">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+  <%= yield :head %>
+
+  <%# SETUP_BRAND:BEGIN — managed by bin/setup_brand. Edit config/brand.yml, then re-run apply. %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+  <%# SETUP_BRAND:END %>
+
+  <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+  <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+  <%= javascript_importmap_tags %>
+</head>
+<body class="bg-background text-foreground min-h-screen">
+  <%# Turbo Streams — page-specific streams yielded from views via content_for :turbo_streams %>
+  <%= yield :turbo_streams %>
+
+  <%# Impersonation banner %>
+  <% if admin_anonymous_mode? || impersonating? %>
+    <%= render "shared/impersonation_banner" %>
+  <% end %>
+
+  <%# Header %>
+  <%= render "shared/header" %>
+
+  <%# Flash messages %>
+  <% flash.each do |type, message| %>
+    <%= render "shared/flash_message", type: type, message: message %>
+  <% end %>
+
+  <%# Main content %>
+  <main>
+    <%= yield %>
+  </main>
+
+  <%# Variant switcher (visible when ?vv= param present and variants exist) %>
+  <%= variant_switcher if respond_to?(:variant_switcher) %>
+
+  <%# Footer %>
+  <%= render "shared/footer" %>
+
+  <%# Modal container %>
+  <div id="modal"></div>
+
+  <%# Debug panel (all environments, hidden by default) %>
+  <%= render "shared/debug_panel" %>
+
+  <%# Admin menu (admins only, all environments) %>
+  <% if show_admin_menu? %>
+    <%= render "shared/admin_menu" %>
+  <% end %>
+</body>
+</html>

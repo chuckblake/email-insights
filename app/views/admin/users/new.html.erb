@@ -1,0 +1,8 @@
+<% content_for :title, "Create New User - Admin" %>
+<%= render "admin/shared/page_header", title: "Create New User", description: "Add a new user account with role and permissions" %>
+
+<div class="admin-card">
+  <div class="px-6 py-8">
+    <%= render "form", user: @user %>
+  </div>
+</div>

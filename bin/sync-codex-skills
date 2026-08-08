@@ -1,0 +1,381 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/sync-codex-skills — Mirror Claude skills (.claude/skills/) to Codex skills (.agents/skills/).
+#
+# Claude is canonical. The Codex tree is a derived view, except for skills explicitly
+# marked `override` (hand-maintained, intentionally different) or `skip` (Claude-only).
+#
+# Usage:
+#   bin/sync-codex-skills              # alias for `check`
+#   bin/sync-codex-skills check        # report drift, exit 1 if any
+#   bin/sync-codex-skills check --diff # also print the unified diff per drifted skill
+#   bin/sync-codex-skills write --yes  # apply the mirror; requires --yes
+#
+# See .claude/skills/CODEX_POLICY.yaml for per-skill policy.
+
+require "yaml"
+require "fileutils"
+require "tmpdir"
+
+ROOT          = File.expand_path("..", __dir__)
+CLAUDE_DIR    = File.join(ROOT, ".claude/skills")
+CODEX_DIR     = File.join(ROOT, ".agents/skills")
+POLICY_PATH   = File.join(CLAUDE_DIR, "CODEX_POLICY.yaml")
+
+# Frontmatter keys that are Claude-only and must be stripped on mirror.
+# Only `allowed-tools:` is reliably Claude-only — it gates which tools the skill
+# can call and Codex has no equivalent. `user-invocable:` and `disable-model-invocation:`
+# appear in some Codex skills and are passed through.
+CLAUDE_ONLY_FRONTMATTER_KEYS = %w[allowed-tools].freeze
+
+class SkillSync
+  attr_reader :policy, :overrides, :skipped, :claude_skills
+
+  def initialize
+    @policy        = YAML.safe_load_file(POLICY_PATH) || {}
+    # Policy sections accept a hash (name => reason) or a bare list of names.
+    @override_reasons = normalize_policy_section(policy["override"])
+    @skip_reasons     = normalize_policy_section(policy["skip"])
+    @overrides     = @override_reasons.keys.to_set
+    @skipped       = @skip_reasons.keys.to_set
+    @claude_skills = discover_claude_skills
+    @name_map      = build_name_map  # claude_name -> codex_name (for body substitution)
+  end
+
+  # Returns array of [dir_name, status, detail] tuples.
+  def check(show_diff: false)
+    rows = []
+    claude_skills.each do |dir|
+      if skipped.include?(dir)
+        rows << [dir, "skip", @skip_reasons[dir].to_s.strip]
+        next
+      end
+
+      claude_path = File.join(CLAUDE_DIR, dir, "SKILL.md")
+      codex_path  = File.join(CODEX_DIR,  dir, "SKILL.md")
+
+      if overrides.include?(dir)
+        rows << override_row(dir, claude_path, codex_path)
+        next
+      end
+
+      # mirror
+      expected = render_codex(claude_path, dir)
+      actual   = File.exist?(codex_path) ? File.read(codex_path) : nil
+
+      if actual.nil?
+        rows << [dir, "MISSING", "Codex twin does not exist; would create #{codex_path.sub("#{ROOT}/", "")}"]
+      elsif actual == expected
+        rows << [dir, "ok", nil]
+      else
+        detail = "Codex version differs from rendered Claude source"
+        if show_diff
+          detail += "\n" + unified_diff(actual, expected, label_a: "codex (actual)", label_b: "claude (rendered)")
+        end
+        rows << [dir, "DRIFT", detail]
+      end
+    end
+
+    # Surface Codex-only skills (in .agents/skills/ but not in .claude/skills/) as warnings.
+    codex_only = Dir.children(CODEX_DIR).select do |d|
+      File.directory?(File.join(CODEX_DIR, d)) &&
+        File.exist?(File.join(CODEX_DIR, d, "SKILL.md")) &&
+        !claude_skills.include?(d)
+    end
+    codex_only.each { |d| rows << [d, "codex-only", "No Claude counterpart at .claude/skills/#{d}/"] }
+
+    rows
+  end
+
+  def write!
+    written = []
+    claude_skills.each do |dir|
+      next if skipped.include?(dir) || overrides.include?(dir)
+
+      claude_path = File.join(CLAUDE_DIR, dir, "SKILL.md")
+      codex_path  = File.join(CODEX_DIR,  dir, "SKILL.md")
+      expected    = render_codex(claude_path, dir)
+
+      next if File.exist?(codex_path) && File.read(codex_path) == expected
+
+      FileUtils.mkdir_p(File.dirname(codex_path))
+      File.write(codex_path, expected)
+      written << codex_path.sub("#{ROOT}/", "")
+    end
+    written
+  end
+
+  private
+
+  def normalize_policy_section(section)
+    case section
+    when Hash then section
+    when Array then section.to_h { |name| [name.to_s, ""] }
+    else {}
+    end
+  end
+
+  def discover_claude_skills
+    Dir.children(CLAUDE_DIR).select do |d|
+      File.directory?(File.join(CLAUDE_DIR, d)) &&
+        File.exist?(File.join(CLAUDE_DIR, d, "SKILL.md"))
+    end.sort
+  end
+
+  # Build the mapping from Claude skill names (e.g. rg:conventions:data-layer)
+  # to Codex skill names (e.g. conventions-data-layer). Used for body substitution.
+  #
+  # Source of truth for the Codex name:
+  #   1. If .agents/skills/<dir>/SKILL.md exists, read its `name:` field.
+  #   2. Else, default to <dir>.
+  #
+  # Augmented by `body_substitutions:` from policy for references to plugin
+  # skills (e.g. compound-engineering:ce-work) that aren't in .claude/skills/.
+  #
+  # This is self-bootstrapping: the directory layout already encodes the mapping.
+  def build_name_map
+    map = {}
+    claude_skills.each do |dir|
+      claude_name = read_frontmatter_name(File.join(CLAUDE_DIR, dir, "SKILL.md"))
+      codex_path  = File.join(CODEX_DIR, dir, "SKILL.md")
+      codex_name  =
+        if File.exist?(codex_path)
+          read_frontmatter_name(codex_path)
+        else
+          dir
+        end
+      map[claude_name] = codex_name if claude_name && codex_name
+    end
+    # Layer policy-defined substitutions on top (e.g. compound-engineering:ce-work → rg-work).
+    (policy["body_substitutions"] || {}).each { |from, to| map[from] = to }
+    map
+  end
+
+  def read_frontmatter_name(path)
+    text = File.read(path)
+    fm = extract_frontmatter(text)
+    return nil unless fm
+
+    fm[/^name:\s*(.+)$/, 1]&.strip
+  end
+
+  def extract_frontmatter(text)
+    return nil unless text.start_with?("---\n")
+
+    end_idx = text.index("\n---\n", 4)
+    return nil unless end_idx
+
+    text[4...end_idx]
+  end
+
+  # Render the Codex version of a Claude skill.
+  def render_codex(claude_path, dir)
+    source = File.read(claude_path)
+    fm     = extract_frontmatter(source) or raise "No frontmatter in #{claude_path}"
+    body   = source[("---\n#{fm}\n---\n".length)..]
+
+    new_fm   = transform_frontmatter(fm, dir)
+    # Apply name substitutions to BOTH frontmatter values (description, argument-hint,
+    # etc.) and body. The frontmatter `name:` line was already rewritten in
+    # transform_frontmatter; substituting again is harmless because the new name
+    # equals itself in the map.
+    rendered_fm   = substitute_names(new_fm)
+    rendered_body = substitute_names(body)
+
+    "---\n#{rendered_fm}\n---\n#{rendered_body}"
+  end
+
+  def transform_frontmatter(fm, dir)
+    codex_name = @name_map[fm[/^name:\s*(.+)$/, 1]&.strip] || dir
+
+    lines = fm.split("\n")
+    out = []
+    skip_continuation = false
+
+    lines.each do |line|
+      if skip_continuation
+        # Lines indented under a stripped key (e.g. continuation of allowed-tools: [...])
+        if line =~ /\A\s/
+          next
+        else
+          skip_continuation = false
+        end
+      end
+
+      # Rewrite name:
+      if line =~ /^name:/
+        out << "name: #{codex_name}"
+        next
+      end
+
+      # Strip Claude-only top-level keys
+      stripped = CLAUDE_ONLY_FRONTMATTER_KEYS.any? { |k| line =~ /\A#{Regexp.escape(k)}:/ }
+      if stripped
+        skip_continuation = true
+        next
+      end
+
+      out << line
+    end
+
+    out.join("\n")
+  end
+
+  # Substitute Claude-form skill references with Codex-form ones in arbitrary text
+  # (used for both frontmatter values and the body). Word-boundary regex,
+  # longest-name-first to avoid prefix shadowing.
+  def substitute_names(text)
+    return text if @name_map.empty?
+
+    # Sort longest first so `rg:conventions:data-layer` is replaced before `rg:conventions`.
+    pairs = @name_map.sort_by { |claude, _| -claude.length }
+
+    out = text.dup
+    pairs.each do |claude_name, codex_name|
+      next if claude_name == codex_name
+
+      escaped = Regexp.escape(claude_name)
+      regex = /(?<![A-Za-z0-9_:\-])#{escaped}(?![A-Za-z0-9_:\-])/
+      out.gsub!(regex, codex_name)
+    end
+
+    out
+  end
+
+  def override_row(dir, claude_path, codex_path)
+    detail = policy.dig("override", dir).to_s.strip
+    return [dir, "OVERRIDE-MISSING", "Marked override but no Codex file exists at #{codex_path.sub("#{ROOT}/", "")}"] unless File.exist?(codex_path)
+
+    claude_ts = last_modified(claude_path)
+    codex_ts  = last_modified(codex_path)
+
+    # Only report drift when the Claude version is at least 1 full day newer than
+    # the Codex override. Sub-day differences are almost always git-checkout noise.
+    days_ahead = ((claude_ts - codex_ts) / 86_400).floor
+    if days_ahead >= 1
+      [dir, "OVERRIDE-DRIFT",
+       "Claude version is #{days_ahead}d newer than Codex override — review whether changes need backporting. (#{detail})"]
+    else
+      [dir, "override", detail]
+    end
+  end
+
+  # Returns the most recent timestamp for a file: prefer git's last-commit time
+  # (stable across checkouts), fall back to filesystem mtime for uncommitted files.
+  def last_modified(path)
+    rel = path.sub("#{ROOT}/", "")
+    git_ts = `git -C "#{ROOT}" log -1 --format=%ct -- "#{rel}" 2>/dev/null`.strip
+    if git_ts.empty? || git_ts == "0"
+      File.mtime(path).to_i
+    else
+      git_ts.to_i
+    end
+  end
+
+  def unified_diff(a, b, label_a:, label_b:)
+    Dir.mktmpdir do |tmp|
+      pa = File.join(tmp, "a")
+      pb = File.join(tmp, "b")
+      File.write(pa, a)
+      File.write(pb, b)
+      `diff -u --label "#{label_a}" --label "#{label_b}" "#{pa}" "#{pb}"`
+    end
+  end
+end
+
+# Need Set
+require "set"
+
+# --- Pretty printing ----------------------------------------------------------
+
+def color?
+  $stdout.tty? && !ENV["NO_COLOR"]
+end
+
+def colorize(str, code)
+  color? ? "\e[#{code}m#{str}\e[0m" : str
+end
+
+STATUS_FORMAT = {
+  "ok"               => ->(s) { colorize("OK".ljust(16),               "32") },
+  "DRIFT"            => ->(s) { colorize("DRIFT".ljust(16),            "31") },
+  "MISSING"          => ->(s) { colorize("MISSING".ljust(16),          "31") },
+  "OVERRIDE-DRIFT"   => ->(s) { colorize("OVERRIDE-DRIFT".ljust(16),   "33") },
+  "OVERRIDE-MISSING" => ->(s) { colorize("OVERRIDE-MISSING".ljust(16), "33") },
+  "override"         => ->(s) { colorize("override".ljust(16),         "36") },
+  "skip"             => ->(s) { colorize("skip".ljust(16),             "37") },
+  "codex-only"       => ->(s) { colorize("codex-only".ljust(16),       "35") }
+}.freeze
+
+def status_label(s)
+  (STATUS_FORMAT[s] || ->(x) { x.ljust(16) }).call(s)
+end
+
+def print_rows(rows)
+  rows.each do |dir, status, detail|
+    line = "  #{status_label(status)}  #{dir.ljust(30)}"
+    line += "  — #{detail.lines.first.strip}" if detail && !detail.empty?
+    puts line
+    if detail && detail.include?("\n")
+      detail.lines[1..].each { |l| puts "    #{l.rstrip}" }
+    end
+  end
+end
+
+def summarize(rows)
+  counts = Hash.new(0)
+  rows.each { |(_, s, _)| counts[s] += 1 }
+  parts = []
+  counts.each { |s, n| parts << "#{n} #{s}" }
+  parts.join(", ")
+end
+
+# --- CLI ----------------------------------------------------------------------
+
+mode = ARGV[0] || "check"
+flags = ARGV[1..] || []
+
+case mode
+when "check"
+  show_diff = flags.include?("--diff")
+  sync = SkillSync.new
+  rows = sync.check(show_diff: show_diff)
+  puts "Codex skill sync — check (#{summarize(rows)})"
+  puts
+  print_rows(rows)
+  puts
+  drift = rows.count { |(_, s, _)| %w[DRIFT MISSING OVERRIDE-DRIFT OVERRIDE-MISSING].include?(s) }
+  if drift.positive?
+    puts colorize("→ #{drift} skill(s) need attention. Run `bin/sync-codex-skills write --yes` to apply mirrors,", "31")
+    puts colorize("  or manually backport override-drift skills.", "31")
+    exit 1
+  else
+    puts colorize("→ All synced.", "32")
+    exit 0
+  end
+
+when "write"
+  unless flags.include?("--yes")
+    warn "Refusing to write without --yes. Run `bin/sync-codex-skills check` first."
+    exit 2
+  end
+  sync = SkillSync.new
+  written = sync.write!
+  if written.empty?
+    puts "No changes to write. Codex skills already in sync."
+  else
+    puts "Wrote #{written.length} Codex skill file(s):"
+    written.each { |p| puts "  #{p}" }
+    puts
+    puts "Re-run `bin/sync-codex-skills check` to confirm."
+  end
+
+when "help", "--help", "-h"
+  puts File.read(__FILE__)[/^# bin\/sync-codex-skills.*?(?=^require)/m]
+
+else
+  warn "Unknown subcommand: #{mode}"
+  warn "Usage: bin/sync-codex-skills [check|write|help] [--diff|--yes]"
+  exit 2
+end
