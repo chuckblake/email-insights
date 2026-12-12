@@ -224,6 +224,7 @@ RSpec.describe Ai::Clients::Anthropic do
   end
 
   def anthropic_error(klass, status)
-    klass.new(url: nil, status: status, body: nil, headers: {}, request: nil, response: nil)
+    url = URI("https://api.anthropic.com/v1/messages")
+    klass.new(url: url, status: status, body: nil, headers: {}, request: nil, response: nil)
   end
 end
