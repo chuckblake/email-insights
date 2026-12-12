@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_12_170000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_12_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -248,6 +248,11 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_12_170000) do
     t.index ["expires_at"], name: "index_invite_codes_on_expires_at"
     t.index ["used_at"], name: "index_invite_codes_on_used_at"
     t.index ["used_by_user_id"], name: "index_invite_codes_on_used_by_user_id"
+  end
+
+  create_table "journey_address_reservations", force: :cascade do |t|
+    t.string "address_digest", null: false
+    t.index ["address_digest"], name: "index_journey_address_reservations_on_address_digest", unique: true
   end
 
   create_table "journey_events", force: :cascade do |t|
