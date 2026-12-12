@@ -7,8 +7,16 @@ class RegistrationsController < ApplicationController
 
   rate_limit to: 10, within: 15.minutes, only: :create, with: :rate_limit_exceeded
 
+  # Carry the homepage address to the form without putting it in a URL.
+  def start
+    session[:signup_email] = params.expect(:email_address).to_s.strip.first(254)
+    slug = JourneyReport.published.order(published_at: :desc).pick(:slug)
+    session[:return_to_url] = report_path(slug || Journeys::Example.new.slug)
+    redirect_to new_registration_path, status: :see_other
+  end
+
   def new
-    @form = RegistrationForm.new
+    @form = RegistrationForm.new(email_address: session.delete(:signup_email))
   end
 
   def create

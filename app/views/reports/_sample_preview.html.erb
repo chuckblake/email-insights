@@ -1,0 +1,27 @@
+<%= link_to report_path(sample.slug), class: "preview", aria: { label: "View the fictional Summit Supply sample report" } do %>
+  <div class="preview-title">Summit <mark>Supply</mark></div>
+  <div class="mail-run" aria-hidden="true">
+    <div class="mail">
+      <b>Day 1</b>
+      <%= render "reports/letter", art: "welcome", title: "Welcome to the trail", text: "Take 15% off your first order.", action: "Shop the collection" %>
+    </div>
+    <div class="mail">
+      <b>Day 2</b>
+      <%= render "reports/letter", art: "pack", title: "Your cart is still here", text: "Return to your Trail Pack.", action: "View your cart" %>
+    </div>
+    <div class="mail">
+      <b>Day 7</b>
+      <%= render "reports/letter", art: "offer", title: "Last day for 15% off", text: "Your welcome offer ends tonight.", action: "Use my offer" %>
+    </div>
+  </div>
+  <div class="preview-foot">
+    <span>Fictional sample<br><strong><%= sample.timeline.count(&:email?) %> emails across <%= sample.profiles.size %> inboxes</strong></span>
+    <span class="sample-link">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="12" fill="var(--lime)"/>
+        <path d="M7 12h10m-5-5 5 5-5 5" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      View report
+    </span>
+  </div>
+<% end %>

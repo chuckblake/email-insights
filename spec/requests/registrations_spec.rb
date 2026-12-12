@@ -16,6 +16,29 @@ RSpec.describe "Registrations", type: :request do
   end
 
   describe "with open registrations (the default)" do
+    it "starts on the homepage and carries the address once without putting it in the URL" do
+      get root_path
+      assert_select "form[action=?][method=post] input[type=email][name=email_address]", start_registration_path
+
+      expect { post start_registration_path, params: { email_address: " new@example.com " } }
+        .not_to change(User, :count)
+      expect(response).to redirect_to(new_registration_path)
+      follow_redirect!
+      assert_select "input[type=email][value=?]", "new@example.com"
+      get new_registration_path
+      assert_select "input[type=email][value=?]", "new@example.com", count: 0
+
+      post registration_path, params: base_params
+      expect(response).to redirect_to(report_path("summit-supply"))
+    end
+
+    it "offers members a report link in place of the signup form" do
+      sign_in_as(users(:regular_user))
+      get root_path
+      assert_select "form[action=?]", start_registration_path, count: 0
+      assert_select "main a[href=?]", report_path("summit-supply")
+    end
+
     it "GET renders the signup form without an invite field" do
       get new_registration_path
 
@@ -64,6 +87,13 @@ RSpec.describe "Registrations", type: :request do
 
   describe "when registrations are closed" do
     before { allow(Rails.application.config).to receive(:registrations_open).and_return(false) }
+
+    it "hides and rejects homepage registration" do
+      get root_path
+      assert_select "form[action=?]", start_registration_path, count: 0
+      post start_registration_path, params: { email_address: "new@example.com" }
+      expect(response).to redirect_to(new_session_path)
+    end
 
     it "GET renders the coming-soon page instead of the form" do
       get new_registration_path

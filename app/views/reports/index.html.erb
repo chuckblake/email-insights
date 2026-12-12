@@ -1,23 +1,27 @@
 <% content_for :title, "Email Insights — Weekly customer journey reports" %>
 <section class="wrap hero">
   <div class="lead">
-    <div class="frequency"><span></span> One new journey every week</div>
-    <h1>What happens<br> after signup?</h1>
-    <p>Follow a brand through different inboxes. See every email, when it arrived, and how the journey changed for each shopper.</p>
-    <div class="buttons">
-      <%= link_to report_path(@reports.first.slug), class: "button" do %>
-        <%= @reports.first.example? ? "Explore the sample" : "Read the latest report" %> <span aria-hidden="true">↗</span>
+    <h1>One brand.<br><mark>Every email.</mark><br>Every week.</h1>
+    <p class="subhead">What happens after signup?</p>
+    <p class="intro">We sign up, browse and leave items in the cart. See how brands follow up in <strong>one new report every Monday</strong>, with screenshots and timing for each email.</p>
+    <% if logged_in? || !Rails.application.config.registrations_open %>
+      <%= link_to @reports.first.example? ? "Explore the sample" : "Read the latest report", report_path(@reports.first.slug), class: "button" %>
+    <% else %>
+      <%= form_with url: start_registration_path, class: "signup" do |form| %>
+        <%= form.labeled_field :email_address, as: :email_field, label: "Email address",
+            placeholder: "you@company.com", autocomplete: "email", required: true, maxlength: 254 %>
+        <%= form.submit_button "Sign up free →", class: "button" %>
       <% end %>
-      <%= link_to "Browse reports", "#reports", class: "quiet" %>
-    </div>
+      <p class="reassurance"><%= RegistrationForm.invite_required? ? "An invite code is required to join." : "Free access to every report. No credit card required." %></p>
+    <% end %>
   </div>
-  <div class="stack" role="img" aria-label="Illustrated sequence of three example Summit Supply emails over seven days">
-    <svg class="trail" viewBox="0 0 600 450" aria-hidden="true"><path d="M-40 340C60 340 60 418 148 405S380 300 512 360 649 188 542 152 497 12 617 38" fill="none" stroke="#8397f3" stroke-width="2" stroke-dasharray="5 6"/></svg>
-    <div class="letter left"><%= render "reports/letter", art: "pack", title: "Still thinking it over?", text: "Your Trail Pack is waiting.", action: "View your cart" %></div>
-    <div class="letter right"><%= render "reports/letter", art: "offer", title: "Last day for 15% off", text: "Your offer ends tonight.", action: "Use my offer" %></div>
-    <div class="letter middle"><%= render "reports/letter", art: "welcome", title: "Welcome to the trail", text: "Take 15% off your first order.", action: "Explore the collection" %></div>
-    <div class="float first"><i></i>Day 1 · Welcome</div>
-    <div class="float last"><i></i>Day 7 · Last call</div>
+  <%= render "sample_preview", sample: @sample %>
+</section>
+<section class="method" id="method" aria-label="How it works">
+  <div class="wrap">
+    <div><h2>Different shoppers</h2><p>One shopper browses. Another leaves a full cart. We compare what lands in each inbox.</p></div>
+    <div><h2>One timeline</h2><p>Follow each shopper day by day. Open any email to see its subject line, offer and design.</p></div>
+    <div><h2>Reviewed findings</h2><p>AI drafts the analysis. An editor checks each finding against the emails you can read in the report.</p></div>
   </div>
 </section>
 <section class="archive" id="reports" data-controller="journeys">
@@ -46,11 +50,4 @@
     <% end %>
     <p hidden data-journeys-target="empty">No matching reports. Try a different brand.</p>
   </div>
-</section>
-<section class="wrap method" id="method">
-  <h2>How it works</h2>
-  <div><h3>One brand, several shoppers</h3><p>We sign up with separate research profiles, then record actions such as viewing a product, leaving a cart or opening an offer.</p></div>
-  <div><h3>A record you can check</h3><p>We line up the emails and page observations. AI drafts the findings, and an editor reviews the evidence before publication. Timing alone can’t prove a trigger.</p></div>
-  <div><h3>Read the full sequence</h3><p>Previews are public. <%= logged_in? ? "Open a report to see the complete timeline." : "Create a free account for the timeline, comparisons and email screenshots." %></p>
-  <% unless logged_in? %><%= link_to "Create free account", new_registration_path, class: "quiet" %><% end %></div>
 </section>

@@ -2,6 +2,8 @@
 
 The homepage and archive are at `/` and `/reports`. The fictional Summit Supply issue works on an empty database. Readers can inspect the cover and counts anonymously. Signing in or registering returns them to the requested report. Member content and image downloads enforce the same access check on the server. The older Monday Experiment remains under the existing staff tools.
 
+The homepage illustrates the fictional Summit Supply report. Published issues appear first in the archive. The homepage signup posts an email address to `/registration/start` and prefills the next registration form once. Completing that form opens the latest published issue, falling back to the sample. Registering from an individual report still returns the reader to that report.
+
 ## Start a publication
 
 1. Run `bundle install`, `bin/rails db:prepare` and `bin/dev` using the repo's Ruby and PostgreSQL setup. Use Chrome or Chromium on the worker with its normal browser sandbox enabled. Ferrum can locate an installed Chrome or use its `BROWSER_PATH` environment variable.
