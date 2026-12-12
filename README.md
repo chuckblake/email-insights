@@ -169,7 +169,7 @@ Skill counts:
 
 Day-to-day workflow (plan → work → done → cleanup) is driven by the global `cb:*` skills
 (installed at `~/.claude/skills` from the cb-workflow repo). This repo carries their
-per-repo config in [`.claude/cb.yml`](.claude/cb.yml) plus the enforcement hooks.
+per-repo config in [`.cb/config.yml`](.cb/config.yml) plus the enforcement hooks.
 
 `/conventions` also dispatches to 8 domain-specific sub-skills (architecture, data-layer, domain, frontend, hotwire, integrations, operations, testing) that you can invoke directly.
 

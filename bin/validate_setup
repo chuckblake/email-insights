@@ -105,7 +105,7 @@ puts "Claude Code:"
 
 check(".claude/ directory exists", dir_exists?(".claude"), errors: errors, warnings: warnings)
 check(".claude/settings.json has hooks", file_exists?(".claude/settings.json") && File.read(File.expand_path("../../.claude/settings.json", __FILE__)).include?('"hooks"'), errors: errors, warnings: warnings)
-check(".claude/cb.yml exists", file_exists?(".claude/cb.yml"), errors: errors, warnings: warnings)
+check(".cb/config.yml exists", file_exists?(".cb/config.yml"), errors: errors, warnings: warnings)
 
 skill_files = Dir.glob(File.expand_path("../../.claude/skills/*/SKILL.md", __FILE__))
 check("#{skill_files.count} local skills found", skill_files.count > 0, errors: errors, warnings: warnings, level: :warning)

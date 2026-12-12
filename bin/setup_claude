@@ -381,10 +381,10 @@ else
   checks_passed=false
 fi
 
-if [ -f ".claude/cb.yml" ]; then
-  echo "  ✓ cb workflow config (.claude/cb.yml)"
+if [ -f ".cb/config.yml" ]; then
+  echo "  ✓ cb workflow config (.cb/config.yml)"
 else
-  echo "  ✗ .claude/cb.yml not found"
+  echo "  ✗ .cb/config.yml not found"
   checks_passed=false
 fi
 

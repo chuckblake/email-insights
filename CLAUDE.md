@@ -1,6 +1,6 @@
-# CLAUDE.md
-
 @AGENTS.md
+
+# CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -157,10 +157,10 @@ Plans live in `plans/` with YAML frontmatter. See `docs/plans.md` for convention
 
 ## Git Workflow
 
-Ship via pull request: `/cb:done` pushes the feature branch and opens a PR (`.claude/cb.yml` → `ship.mode: pr`). NEVER merge a feature branch into `main` locally, and never `git push` directly to `main` (the `guard-bash` hook blocks it). The full loop:
+Ship via pull request: `/cb:done` pushes the feature branch and opens a PR (`.cb/config.yml` → `ship.mode: pr`). NEVER merge a feature branch into `main` locally, and never `git push` directly to `main` (the `guard-bash` hook blocks it). The full loop:
 
 ```
 /cb:add-item → /cb:start (worktree + plan) → /cb:work → /cb:done (push + PR) → merge on GitHub → /cb:cleanup
 ```
 
-The `cb:*` skills are global (installed at `~/.claude/skills` from the cb-workflow repo); this repo carries the config (`.claude/cb.yml`), hooks, and repo-local skills (`/conventions`, `/system-docs`, `/plans-sweep`, `/agent-rspec`).
+The `cb:*` skills are global (installed at `~/.claude/skills` from the cb-workflow repo); this repo carries the config (`.cb/config.yml`), hooks, and repo-local skills (`/conventions`, `/system-docs`, `/plans-sweep`, `/agent-rspec`).

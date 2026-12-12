@@ -12,7 +12,7 @@ This template contains:
 
 Workflow orchestration (`/cb:plan`, `/cb:work`, `/cb:done`, `/cb:start`, `/cb:cleanup`, …) is
 NOT shipped in this repo — the `cb:*` skills are global, installed at `~/.claude/skills` from
-the cb-workflow repo. This repo carries their per-repo config (`.claude/cb.yml`) and hooks.
+the cb-workflow repo. This repo carries their per-repo config (`.cb/config.yml`) and hooks.
 
 Innovent-only skills:
 
@@ -89,5 +89,5 @@ Install via `bin/setup_claude`.
 
 - `.claude/settings.json` — permission rules, conflict guards, and hooks (guard-bash,
   cb-branch-guard, cb-worklog-check, session-start conventions reminder)
-- `.claude/cb.yml` — per-repo cb workflow config (project key, backlog backend, worktree
+- `.cb/config.yml` — per-repo cb workflow config (project key, backlog backend, worktree
   tool, ship mode)
