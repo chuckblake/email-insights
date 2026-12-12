@@ -34,7 +34,7 @@ jobs:
     # that push is made by the PAT's user (not dependabot[bot]), so this gate skips it —
     # the loop guard. Non-Dependabot PRs (humans, forks) are skipped without failing.
     if: github.actor == 'dependabot[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout the PR branch
