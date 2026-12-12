@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_08_08_002315) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_12_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -248,6 +248,55 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_002315) do
     t.index ["expires_at"], name: "index_invite_codes_on_expires_at"
     t.index ["used_at"], name: "index_invite_codes_on_used_at"
     t.index ["used_by_user_id"], name: "index_invite_codes_on_used_by_user_id"
+  end
+
+  create_table "journey_events", force: :cascade do |t|
+    t.bigint "journey_profile_id", null: false
+    t.string "kind", null: false
+    t.string "subject", null: false
+    t.text "body", default: "", null: false
+    t.text "clean_html"
+    t.datetime "occurred_at", null: false
+    t.string "delivery_digest"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["delivery_digest"], name: "index_journey_events_on_delivery_digest", unique: true
+    t.index ["journey_profile_id"], name: "index_journey_events_on_journey_profile_id"
+  end
+
+  create_table "journey_frames", force: :cascade do |t|
+    t.bigint "journey_event_id", null: false
+    t.binary "screenshot", null: false
+    t.binary "thumbnail", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["journey_event_id"], name: "index_journey_frames_on_journey_event_id", unique: true
+  end
+
+  create_table "journey_profiles", force: :cascade do |t|
+    t.bigint "journey_report_id", null: false
+    t.string "label", null: false
+    t.string "address_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["address_digest"], name: "index_journey_profiles_on_address_digest", unique: true
+    t.index ["journey_report_id", "label"], name: "index_journey_profiles_on_journey_report_id_and_label", unique: true
+    t.index ["journey_report_id"], name: "index_journey_profiles_on_journey_report_id"
+  end
+
+  create_table "journey_reports", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "brand", null: false
+    t.string "slug", null: false
+    t.date "week_of", null: false
+    t.string "status", default: "collecting", null: false
+    t.jsonb "edition", default: {}, null: false
+    t.datetime "published_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_journey_reports_on_account_id"
+    t.index ["slug"], name: "index_journey_reports_on_slug", unique: true
+    t.index ["week_of"], name: "index_journey_reports_on_week_of", unique: true, where: "(((status)::text <> 'withdrawn'::text) OR (published_at IS NOT NULL))"
   end
 
   create_table "messages", force: :cascade do |t|
@@ -972,6 +1021,10 @@ ActiveRecord::Schema[8.2].define(version: 2026_08_08_002315) do
   add_foreign_key "experiment_candidates", "weekly_reviews"
   add_foreign_key "invite_codes", "users", column: "created_by_user_id"
   add_foreign_key "invite_codes", "users", column: "used_by_user_id"
+  add_foreign_key "journey_events", "journey_profiles"
+  add_foreign_key "journey_frames", "journey_events"
+  add_foreign_key "journey_profiles", "journey_reports"
+  add_foreign_key "journey_reports", "accounts"
   add_foreign_key "messages", "chats"
   add_foreign_key "messages", "models"
   add_foreign_key "messages", "tool_calls"

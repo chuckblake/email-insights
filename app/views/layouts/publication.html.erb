@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="turbo-cache-control" content="no-cache">
+    <title><%= content_for(:title) || "Email Insights" %></title>
+    <meta name="description" content="A new customer journey report every week. Compare real email sequences, timing and offers across shopper profiles.">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" if show_admin_menu? %>
+    <%= stylesheet_link_tag "publication", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body class="publication">
+    <% if impersonating? || admin_anonymous_mode? %>
+      <%= render "shared/impersonation_banner" %>
+    <% end %>
+    <header class="mast"><div class="wrap bar">
+      <%= link_to root_path, class: "wordmark", aria: { label: "Email Insights home" } do %>
+        <svg width="36" height="34" viewBox="0 0 36 34" fill="none" aria-hidden="true">
+          <path fill="#304fee" d="M1 11 35 1 24 33 14 22 27 8 10 19Z"/><path fill="#8296ff" d="m14 22 2 9 4-5Z"/>
+        </svg>Email Insights
+      <% end %>
+      <nav aria-label="Main">
+        <%= link_to "Reports", root_path(anchor: "reports") %>
+        <%= link_to "How it works", root_path(anchor: "method") %>
+      </nav>
+      <div class="actions">
+        <% if logged_in? %>
+          <%= link_to "Settings", settings_root_path %>
+          <%= button_to "Sign out", session_path, method: :delete, class: "button small dark" %>
+        <% else %>
+          <%= link_to "Sign in", new_session_path %>
+          <%= link_to "Join free", new_registration_path, class: "button small dark" %>
+        <% end %>
+      </div>
+    </div></header>
+    <% flash.each do |_type, message| %><div class="notice" role="status"><%= message %></div><% end %>
+    <main class="<%= "auth" if %w[registrations sessions].include?(controller_name) %>"><%= yield %></main>
+    <footer class="wrap bar"><%= link_to "Email Insights", root_path %>
+      <%= link_to "Reports", root_path(anchor: "reports") %>
+      <%= link_to "How it works", root_path(anchor: "method") %>
+    </footer>
+    <% if show_admin_menu? %>
+      <%= render "shared/debug_panel" %>
+      <%= render "shared/admin_menu" %>
+    <% end %>
+  </body>
+</html>

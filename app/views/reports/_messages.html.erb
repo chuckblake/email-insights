@@ -1,0 +1,43 @@
+<section class="messages">
+  <h2>The complete sequence</h2>
+  <div class="filters">
+    <button type="button" data-action="journeys#filter" data-journeys-target="tab" data-profile="all" aria-pressed="true">All profiles</button>
+    <% @profiles.each_with_index do |profile, index| %>
+      <button type="button" class="tone-<%= index % 4 %>" data-action="journeys#filter" data-journeys-target="tab" data-profile="<%= index %>" aria-pressed="false"><i></i><%= profile.label %></button>
+    <% end %>
+  </div>
+  <p class="note"><%= @report.example? ? "All activity and email designs in this sample are fictional." : "Screenshots use a privacy-safe rendering. External images, addresses and links are removed." %></p>
+  <% @events.each do |event| %>
+    <% position = @profiles.index(event.journey_profile) %>
+    <section id="event-<%= event.id %>" data-profile="<%= position %>" data-journeys-target="event" class="entry tone-<%= position % 4 %>">
+      <time datetime="<%= event.occurred_at.iso8601 %>"><%= event.occurred_at.in_time_zone(JourneyReport::ZONE).strftime("%b %-d · %l:%M %p") %></time>
+      <div>
+        <span class="who"><i></i><%= event.journey_profile.label %> · <%= event.kind.humanize %> #<%= event.id %></span>
+        <h3><%= event.subject %></h3>
+        <% if event.body.present? %><p><%= event.body.truncate(260) %></p><% end %>
+        <% if event.email? %>
+          <button type="button" class="quiet" data-action="journeys#open">View email ↗</button>
+        <% end %>
+      </div>
+      <% if event.email? %>
+        <button type="button" class="thumb" data-action="journeys#open" aria-label="Enlarge <%= event.subject %>">
+          <% if @report.example? %>
+            <%= render "letter", art: event.art, title: event.subject, text: event.body, action: "Visit the store" %>
+          <% else %>
+            <%= image_tag image_report_path(@report.slug, event.id, "thumb"), alt: "", loading: "lazy" %>
+          <% end %>
+        </button>
+        <dialog aria-label="<%= event.subject %>">
+          <form method="dialog" data-turbo="false"><button type="submit" class="button small dark">Close ×</button></form>
+          <% if @report.example? %>
+            <%= render "letter", art: event.art, title: event.subject, text: event.body, action: "Visit the store" %>
+          <% else %>
+            <img data-src="<%= image_report_path(@report.slug, event.id, "full") %>" alt="<%= event.subject %>">
+            <details><summary>Read as text</summary><p><%= event.body %></p></details>
+          <% end %>
+        </dialog>
+      <% end %>
+    </section>
+  <% end %>
+  <p hidden data-journeys-target="noEvents">No activity was recorded for this profile during the observation window.</p>
+</section>

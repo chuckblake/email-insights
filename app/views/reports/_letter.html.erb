@@ -1,0 +1,23 @@
+<div class="creative <%= art %>">
+  <div class="sender"><svg viewBox="0 0 32 22" width="24" aria-hidden="true"><path fill="currentColor" d="M0 21 13 0l8 11 3-5 8 15H18l-5-9-5 9z"/></svg>Summit Supply</div>
+  <% if art == "welcome" %>
+    <%= render "reports/alpine" %>
+  <% elsif art == "pack" %>
+    <svg viewBox="0 0 320 237" aria-hidden="true">
+      <path fill="#cfdfbf" d="M0 0h320v237H0z"/>
+      <ellipse cx="161" cy="207" rx="69" ry="9" fill="#9ab08e"/>
+      <g stroke="#183a37" stroke-width="6" stroke-linejoin="round">
+        <rect x="142" y="22" width="36" height="40" rx="12" fill="none"/>
+        <rect x="95" y="41" width="132" height="161" rx="29" fill="#527060"/>
+        <rect x="110" y="45" width="108" height="153" rx="24" fill="#da6d3b"/>
+        <path fill="#ef9250" d="M102 63q0-24 25-24h72q22 0 23 23v21q-50 25-120 4z"/>
+        <rect fill="#f39154" x="121" y="125" width="85" height="62" rx="12"/>
+        <path fill="none" d="M134 78v34m57-34v34m-68 31h82"/>
+      </g>
+      <path fill="#fcdfaa" d="m144 76 15-22 13 15 6-5 6 12z"/>
+    </svg>
+  <% else %>
+    <div class="discount">15%<br>OFF</div>
+  <% end %>
+  <div class="creative-body"><strong><%= title %></strong><span><%= text %></span><em><%= action %></em></div>
+</div>

@@ -10,7 +10,7 @@ class Api::V1::DiscoveryController < Api::V1::BaseController
 
   def show
     render json: {
-      product: "email_insights — Agent-assisted competitive email intelligence that turns permissioned evidence into one human-approved lifecycle experiment each week.",
+      product: "email_insights — A weekly customer journey report with email timelines, screenshots and source-linked findings.",
       version: Api::EndpointCatalog.version,
       authentication: {
         scheme: "Bearer",

@@ -1,0 +1,11 @@
+Write one issue about <%= brand.to_json %>. Return exactly this structure.
+{"title":"...","intro":"...","findings":[{"heading":"...","text":"...","sources":[1,2]}]}
+
+The public title (90 characters) and introduction (240 characters) introduce the scope of the journey.
+Do not reveal private details in the preview. Write one to six short findings for members.
+Use plain English, a specific heading under 90 characters and a paragraph under 650 characters.
+Cite every finding with one or more of the integer event IDs below. Compare profiles and email
+versus website wording where there is corresponding evidence. Describe interruptions explicitly.
+Use "captured" for receipt and distinguish it from sending. No invented timestamps or statistics.
+
+<%= JSON.generate(evidence) %>

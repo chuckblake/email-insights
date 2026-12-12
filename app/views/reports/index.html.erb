@@ -1,0 +1,56 @@
+<% content_for :title, "Email Insights — Weekly customer journey reports" %>
+<section class="wrap hero">
+  <div class="lead">
+    <div class="frequency"><span></span> One new journey every week</div>
+    <h1>What happens<br> after signup?</h1>
+    <p>Follow a brand through different inboxes. See every email, when it arrived, and how the journey changed for each shopper.</p>
+    <div class="buttons">
+      <%= link_to report_path(@reports.first.slug), class: "button" do %>
+        <%= @reports.first.example? ? "Explore the sample" : "Read the latest report" %> <span aria-hidden="true">↗</span>
+      <% end %>
+      <%= link_to "Browse reports", "#reports", class: "quiet" %>
+    </div>
+  </div>
+  <div class="stack" role="img" aria-label="Illustrated sequence of three example Summit Supply emails over seven days">
+    <svg class="trail" viewBox="0 0 600 450" aria-hidden="true"><path d="M-40 340C60 340 60 418 148 405S380 300 512 360 649 188 542 152 497 12 617 38" fill="none" stroke="#8397f3" stroke-width="2" stroke-dasharray="5 6"/></svg>
+    <div class="letter left"><%= render "reports/letter", art: "pack", title: "Still thinking it over?", text: "Your Trail Pack is waiting.", action: "View your cart" %></div>
+    <div class="letter right"><%= render "reports/letter", art: "offer", title: "Last day for 15% off", text: "Your offer ends tonight.", action: "Use my offer" %></div>
+    <div class="letter middle"><%= render "reports/letter", art: "welcome", title: "Welcome to the trail", text: "Take 15% off your first order.", action: "Explore the collection" %></div>
+    <div class="float first"><i></i>Day 1 · Welcome</div>
+    <div class="float last"><i></i>Day 7 · Last call</div>
+  </div>
+</section>
+<section class="archive" id="reports" data-controller="journeys">
+  <div class="wrap">
+    <div class="bar library"><h2>Journey reports</h2>
+      <% if @reports.size > 1 %>
+        <label class="search">⌕ <input type="search" autocomplete="off" placeholder="Search brands" aria-label="Search brands" data-action="input->journeys#search"></label>
+      <% end %>
+    </div>
+    <% @reports.each do |report| %>
+      <%= link_to report_path(report.slug), class: "issue", data: { journeys_target: "issue", brand: report.brand } do %>
+        <div class="cover <%= report.example? ? "sample" : "live" %>">
+          <% if report.example? %>
+            <%= render "reports/alpine" %>
+          <% else %>
+            <span><%= report.brand.first(2).upcase %></span>
+          <% end %>
+        </div>
+        <div class="issue-copy">
+          <div class="issue-meta"><%= report.brand %> <b>·</b> <%= report.example? ? "Fictional sample" : report.published_at.to_date.to_fs(:long) %></div>
+          <h3><%= report.edition["title"] %></h3>
+          <p><%= report.edition["intro"] %></p>
+        </div>
+        <span class="round" aria-hidden="true">↗</span>
+      <% end %>
+    <% end %>
+    <p hidden data-journeys-target="empty">No matching reports. Try a different brand.</p>
+  </div>
+</section>
+<section class="wrap method" id="method">
+  <h2>How it works</h2>
+  <div><h3>One brand, several shoppers</h3><p>We sign up with separate research profiles, then record actions such as viewing a product, leaving a cart or opening an offer.</p></div>
+  <div><h3>A record you can check</h3><p>We line up the emails and page observations. AI drafts the findings, and an editor reviews the evidence before publication. Timing alone can’t prove a trigger.</p></div>
+  <div><h3>Read the full sequence</h3><p>Previews are public. <%= logged_in? ? "Open a report to see the complete timeline." : "Create a free account for the timeline, comparisons and email screenshots." %></p>
+  <% unless logged_in? %><%= link_to "Create free account", new_registration_path, class: "quiet" %><% end %></div>
+</section>

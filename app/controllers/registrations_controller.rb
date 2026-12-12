@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class RegistrationsController < ApplicationController
+  layout "publication"
   require_unauthenticated_access
   before_action :require_open_registrations
 
@@ -17,7 +18,7 @@ class RegistrationsController < ApplicationController
       @form.user.accept_consent(:registration, request: request)
       RegistrationMailer.welcome(@form.user).deliver_later
       start_new_session_for(@form.user)
-      redirect_to root_path, notice: "Account created successfully."
+      redirect_to after_authentication_url, notice: "Account created successfully."
     else
       render :new, status: :unprocessable_content
     end

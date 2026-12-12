@@ -23,6 +23,7 @@ class Account < ApplicationRecord
   has_many :competitor_programs, dependent: :destroy
   has_many :evidence_items, dependent: :destroy
   has_many :weekly_reviews, dependent: :destroy
+  has_many :journey_reports, dependent: :restrict_with_error
 
   validates :name, presence: true
 

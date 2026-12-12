@@ -17,7 +17,7 @@
 # context-independence assertions in the drift-guard spec).
 module Api
   class EndpointCatalog
-    VERSION = "1.0.0"
+    VERSION = "1.1.0"
 
     Endpoint = Data.define(:verb, :path, :summary, :auth, :core) do
       def core? = core
@@ -38,7 +38,23 @@ module Api
       Endpoint.new(
         verb: "GET", path: "/api/v1/me", auth: %i[bearer], core: true,
         summary: "Verify your API key: returns the authenticated user's profile and account."
-      )
+      ),
+      Endpoint.new(verb: "GET", path: "/api/v1/journeys", auth: %i[bearer], core: true,
+        summary: "Staff only. List this account’s weekly issues and release states."),
+      Endpoint.new(verb: "POST", path: "/api/v1/journeys", auth: %i[bearer], core: false,
+        summary: "Staff only. Reserve a Monday with brand and week_of (YYYY-MM-DD)."),
+      Endpoint.new(verb: "GET", path: "/api/v1/journeys/:id", auth: %i[bearer], core: false,
+        summary: "Staff only. Review profiles, scrubbed evidence, screenshots and edition."),
+      Endpoint.new(verb: "PATCH", path: "/api/v1/journeys/:id", auth: %i[bearer], core: false,
+        summary: "Staff only. Reschedule week_of or correct draft edition (title, intro, findings with heading, text and sources)."),
+      Endpoint.new(verb: "POST", path: "/api/v1/journeys/:id/profile", auth: %i[bearer], core: false,
+        summary: "Staff only. Supply a public label. The receiving address is returned once."),
+      Endpoint.new(verb: "POST", path: "/api/v1/journeys/:id/event", auth: %i[bearer], core: false,
+        summary: "Staff only. Supply profile_id, kind (registration, browse, cart, click, website, gap), subject, body and ISO occurred_at."),
+      Endpoint.new(verb: "POST", path: "/api/v1/journeys/:id/transition", auth: %i[bearer], core: false,
+        summary: "Staff only. Set operation to generate, approve, publish, withdraw, reopen or render."),
+      Endpoint.new(verb: "GET", path: "/api/v1/journeys/:id/image/:event_id", auth: %i[bearer], core: false,
+        summary: "Staff only. Review a scrubbed email screenshot as JPEG.")
     ].freeze
 
     AUTH_VALUES = [%i[bearer], %i[none]].freeze
@@ -58,7 +74,7 @@ module Api
           info: {
             title: "email_insights API",
             version: version,
-            description: "Agent-assisted competitive email intelligence that turns permissioned evidence into one human-approved lifecycle experiment each week."
+            description: "A weekly customer journey report with email timelines, screenshots and source-linked findings."
           },
           servers: [{ url: "/" }],
           paths: openapi_paths,
@@ -72,10 +88,14 @@ module Api
         all.each_with_object({}) do |endpoint, paths|
           openapi_path = endpoint.path.gsub(/:(\w+)/, '{\1}')
           operation = {
+            operationId: [endpoint.verb.downcase, *endpoint.path.split("/").reject { |part| part.empty? || part.start_with?(":") }].join("_"),
+            responses: { "200" => { description: endpoint.path.include?("/image/") ? "Private JPEG" : "Success" } },
             summary: endpoint.summary,
             description: endpoint.summary,
             security: openapi_security_for(endpoint.auth)
           }
+          body = Api::JourneyContract.body_for(endpoint)
+          operation[:requestBody] = body if body
           params = openapi_path_parameters(endpoint.path)
           operation[:parameters] = params if params.any?
 

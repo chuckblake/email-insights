@@ -52,13 +52,14 @@
       <p><%= link_to "Create an account", new_registration_path, class: "text-primary hover:underline" %></p>
     </div>
 
-    <%# OAuth buttons %>
+    <% if Rails.application.credentials.dig(:google, :client_id) || Rails.application.credentials.dig(:linkedin, :client_id) %>
     <div class="mt-6 border-t border-border pt-4">
       <p class="text-center text-sm text-muted-foreground mb-3">Or sign in with</p>
       <div class="flex gap-3">
-        <%= button_to "Google", "/auth/google_oauth2", method: :post, class: "flex-1 bg-secondary text-secondary-foreground py-2 px-4 rounded-md hover:opacity-90 text-center cursor-pointer" %>
-        <%= button_to "LinkedIn", "/auth/linkedin", method: :post, class: "flex-1 bg-secondary text-secondary-foreground py-2 px-4 rounded-md hover:opacity-90 text-center cursor-pointer" %>
+        <%= button_to "Google", "/auth/google_oauth2", method: :post, class: "flex-1 bg-secondary text-secondary-foreground py-2 px-4 rounded-md hover:opacity-90 text-center cursor-pointer" if Rails.application.credentials.dig(:google, :client_id) %>
+        <%= button_to "LinkedIn", "/auth/linkedin", method: :post, class: "flex-1 bg-secondary text-secondary-foreground py-2 px-4 rounded-md hover:opacity-90 text-center cursor-pointer" if Rails.application.credentials.dig(:linkedin, :client_id) %>
       </div>
     </div>
+    <% end %>
   </div>
 </div>

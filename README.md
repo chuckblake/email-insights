@@ -1,6 +1,8 @@
 # EmailInsights
 
-Email Insights runs the human-in-the-loop **Monday Experiment**: staff turn permissioned competitor-email evidence into one qualified, customer-specific lifecycle experiment or an explicit quiet week. Start with the [product contract](docs/email-insights/product-contract.md) and use the [concierge operations runbook](docs/email-insights/operations.md) for onboarding, weekly delivery, decision capture, and pilot evaluation.
+Email Insights publishes one reviewed customer journey each week. Readers can preview issues and register free for the interactive inbox timeline, source-linked findings and email screenshots. The [publication guide](docs/email-insights/publication.md) covers Postmark, agent access, model configuration and scheduling. A fictional sample is available at `/reports/summit-supply`.
+
+The separate **Monday Experiment** remains available to staff. In that workflow, staff turn permissioned competitor-email evidence into one qualified, customer-specific lifecycle experiment or an explicit quiet week. Start with the [product contract](docs/email-insights/product-contract.md) and use the [concierge operations runbook](docs/email-insights/operations.md) for onboarding, weekly delivery, decision capture, and pilot evaluation.
 
 ## Setup
 
