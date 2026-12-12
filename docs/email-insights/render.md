@@ -1,6 +1,6 @@
 # Deploy Email Insights on Render
 
-The [Blueprint](../../render.yaml) defines a single Docker web service and a private PostgreSQL 17 database in Ohio. Both use paid plans. Review the estimated invoice in Render before approving creation. Automatic deploys are off. This configuration reads `main`. Merge the reviewed changes there before the first sync.
+The [Blueprint](../../render.yaml) defines a single Docker web service and a private PostgreSQL 17 database in Ohio. The web service has 1 CPU and 2 GB of RAM for Rails and Chromium. PostgreSQL starts with 256 MB of RAM and 1 GB of storage. Monitor growth as screenshots accumulate. Both use paid plans. Review the estimated invoice in Render before approving creation. Automatic deploys are off. This configuration reads `main`. Merge the reviewed changes there before the first sync.
 
 ## Before the first deploy
 
