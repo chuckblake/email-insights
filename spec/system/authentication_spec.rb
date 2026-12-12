@@ -7,7 +7,7 @@ RSpec.describe "Authentication", type: :system do
     visit new_session_path
 
     # Toggle from magic link to password form
-    click_link "Use password instead"
+    click_button "Use password instead"
 
     # Scope to the password form to avoid ambiguous "Email" matches
     within("[data-signin-toggle-target='password']") do

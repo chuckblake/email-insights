@@ -86,6 +86,7 @@ module Filterable
       declarations.each do |column, type|
         raise ArgumentError, "Unsupported filter type #{type.inspect} for #{column.inspect}" unless %i[enum boolean array date_range scope].include?(type)
         next if type == :scope
+        next unless table_ready?
         next if column_names.include?(column.to_s)
 
         raise ArgumentError, "Unknown filterable column #{column.inspect} for #{name}"

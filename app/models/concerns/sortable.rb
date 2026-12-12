@@ -146,6 +146,7 @@ module Sortable
     end
 
     def validate_sort_column!(column_name, sort_key)
+      return unless table_ready?
       return if column_names.include?(column_name)
 
       raise ArgumentError, "Unknown sortable column #{column_name.inspect} for #{name} (sort key #{sort_key.inspect})"
@@ -156,6 +157,7 @@ module Sortable
       raise ArgumentError, "Unknown sortable association #{declaration.fetch(:join).inspect} for #{name} (sort key #{sort_key.inspect})" unless reflection
 
       column_name = declaration.fetch(:column)
+      return unless reflection.klass.table_ready?
       return if reflection.klass.column_names.include?(column_name)
 
       raise ArgumentError,
