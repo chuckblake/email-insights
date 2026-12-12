@@ -10,7 +10,7 @@ last_updated: 2026-12-12
 
 Background jobs use SolidQueue with PostgreSQL as the queue backend. Workers and dispatchers run in a separate process started by `bin/dev` (via Procfile) or directly with `bin/jobs`.
 
-The [Render Blueprint](email-insights/render.md) runs the scheduler and one worker inside Puma. It selects `config/queue_render.yml` and limits concurrent browser jobs to one. The separate worker settings below describe the default deployment.
+The [Render shared deployment](email-insights/render.md) runs the scheduler and one worker inside Puma. It selects `config/queue_render.yml` and limits concurrent browser jobs to one. The separate worker settings below describe the default deployment.
 
 ## Queue Configuration
 

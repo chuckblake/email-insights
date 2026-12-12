@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Rails migrations require session advisory locks. Never fall back to PgBouncer.
+export DATABASE_URL="${DIRECT_DATABASE_URL:?Set the direct app URL before running migrations}"
+exec bin/rails db:prepare

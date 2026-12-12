@@ -1,10 +1,10 @@
 # One in-process supervisor. Serialize browser jobs independently of web requests.
 production:
   dispatchers:
-    - polling_interval: 1
+    - polling_interval: 2
       batch_size: 100
   workers:
     - queues: "*"
       threads: 1
       processes: 1
-      polling_interval: 0.5
+      polling_interval: 1
