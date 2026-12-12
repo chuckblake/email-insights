@@ -73,7 +73,7 @@ jobs:
         run: bin/rubocop -f github
 
       - name: Lint ERB templates
-        run: npx @herb-tools/linter
+        run: bin/herb
 
       - name: Lint docs/solutions frontmatter
         run: bin/lint-solutions
