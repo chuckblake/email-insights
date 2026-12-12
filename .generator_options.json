@@ -6,7 +6,8 @@
   "options": {
     "app_demo": true,
     "skip_ai_system": false,
-    "docker": false,
+    "infrastructure": "render-shared",
+    "docker": true,
     "kamal": false,
     "sqlite": false
   }

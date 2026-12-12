@@ -42,22 +42,21 @@ production:
   primary: &primary_production
     <<: *default
     url: <%= ENV["DATABASE_URL"] %>
+    # Runtime connections use transaction pooling. db:prepare uses a direct URL.
+    prepared_statements: false
+    pool: <%= ENV.fetch("PRIMARY_POOL", 5).to_i %>
   cache:
     <<: *primary_production
     database_tasks: false
-    url: <%= ENV["DATABASE_URL"] %>
-    migrations_paths: db/cache_migrate
+    pool: 2
   queue:
     <<: *primary_production
     database_tasks: false
-    url: <%= ENV["DATABASE_URL"] %>
-    pool: <%= ENV.fetch("SOLID_QUEUE_POOL", 10).to_i %>
-    migrations_paths: db/queue_migrate
+    pool: <%= ENV.fetch("SOLID_QUEUE_POOL", 5).to_i %>
   cable:
     <<: *primary_production
     database_tasks: false
-    url: <%= ENV["DATABASE_URL"] %>
-    migrations_paths: db/cable_migrate
+    pool: 2
 
 preview:
   primary: &primary_preview
