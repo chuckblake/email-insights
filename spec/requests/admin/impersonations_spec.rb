@@ -75,7 +75,7 @@ RSpec.describe "Admin::Impersonations", type: :request do
       post admin_test_as_new_user_path
       get root_path
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Sign In")
+      expect(response.body).to include("Sign in")
       expect(response.body).not_to include("Signed in as")
     end
   end

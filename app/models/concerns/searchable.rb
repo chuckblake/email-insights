@@ -55,6 +55,7 @@ module Searchable
 
     def validate_searchable_columns!(columns)
       columns.each do |column|
+        next unless table_ready?
         next if column_names.include?(column.to_s)
 
         raise ArgumentError, "Unknown searchable column #{column.inspect} for #{name}"
@@ -67,6 +68,7 @@ module Searchable
         raise ArgumentError, "Unknown searchable association #{assoc.inspect} for #{name}" unless reflection
 
         Array(cols).each do |column|
+          next unless reflection.klass.table_ready?
           next if reflection.klass.column_names.include?(column.to_s)
 
           raise ArgumentError, "Unknown searchable association column #{column.inspect} for #{reflection.klass.name}"

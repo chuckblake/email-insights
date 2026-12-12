@@ -17,12 +17,12 @@
 
     <div data-controller="reveal" data-reveal-default-value="overview">
       <div class="flex gap-2 mb-4">
-        <a href="#" id="reveal-tab-overview" class="admin-button admin-button--primary admin-button--sm"
-           data-action="click->reveal#match" data-reveal-match-param="overview">Overview</a>
+        <button type="button" id="reveal-tab-overview" class="admin-button admin-button--primary admin-button--sm"
+                data-action="click->reveal#match" data-reveal-match-param="overview">Overview</button>
         <button id="reveal-tab-settings" class="admin-button admin-button--secondary admin-button--sm"
                 data-action="click->reveal#match" data-reveal-match-param="settings">Settings</button>
-        <a href="#" id="reveal-tab-danger" class="admin-button admin-button--secondary admin-button--sm"
-           data-action="click->reveal#match" data-reveal-match-param="danger">Danger Zone</a>
+        <button type="button" id="reveal-tab-danger" class="admin-button admin-button--secondary admin-button--sm"
+                data-action="click->reveal#match" data-reveal-match-param="danger">Danger Zone</button>
       </div>
 
       <div id="reveal-panel-overview" data-reveal-target="content" data-reveal-match-value="overview"

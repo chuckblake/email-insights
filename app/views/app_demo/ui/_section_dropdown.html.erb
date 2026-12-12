@@ -17,11 +17,11 @@
             <%= admin_icon(:chevron_down, size: "w-4 h-4 ml-1") %>
           </button>
           <div data-dropdown-target="menu" class="hidden absolute left-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
-            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Edit</a>
-            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Duplicate</a>
-            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Archive</a>
+            <button type="button" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left cursor-pointer">Edit</button>
+            <button type="button" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left cursor-pointer">Duplicate</button>
+            <button type="button" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left cursor-pointer">Archive</button>
             <div class="border-t border-gray-100 my-1"></div>
-            <a href="#" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Delete</a>
+            <button type="button" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50 w-full text-left cursor-pointer">Delete</button>
           </div>
         </div>
       </div>
@@ -35,19 +35,19 @@
             <%= admin_icon(:chevron_down, size: "w-4 h-4 ml-1") %>
           </button>
           <div data-dropdown-target="menu" class="hidden absolute left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
-            <a href="#" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+            <button type="button" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left cursor-pointer">
               <%= admin_icon(:download, size: "w-4 h-4 text-gray-400") %>
               Export CSV
-            </a>
-            <a href="#" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+            </button>
+            <button type="button" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left cursor-pointer">
               <%= admin_icon(:edit, size: "w-4 h-4 text-gray-400") %>
               Bulk Edit
-            </a>
+            </button>
             <div class="border-t border-gray-100 my-1"></div>
-            <a href="#" class="flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+            <button type="button" class="flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 w-full text-left cursor-pointer">
               <%= admin_icon(:delete, size: "w-4 h-4") %>
               Delete Selected
-            </a>
+            </button>
           </div>
         </div>
       </div>
@@ -60,9 +60,9 @@
             <%= admin_icon(:dots, size: "w-5 h-5") %>
           </button>
           <div data-dropdown-target="menu" class="hidden absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
-            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">View</a>
-            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Edit</a>
-            <a href="#" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Delete</a>
+            <button type="button" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left cursor-pointer">View</button>
+            <button type="button" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full text-left cursor-pointer">Edit</button>
+            <button type="button" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50 w-full text-left cursor-pointer">Delete</button>
           </div>
         </div>
       </div>
