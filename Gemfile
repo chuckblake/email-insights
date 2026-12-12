@@ -58,7 +58,7 @@ gem "omniauth-google-oauth2", "~> 1.2"
 
 # Active Storage
 gem "image_processing"                 # uses vips — ensure libvips installed in all environments
-gem "ferrum", "~> 0.17.2", require: false
+gem "ferrum", "~> 1.0.0", require: false
 gem "aws-sdk-s3", require: false       # S3-compatible (Cloudflare R2)
 
 # Error tracking & monitoring
