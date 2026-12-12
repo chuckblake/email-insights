@@ -2,6 +2,7 @@
 <div class="min-h-screen flex items-center justify-center bg-background">
   <div class="w-full max-w-md p-8 bg-card rounded-lg shadow-md">
     <h1 class="text-2xl font-bold text-center mb-6">Create Account</h1>
+    <p class="intro">Get the full timeline and every email in each report. Membership is free for now.</p>
 
     <%= form_with model: @form, url: registration_path, scope: :registration_form, class: "space-y-4" do |f| %>
       <% if @form.errors.any? %>

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class SessionsController < ApplicationController
+  layout "publication"
   allow_unauthenticated_access only: [:destroy, :send_magic_link, :magic_login]
   require_unauthenticated_access only: [:new, :create]
 

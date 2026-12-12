@@ -6,7 +6,7 @@ This file provides guidance to Codex and other `AGENTS.md`-aware coding agents w
 
 email_insights is a Rails 8 application built with Hotwire, Stimulus, Tailwind CSS, PostgreSQL, and SolidQueue for background processing.
 
-Agent-assisted competitive email intelligence that turns permissioned evidence into one human-approved lifecycle experiment each week.
+Email Insights publishes a reviewed customer journey every week. Readers register free for the timeline, findings and private screenshots. See [publication](docs/email-insights/publication.md) and [Render setup](docs/email-insights/render.md). The Monday Experiment workflow remains available to staff.
 
 ## Conventions & Skills
 

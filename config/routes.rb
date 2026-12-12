@@ -39,6 +39,7 @@ Rails.application.routes.draw do
 
   namespace :webhooks do
     post "stripe", to: "stripe#create"
+    post "postmark", to: "postmark#create"
   end
 
   # Admin
@@ -147,6 +148,14 @@ Rails.application.routes.draw do
     namespace :v1 do
       get "/", to: "discovery#show", as: :root
       get "openapi", to: "openapi#show"
+      resources :journeys, only: [:index, :show, :create, :update] do
+        member do
+          post :profile
+          post :event
+          post :transition
+          get "image/:event_id", action: :image, as: :image
+        end
+      end
       resource :me, only: [:show], controller: "me"
     end
   end
@@ -173,5 +182,8 @@ Rails.application.routes.draw do
     get "up/identity" => "app_identity#show"
   end
 
-  root "site#index"
+  resources :reports, param: :slug, only: [:index, :show] do
+    get "messages/:event_id/:size", on: :member, action: :image, as: :image, constraints: { size: /full|thumb/ }
+  end
+  root "reports#index"
 end

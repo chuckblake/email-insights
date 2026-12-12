@@ -17,7 +17,7 @@ class LlmsController < ApplicationController
     <<~TXT
       # email_insights
 
-      > Agent-assisted competitive email intelligence that turns permissioned evidence into one human-approved lifecycle experiment each week.
+      > A weekly customer journey report with email timelines, screenshots and source-linked findings.
 
       ## API
 

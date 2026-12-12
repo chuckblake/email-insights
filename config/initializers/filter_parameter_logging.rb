@@ -5,3 +5,8 @@ Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn,
   :cvv, :card_number, :authorization
 ]
+
+# Postmark sends raw mail as top-level JSON. Keep its payload out of request logs.
+Rails.application.config.filter_parameters += [
+  /\A(?:From.*|To.*|Cc.*|Bcc.*|OriginalRecipient|ReplyTo|Subject|MessageID|MailboxHash|Headers|Attachments|HtmlBody|TextBody|StrippedTextReply|RawEmail|body|subject)\z/i
+]

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Bootstrap a fresh developer checkout. Re-running preserves existing databases.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if (( $# > 1 )) || [[ -n "${1:-}" && "$1" != --runtime-ready ]]; then
+  echo "Usage: bin/setup-builder" >&2
+  exit 2
+fi
+if [[ -n "${DATABASE_URL:-}" || "${RAILS_ENV:-development}" != development ]]; then
+  echo "Run from a development shell with DATABASE_URL unset." >&2
+  exit 1
+fi
+case "${PGHOST:-}" in
+  ""|/*|localhost|127.0.0.1|::1) ;;
+  *) echo "Expected local PostgreSQL. Check PGHOST." >&2; exit 1 ;;
+esac
+
+if command -v mise >/dev/null 2>&1 && [[ "${1:-}" != --runtime-ready ]]; then
+  mise install
+  exec mise exec -- bin/setup-builder --runtime-ready
+fi
+ruby -e 'abort "Install Ruby #{File.read(".ruby-version").strip} first." unless RUBY_VERSION == File.read(".ruby-version").strip'
+pg_isready -d postgres || { echo "Start PostgreSQL before running setup." >&2; exit 1; }
+if [[ "$(psql -XAtd postgres -c "SELECT name FROM pg_available_extensions WHERE name = 'vector'")" != vector ]]; then
+  echo "Install pgvector on the local PostgreSQL server first." >&2
+  exit 1
+fi
+
+bundler_version=$(awk '/^BUNDLED WITH/{getline; print $1}' Gemfile.lock)
+gem list -i bundler -v "$bundler_version" >/dev/null || gem install bundler -v "$bundler_version" --no-document
+bundle check || bundle install
+RAILS_ENV=development bin/rails db:prepare tailwindcss:build
+RAILS_ENV=test bin/rails db:prepare
+bin/terminal-suite spec/services/journeys spec/requests/journey_publication_spec.rb spec/requests/api
+bundle exec ruby -rferrum -e 'browser = Ferrum::Browser.new(timeout: 15)
+  begin
+    abort "Browser capture failed" if browser.screenshot(encoding: :base64).empty?
+  ensure
+    browser.quit
+  end'
+if command -v overmind >/dev/null && command -v tmux >/dev/null; then
+  echo "Ready. Run bin/dev and open /reports/summit-supply."
+else
+  echo "Install Overmind and tmux for bin/dev or use bin/rails server and bin/jobs separately."
+fi

@@ -1,12 +1,54 @@
-# .claude/cb.yml — per-repo cb workflow config (committed; NO secrets here).
-# Secrets (e.g. LINEAR_API_KEY) live in ~/.claude/cb.env (global, gitignored).
-# Run /cb:init to re-detect any of these, or edit directly.
-project:   { key: EMA }
-backlog:   { backend: markdown, dir: backlog }  # linear | markdown | none
-worktree:  { tool: plain, base: main }          # plain | rails | superset | none
-worklog:   { enabled: false }                   # set dest: <path> when enabling
+# Shared project policy. Resolve the vault on each machine using cb's local config.
+project: { key: EMA }
+backlog:
+  backend: markdown
+  dir: "${vault}/cb-dev/email-insights/backlog"
+  statuses: [todo, shape, planning, in-progress, in-review, blocked, needs_attention, needs_input, done, canceled, archived]
+  frontmatter:
+    type: backlog-issue
+    project: email-insights
+    entity: email-insights
+    keywords: [backlog, development, email-insights]
+vault: { dir: "${vault}/cb-dev/email-insights" }
+worktree: { tool: plain, base: main, open: none }
+worklog: { enabled: true, dest: "${vault}/worklogs" }
+timing: { enabled: true, dest: "${vault}/cb-dev/email-insights/logs" }
 conventions: { enabled: true }
-ci:        { provider: github }                 # github | none
-ship:      { mode: pr }                         # pr | local-merge. pr = cb:done pushes the feature branch and opens a PR; never merges to main locally.
+ci: { provider: github, lint: { command: "bin/rubocop && bin/lint-solutions && bin/index-solutions --check" } }
+ship: { mode: pr }
 reporting: { notion: { enabled: false } }
-hooks:     { branch_guard: true, worklog_stop: true }
+hooks: { branch_guard: true, worklog_stop: true }
+
+runner:
+  schema_version: 1
+  enabled: false
+  base_branch: main
+  merge_method: squash
+  command_timeout: 3600
+  authority:
+    repository_id: chuckblake-email-insights
+    authority_id: 7020edf6-c375-43ab-a830-61f6a84b60dc
+    remote: origin
+  paths:
+    vault_dir: "~/.local/share/cb/runs/email-insights"
+  gate_policy:
+    lanes:
+      default: light
+      full_areas: [auth, payments, security, data, migrations]
+    independent_tests: true
+    required_checks:
+      rubocop: [bin/rubocop]
+      lint_solutions: [bin/lint-solutions]
+      index_solutions: [bin/index-solutions, --check]
+      suite: [bin/terminal-suite]
+    autofix:
+      rubocop: [bin/rubocop, -a]
+    reusable_checks: [rubocop, lint_solutions, index_solutions, suite]
+    reuse_ignore_paths:
+      suite: ["plans/**", "docs/learnings/**", "docs/pitfalls/**"]
+      rubocop: ["**/*.md"]
+    required_knowledge: []
+    remote_checks: [scan_ruby, scan_js, lint, test]
+    ci_provider: github
+    ui_required: false
+    custom_gates: []

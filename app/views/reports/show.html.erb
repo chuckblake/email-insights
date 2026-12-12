@@ -1,0 +1,41 @@
+<% content_for :title, "#{@report.brand} — Email Insights" %>
+<article class="wrap reader" data-controller="journeys">
+  <%= link_to "← All reports", root_path(anchor: "reports"), class: "back" %>
+  <div class="issue-meta"><%= @report.brand %> <b>·</b> <%= @report.example? ? "Fictional sample" : @report.published_at.to_date.to_fs(:long) %></div>
+  <h1><%= @report.edition["title"] %></h1>
+  <p class="deck"><%= @report.edition["intro"] %></p>
+  <div class="stats">
+    <div><strong><%= @messages.size %></strong> emails captured</div>
+    <div><strong><%= @profiles.size %></strong> profiles</div>
+    <div><strong><%= pluralize(@day_count, "day") %></strong> from first to last event</div>
+  </div>
+  <% if @member %>
+    <%= render "timeline" %>
+    <section class="observations">
+      <h2>What stood out</h2>
+      <% @report.edition["findings"].each do |finding| %>
+        <section class="finding">
+          <h3><%= finding["heading"] %></h3><p><%= finding["text"] %></p>
+          <div class="sources">
+            <% finding["sources"].each do |id| %>
+              <% event = @events.find { |item| item.id == id } %>
+              <%= link_to "##{id} · #{event.subject}", "#event-#{id}", data: { action: "journeys#locate" } %>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+    </section>
+    <%= render "messages" %>
+  <% else %>
+    <section class="gate">
+      <h2>Read the full journey</h2>
+      <p>Compare <%= @profiles.size %> shopper profiles, trace each observation to its source and see the emails in the order they arrived.</p>
+      <% if logged_in? %>
+        <%= link_to "View membership", settings_billing_path, class: "button" %>
+      <% else %>
+        <%= link_to "Create a free account", new_registration_path, class: "button" %>
+        <%= link_to "Already a member? Sign in", new_session_path, class: "quiet" %>
+      <% end %>
+    </section>
+  <% end %>
+</article>

@@ -12,7 +12,7 @@ Rails.application.configure do
   # SolidQueue writes to the `queue` database connection defined in
   # config/database.yml. This keeps queue-table row churn off the primary
   # database and lets the queue pool be sized independently of the web pool.
-  config.solid_queue.connects_to = { database: { writing: :queue } }
+  config.solid_queue.connects_to = { database: { writing: :queue } } unless Rails.env.test?
 
   # Staging queue isolation.
   # Staging and production sometimes share the same database (PR previews,

@@ -1,0 +1,20 @@
+<svg viewBox="0 0 420 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path fill="#ffb876" d="M0 0h420v300H0z"/>
+  <circle cx="283" cy="88" r="58" fill="#fff3b4"/>
+  <path fill="#ffda96" d="M-8 78h147l-31-6H78l-24-8-22 3-40-12zm428 6h-91l22-3 12-6 18 1 25-7h14z"/>
+  <path fill="#ed8056" d="M0 110 49 92l38 13 29-7 46 23 56-6 23 12 38-16 21-1 39-20 40 9 41-30v231H0z"/>
+  <path fill="#bf5150" d="M0 175 43 135l35 6 46-43 16 2 49-54 28 42 12-7 47 61 30-18 31 10 36-33 18 6 29-11v204H0z"/>
+  <path fill="#ffe4b6" d="m124 98 16 2 49-54 28 42 12-7 27 35-20-12-7-14-10 12-20-14-9-23-11 29-6-13-28 36-4-11-38 20z"/>
+  <path fill="#753d58" d="m0 166 64-39 51 31 24-11 53-30 43 43 42-16 67 19 76-55v192H0z"/>
+  <path fill="#303957" d="M0 128c63 17 92 63 153 62l46 7c48 14 132 3 221-51v154H0z"/>
+  <path fill="#fcac72" d="M203 199q30 4 81 1l-60 9q-10 5 47 12c50 10-110 26-36 38l-47 1c-71-12 127-33 46-37q-85-9-31-13l36-7Z"/>
+  <path fill="#102f40" d="M0 158q109 125 229 96c70-22 90 6 191-85v131H0z"/>
+  <% [0, 1].each do |side| %>
+    <g fill="#102f40" transform="<%= side.zero? ? 'translate(3 0)' : 'translate(415 9) scale(-1 1)' %>">
+      <% [115, 153, 103, 83, 107, 55, 68, 56, 43, 31, 29].each_with_index do |height, i| %>
+        <path transform="translate(<%= i * 16 %> <%= 195 + i * 7 %>) scale(<%= height / 100.0 %>)" d="M0-100-12-62-6-64-17-41-10-44-23-13-13-16-27 9H27L14-16 24-13 11-44 17-41 7-64 12-62Z"/>
+      <% end %>
+    </g>
+  <% end %>
+  <path fill="none" stroke="#582e45" stroke-width="2.6" stroke-linecap="round" d="M73 46q7 0 9 5 2-6 8-7m4-14q6 0 8 4 3-5 8-5"/>
+</svg>

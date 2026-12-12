@@ -1,0 +1,30 @@
+<section class="sequence">
+  <h2>Inbox by day</h2>
+  <p>Each circle counts emails captured that day. Select one to find the first message in the sequence.</p>
+  <% groups = @messages.group_by { |event| [event.journey_profile, event.occurred_at.in_time_zone(JourneyReport::ZONE).to_date] } %>
+  <% dates = @day_count > 31 ? @dates.uniq.sort : @days.to_a %>
+  <div class="matrix" tabindex="0" role="region" aria-label="Email timeline by profile">
+    <table>
+      <thead><tr><th scope="col">Profile</th><% dates.each do |date| %><th scope="col"><%= date.strftime("%b %-d") %></th><% end %></tr></thead>
+      <tbody>
+        <% @profiles.each_with_index do |profile, index| %>
+          <tr class="tone-<%= index % 4 %>">
+            <th scope="row"><i></i><%= profile.label %></th>
+            <% dates.each do |date| %>
+              <% emails = groups[[profile, date]] %>
+              <td>
+                <% if emails %>
+                  <%= link_to emails.size, "#event-#{emails.first.id}", data: { action: "journeys#locate" },
+                    aria: { label: "#{profile.label}, #{date}, #{pluralize(emails.size, 'message')}" } %>
+                <% else %>
+                  <span aria-label="No messages captured">·</span>
+                <% end %>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <p class="note"><%= @days.min.to_fs(:long) %> – <%= @days.max.to_fs(:long) %> · New York time<%= " · Only dates with recorded activity shown" if @day_count > 31 %>. An empty day means no email was captured.</p>
+</section>

@@ -1,12 +1,14 @@
 # CLAUDE.md
 
+@AGENTS.md
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project Overview
 
 email_insights is a Rails 8 application built with Hotwire, Stimulus, Tailwind CSS, PostgreSQL, and SolidQueue for background processing.
 
-Agent-assisted competitive email intelligence that turns permissioned evidence into one human-approved lifecycle experiment each week.
+Email Insights publishes a reviewed customer journey every week. Readers register free for the timeline, findings and private screenshots. See [publication](docs/email-insights/publication.md) and [Render setup](docs/email-insights/render.md). The Monday Experiment workflow remains available to staff.
 
 ## Engineering Principles
 

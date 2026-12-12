@@ -29,3 +29,7 @@ production:
   # sitemap_generation:
   #   class: SitemapGenerationJob
   #   schedule: "0 4 * * *"
+
+  journey_publication:
+    class: JourneyPublicationJob
+    schedule: "*/15 * * * *"

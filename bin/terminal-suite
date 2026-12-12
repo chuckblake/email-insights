@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# bin/agent-rspec reads the isolated test DB name from bin/worktree-env.
+# A shell-level URL would override it and could target the development database.
+unset DATABASE_URL
+export RAILS_ENV=test
+if (( $# > 0 )); then
+  exec bin/agent-rspec run "$@"
+fi
+exec bin/agent-rspec suite
