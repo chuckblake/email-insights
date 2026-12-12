@@ -60,6 +60,27 @@ RSpec.describe "Journey publication", type: :request do
     expect(report.reload).to be_draft
   end
 
+  describe "GET /" do
+    it "shows the public cover and takes a new reader to the latest published report" do
+      email = receive_email
+      email.create_frame!(thumbnail: "small", screenshot: "large")
+      draft_with(email)
+      transition("approve")
+      JourneyPublicationJob.perform_now
+
+      get root_path
+      expect(response.body).to include("A first offer", "Fictional sample")
+      expect(response.body).not_to include("First discount", address, image_report_path(report.slug, email.id, "thumb"))
+      post start_registration_path, params: { email_address: "latest@example.com" }
+      follow_redirect!
+      post registration_path, params: { registration_form: {
+        first_name: "New", last_name: "Reader", email_address: "latest@example.com",
+        password: "uncommon-test-password", password_confirmation: "uncommon-test-password"
+      } }
+      expect(response).to redirect_to(report_path(report.slug))
+    end
+  end
+
   describe "GET /reports/summit-supply" do
     it "keeps the evidence out of the anonymous HTML and returns a new reader to the report" do
       get root_path

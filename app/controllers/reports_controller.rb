@@ -8,7 +8,8 @@ class ReportsController < ApplicationController
 
   def index
     @reports = JourneyReport.published.order(published_at: :desc).to_a
-    @reports << Journeys::Example.new
+    @sample = Journeys::Example.new
+    @reports << @sample
   end
 
   def show

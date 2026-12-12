@@ -24,7 +24,9 @@ Rails.application.routes.draw do
       get :magic_login
     end
   end
-  resource :registration, only: [:new, :create]
+  resource :registration, only: [:new, :create] do
+    post :start
+  end
   resources :passwords, param: :token
   get "auth/:provider/callback", to: "omniauth_sessions#create"
   get "auth/failure", to: "omniauth_sessions#failure"
