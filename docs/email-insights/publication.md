@@ -21,7 +21,7 @@ Use a dedicated staff user in the editorial account. Issue its revocable API key
 | GET | /journeys | List release dates and states |
 | POST | /journeys | Supply `brand` and Monday `week_of` as YYYY-MM-DD |
 | GET | /journeys/:id | Inspect the profiles, scrubbed event list, private screenshot paths and edition |
-| POST | /journeys/:id/profile | Supply a public `label`. Save the one-time address in restricted agent storage |
+| POST | /journeys/:id/profile | Supply a public `label`. Save the one-time address in restricted agent storage. A 409 `Could not allocate a tracking address. Try again.` means 100 drawn addresses were taken; repeat the request |
 | POST | /journeys/:id/event | Supply `profile_id`, `kind`, `subject`, `occurred_at` with time zone, and optional `body` |
 | GET | /journeys/:id/image/:event_id | Download a private JPEG for editorial review |
 | PATCH | /journeys/:id | Change `week_of` or supply a complete corrected draft `edition` with title, intro and findings |
@@ -57,10 +57,12 @@ Each signup and browsing action is carried out separately by an operator or an a
 
 Postmark receives the original mail. The Rails app uses a digest of the envelope recipient to route each delivery and a digest of the profile and message ID to suppress retries. Unknown recipients are acknowledged and ignored. The recorded time is the first successful webhook receipt, not the sender's clock.
 
+Every issued address stays reserved permanently, across all accounts, so it is never assigned to another profile. The `journey_address_reservations` table holds only the address digest, with no link to a profile, report or account. A reservation survives profile deletion, report deletion and withdrawal. Provisioning also skips a digest held by a live profile without a reservation. The reservation migration reserved the digests of the profiles that existed when it ran. Addresses whose profiles were deleted before then cannot be reconstructed. The migration cannot be rolled back, and a code rollback keeps the table.
+
 The parser keeps scrubbed text and rebuilds a restricted subset of HTML. It removes attachments, recipient fields, tracking links, executable markup, remote assets and message headers. Images may appear as alt text. Screen captures show that cleaned version, with a 12,000-pixel height limit. Original creative fidelity is lower for image-only campaigns. Do not publish a report until a reviewer has checked personal details, coupon codes and every visible claim. Sender-provided prose may still contain identifying information.
 
 The model receives profile labels, observed activity and up to 1,200 characters per event. The application computes the timeline from the snapshot and rejects unknown citations. The editorial API returns all current evidence for review. Do not expose its credentials to reader clients.
 
 ## Verification
 
-Run `bin/agent-rspec run spec/requests/journey_publication_spec.rb spec/services/journeys spec/system/journey_reader_spec.rb`. Before launch, send two test messages to a disposable research profile, retry one delivery, confirm two private captures and inspect the first real model draft. Test a scheduled release and withdrawal before onboarding a brand.
+Run `bin/agent-rspec run spec/models/journey_profile_spec.rb spec/requests/journey_publication_spec.rb spec/services/journeys spec/system/journey_reader_spec.rb`. Before launch, send two test messages to a disposable research profile, retry one delivery, confirm two private captures and inspect the first real model draft. Test a scheduled release and withdrawal before onboarding a brand.
