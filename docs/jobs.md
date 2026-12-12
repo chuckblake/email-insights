@@ -3,12 +3,14 @@ title: Job Queue Architecture
 description: SolidQueue configuration, job inventory, and error handling patterns
 category: application
 applies_to: [rails, background-jobs, solid-queue, infrastructure]
-last_updated: 2026-04-24
+last_updated: 2026-12-12
 ---
 
 # Job Queue Architecture
 
 Background jobs use SolidQueue with PostgreSQL as the queue backend. Workers and dispatchers run in a separate process started by `bin/dev` (via Procfile) or directly with `bin/jobs`.
+
+The [Render Blueprint](email-insights/render.md) runs the scheduler and one worker inside Puma. It selects `config/queue_render.yml` and limits concurrent browser jobs to one. The separate worker settings below describe the default deployment.
 
 ## Queue Configuration
 
@@ -21,13 +23,13 @@ Worker and dispatcher topology live in `config/queue.yml`. Recurring jobs live i
 | `admin` | 5 | Admin-triggered operations |
 | `low_priority` | 2 | Nightly tasks, cleanup |
 
-Production splits workers across three processes so `critical` stays responsive even when `low_priority` is saturated. Development uses a single worker that subscribes to `*` — every queue.
+Default production splits workers across three processes so `critical` stays responsive even when `low_priority` is saturated. Development uses a single worker that subscribes to `*` — every queue.
 
 Staging isolates jobs from production (when the two share a database) by setting `config.active_job.queue_name_prefix = "staging"` in `config/initializers/solid_queue.rb`. See `docs/conventions/integrations/solid_queue_patterns.md` for per-PR-branch isolation.
 
 ## Execution Mode
 
-- **Production/staging:** workers run in dedicated processes (Kamal deploys a `job` role; Procfile runs `bin/jobs`)
+- **Dedicated workers in production/staging** workers run in dedicated processes (Kamal deploys a `job` role; Procfile runs `bin/jobs`)
 - **Development:** `bin/dev` boots a `jobs:` entry that runs `bin/jobs` alongside the web server
 - **Test:** `config.active_job.queue_adapter = :test` by default — jobs are enqueued to a test queue and asserted with `assert_enqueued_with` or `perform_enqueued_jobs`
 

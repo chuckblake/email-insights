@@ -6,6 +6,8 @@ The separate **Monday Experiment** remains available to staff. In that workflow,
 
 ## Setup
 
+On a new development machine with PostgreSQL, pgvector, Chromium, and mise, run `bin/setup-builder`. For a production deployment, follow the [Render guide](docs/email-insights/render.md).
+
 ```bash
 mise install        # Install pinned Ruby + Node (or asdf install / rbenv install)
 bundle install      # Install gems

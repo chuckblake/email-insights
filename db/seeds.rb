@@ -12,7 +12,7 @@ end
 #
 # The credentials below are publicly documented (README, docs/app_generator.md),
 # so they must never exist in production. bin/production runs db:seed on every
-# deploy; in production this file only prints a notice.
+# deploy. Production skips the sample account, messages and CMS content.
 if Rails.env.local?
   account = Account.find_or_create_by!(name: "Admin") do |a|
     puts "Creating admin account..."
@@ -37,7 +37,7 @@ else
        "`staff: true` is what grants admin panel access."
 end
 
-# frozen_string_literal: true
+return unless Rails.env.local?
 
 # AppDemo seed data
 if defined?(AppDemo::Message)

@@ -59,7 +59,8 @@ Rails.application.configure do
   # config.action_mailer.raise_delivery_errors = false
 
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "emailinsights.com" }
+  mail_host = ENV["APP_HOST"].presence || ENV["RENDER_EXTERNAL_HOSTNAME"].presence || "emailinsights.com"
+  config.action_mailer.default_url_options = { host: mail_host, protocol: "https" }
 
   config.action_mailer.delivery_method = :smtp
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
