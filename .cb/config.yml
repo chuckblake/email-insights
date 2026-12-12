@@ -21,7 +21,7 @@ hooks: { branch_guard: true, worklog_stop: true }
 
 runner:
   schema_version: 1
-  enabled: false
+  enabled: true
   base_branch: main
   merge_method: squash
   command_timeout: 3600
