@@ -14,7 +14,7 @@ worktree: { tool: plain, base: main, open: none }
 worklog: { enabled: true, dest: "${vault}/worklogs" }
 timing: { enabled: true, dest: "${vault}/cb-dev/email-insights/logs" }
 conventions: { enabled: true }
-ci: { provider: github, lint: { command: "bin/rubocop && bin/lint-solutions && bin/index-solutions --check" } }
+ci: { provider: github, lint: { command: "bin/rubocop && bin/herb && bin/lint-solutions && bin/index-solutions --check" } }
 ship: { mode: pr }
 reporting: { notion: { enabled: false } }
 hooks: { branch_guard: true, worklog_stop: true }
@@ -38,15 +38,17 @@ runner:
     independent_tests: true
     required_checks:
       rubocop: [bin/rubocop]
+      erb_lint: [bin/herb]
       lint_solutions: [bin/lint-solutions]
       index_solutions: [bin/index-solutions, --check]
       suite: [bin/terminal-suite]
     autofix:
       rubocop: [bin/rubocop, -a]
-    reusable_checks: [rubocop, lint_solutions, index_solutions, suite]
+    reusable_checks: [rubocop, erb_lint, lint_solutions, index_solutions, suite]
     reuse_ignore_paths:
       suite: ["plans/**", "docs/learnings/**", "docs/pitfalls/**"]
       rubocop: ["**/*.md"]
+      erb_lint: ["**/*.md"]
     required_knowledge: []
     remote_checks: [scan_ruby, scan_js, lint, test]
     ci_provider: github

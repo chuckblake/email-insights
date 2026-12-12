@@ -39,36 +39,23 @@ module SystemAuthenticationHelpers
 
   # For System Specs - programmatic session creation (faster)
   # Use this for tests that need authentication but aren't testing the login flow
-  def sign_in_as(user)
-    # Create session in the database
-    session = user.sessions.create!(
-      user_agent: "RSpec Test Suite",
-      ip_address: "127.0.0.1"
-    )
+  def sign_in_as(user, path: root_path)
+    session = user.sessions.create!(user_agent: "RSpec Test Suite", ip_address: "127.0.0.1")
+    jar = ActionDispatch::TestRequest.create.cookie_jar
+    jar.signed[:session_id] = session.id
+    value = Rack::Utils.escape(jar[:session_id])
 
-    # Create a signed cookie value matching Rails' format
-    # Rails uses cookies.signed.permanent[:session_id] = { value: session.id, ... }
-    secret_key_base = Rails.application.secret_key_base
-    key_generator = ActiveSupport::KeyGenerator.new(secret_key_base, iterations: 1000)
-    secret = key_generator.generate_key("signed cookie")
-    verifier = ActiveSupport::MessageVerifier.new(secret, serializer: JSON)
+    # An explicit domain lets Chromium accept the cookie before the first visit.
+    # Ferrum maps httponly and samesite to the DevTools cookie options.
+    options = { domain: page.server.host, path: "/", httponly: true, samesite: "Lax" }
+    driver = page.driver
+    if driver.respond_to?(:set_cookie)
+      driver.set_cookie("session_id", value, options)
+    else
+      driver.browser.cookies.set(**options, name: "session_id", value: value)
+    end
 
-    # Generate the signed cookie value
-    signed_value = verifier.generate(session.id)
-
-    # Set cookie using Cuprite's cookie management
-    # First visit a page to establish browser context
-    visit root_path
-
-    # Use Capybara's cookie API via Cuprite
-    page.driver.set_cookie("session_id", signed_value, {
-      path: "/",
-      httponly: true,
-      same_site: "Lax"
-    })
-
-    # Refresh to pick up the new session cookie
-    visit current_path
+    page.visit(path)
   end
 
   # For System Specs - sets arbitrary session keys via the test-only backdoor.

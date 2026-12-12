@@ -26,6 +26,55 @@ RSpec.describe "Webhooks::Stripe", type: :request do
     )
   end
 
+  describe "POST /webhooks/stripe with real signature verification" do
+    let(:webhook_secret) { SecureRandom.hex(32) }
+    let(:payment) { payments(:pending_payment) }
+    let(:body) do
+      {
+        id: "evt_local", object: "event", type: "checkout.session.completed",
+        data: { object: { object: "checkout.session", id: payment.stripe_checkout_session_id, payment_intent: "pi_local" } }
+      }.to_json
+    end
+
+    def signature_for(payload, secret: webhook_secret)
+      timestamp = Time.now
+      signature = Stripe::Webhook::Signature.compute_signature(timestamp, payload, secret)
+      Stripe::Webhook::Signature.generate_header(timestamp, signature)
+    end
+
+    def deliver(payload, signature: nil)
+      headers = { "CONTENT_TYPE" => "application/json" }
+      headers["HTTP_STRIPE_SIGNATURE"] = signature if signature
+      post webhooks_stripe_path, params: payload, headers: headers
+    end
+
+    def expect_rejection(&request)
+      expect(&request).not_to have_enqueued_mail(PaymentMailer, :confirmation)
+      expect(response).to have_http_status(:bad_request)
+      expect(payment.reload).to have_attributes(status: "pending", stripe_payment_intent_id: nil)
+    end
+
+    it "completes the pending payment and queues one confirmation for a signed checkout" do
+      expect { deliver(body, signature: signature_for(body)) }
+        .to have_enqueued_mail(PaymentMailer, :confirmation).with(payment).once
+      expect(response).to have_http_status(:ok)
+      expect(payment.reload).to have_attributes(status: "completed", stripe_payment_intent_id: "pi_local")
+    end
+
+    it "rejects a missing signature" do
+      expect_rejection { deliver(body) }
+    end
+
+    it "rejects a signature from a different secret" do
+      expect_rejection { deliver(body, signature: signature_for(body, secret: "wrong-secret")) }
+    end
+
+    it "rejects valid JSON changed after signing" do
+      signature = signature_for(body)
+      expect_rejection { deliver(body.sub("pi_local", "pi_changed"), signature:) }
+    end
+  end
+
   describe "POST /webhooks/stripe" do
     context "with invalid signature" do
       it "returns bad request" do

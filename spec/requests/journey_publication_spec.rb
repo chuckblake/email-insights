@@ -100,6 +100,47 @@ RSpec.describe "Journey publication", type: :request do
   end
 
   describe "POST /webhooks/postmark" do
+    let(:marked_mail) do
+      {
+        "From" => "private-sender@example.test", "To" => "private-to@example.test",
+        "OriginalRecipient" => address, "Subject" => "private-subject-marker",
+        "MessageID" => "private-message-id", "TextBody" => "private-text-marker",
+        "HtmlBody" => "<p>private-html-marker</p>",
+        "Attachments" => [{ "Content" => "private-attachment-marker" }]
+      }
+    end
+
+    def expect_filtered_delivery(headers: {})
+      profile
+      output = StringIO.new
+      logger = ActiveSupport::Logger.new(output)
+      logger.level = Logger::INFO
+      Rails.logger.broadcast_to(logger)
+      begin
+        post "/webhooks/postmark", params: marked_mail, headers: headers, as: :json
+      ensure
+        Rails.logger.stop_broadcasting_to(logger)
+      end
+
+      log = output.string
+      expect(log).to include("POST", "/webhooks/postmark", "Parameters:", "[FILTERED]")
+      markers = marked_mail.except("HtmlBody", "Attachments").values +
+        ["private-html-marker", marked_mail.dig("Attachments", 0, "Content"), "hook-secret", hook.fetch("Authorization").split.last]
+      markers.each { |marker| expect(log).not_to include(marker) }
+    end
+
+    it "filters the request log when accepting a delivery" do
+      expect_filtered_delivery(headers: hook)
+      expect(response).to have_http_status(:ok)
+      expect(profile.events.sole).to be_email
+    end
+
+    it "filters the request log even when rejecting a delivery" do
+      expect_filtered_delivery
+      expect(response).to have_http_status(:unauthorized)
+      expect(profile.events).to be_empty
+    end
+
     it "rejects unauthenticated mail without saving it" do
       profile
       post "/webhooks/postmark", params: payload, as: :json

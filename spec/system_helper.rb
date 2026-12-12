@@ -17,7 +17,9 @@ RSpec.configure do |config|
     end
   end
 
-  config.before(:each, type: :system) do
+  config.before(:each, type: :system) do |example|
+    next driven_by(:rack_test) if example.metadata[:driver] == :rack_test
+
     driven_by(:cuprite, screen_size: [1440, 1210], options: {
       js_errors: true,
       headless: %w[0 false].exclude?(ENV["HEADLESS"]),

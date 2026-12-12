@@ -3,7 +3,7 @@ title: "Dependency Security"
 description: "Gem pinning policy, Dependabot cooldown (minimum package age), and bundler-audit — how this app defends against supply-chain attacks"
 category: operations
 applies_to: [dependencies, gems, bundler, dependabot, bundler-audit, supply-chain, security, ci]
-last_updated: 2026-05-12
+last_updated: 2026-12-12
 ---
 
 # Dependency Security
@@ -12,7 +12,7 @@ last_updated: 2026-05-12
 
 The threat: a gem you depend on ships a malicious release — a maintainer's account is taken over, a build pipeline is compromised, or a typo-squat slips into a transitive dep. These attacks have short fuses (recent incidents lasted minutes to a few hours before being pulled), so the practical defenses are: **don't adopt brand-new releases the instant they're published**, **pin what you can pin**, and **scan for releases already known to be vulnerable**.
 
-This app uses three controls, in layers:
+This app uses four controls, in layers:
 
 | Control | What it does | Where | Reactive / Proactive |
 |---------|--------------|-------|----------------------|
@@ -34,26 +34,15 @@ They're additive: cooldown buys time before researchers have even published an a
 
 ---
 
-## Minimum package age ("cooldown")
+## Weekly Dependabot updates
 
-Implemented via [Dependabot's `cooldown:` option](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference) in `.github/dependabot.yml`, on the `bundler` ecosystem:
+Both ecosystems check the repository root weekly, with a limit of ten open version-update PRs each. The policy lives in [`.github/dependabot.yml`](../../.github/dependabot.yml).
 
-```yaml
-cooldown:
-  default-days: 7
-  semver-major-days: 14
-  semver-minor-days: 7
-  semver-patch-days: 3
-```
+- **Bundler** uses a three-day default cooldown (`default-days: 3`). The `minor-and-patch` group combines routine minor and patch updates. Review major upgrades individually.
+- **GitHub Actions** groups all routine updates under `actions`. This repository configures no Actions cooldown. GitHub’s platform defaults may apply.
+- **Security updates** bypass the routine groups and version-update cooldown. Review them promptly. Manual updates also bypass this scheduling policy.
 
-Behavior:
-
-- **Enforced, not advisory** — Dependabot *skips opening the version-bump PR* for any release inside its window. Once the release ages past the threshold, the PR appears as normal.
-- **Security updates bypass cooldown** — if a release fixes a CVE/GHSA in the advisory DB, Dependabot opens the PR immediately. Cooldown only delays *routine* version bumps. (The residual gap: a patch fixing a not-yet-published zero-day will sit behind the cooldown until it's either advisory-tagged or someone bumps it manually.)
-- **GitHub Actions bumps have no cooldown** — the `github-actions` ecosystem entry is left without a `cooldown:` block. The set of actions we use is small and well-known, and ecosystem support for `cooldown:` there was uncertain at the time this was set up; a bad `cooldown:` block can fail the whole `dependabot.yml`. Accepted.
-- **Manual updates are not gated** — cooldown only constrains Dependabot's own PRs. To take an urgent, un-aged release (e.g. an out-of-band security fix that isn't advisory-tagged yet), bump the gem in `Gemfile`/`Gemfile.lock` by hand in a reviewed PR.
-
-**Bundler-native cooldown does not exist yet.** As of May 2026 there is no `bundle config set cooldown N`, no `--cooldown` flag, and no `BUNDLE_COOLDOWN` — it's a design proposal ([ruby/rubygems#9113](https://github.com/ruby/rubygems/discussions/9113)) with no release target, and nothing in the Bundler 4.x line adds it. When it ships, adopt it (it would gate `bundle install`/`bundle update` directly, not just Dependabot's PRs) and update this doc.
+See [GitHub's Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference) for grouping and cooldown behavior.
 
 ---
 
@@ -92,90 +81,14 @@ Locally and in CI, bundler runs in deployment/frozen mode (`bundler-cache: true`
 
 ---
 
-## Dependabot lockfile regeneration drops the CHECKSUMS header: the auto-fixup workflow
+## Manual lockfile recovery
 
-When Dependabot bumps a gem it regenerates `Gemfile.lock` on GitHub's infrastructure with a
-different bundler than our canonical 4.0.8. The regenerated lock is **missing the Bundler-4
-`CHECKSUMS` section header**. The per-gem checksum lines are still present, but with no `CHECKSUMS`
-header to introduce them, Bundler folds them into the preceding `DEPENDENCIES` section. The
-direct-dependency set then parses as garbage, and frozen/deployment mode (`bundler-cache: true` sets
-`bundle config --local deployment true`) aborts with **exit 16**:
+If a frozen install reports widespread dependency changes or exits with code 16, inspect the proposed lockfile for a missing `CHECKSUMS` header. The version check compares Bundler versions only. It can pass even when the header is missing.
 
-```
-Some dependencies were deleted from your gemfile, but the lockfile can't be updated
-because frozen mode is set
-You have added to the Gemfile:
-* rails
-... [essentially every top-level gem]
-You have changed in the Gemfile:
-* rails from `no specified source` to `https://github.com/rails/rails.git` (branch: main)
-... [the 4 git-sourced gems]
-```
-
-This kills all three CI jobs (`scan`, `lint`, `test`) on **every** Dependabot PR. The "no specified
-source" lines for the git-sourced gems are a downstream symptom of the same parse failure — the
-committed lock's `GIT` stanzas are intact and identical to `main`. (`bin/lockfile-check` does **not**
-catch this: it only compares the `bundler (…)` checksum line against `BUNDLED WITH`; it does not
-assert the `CHECKSUMS` header exists.)
-
-This is the more severe sibling of the bundler-version skew above — same root cause family
-(Dependabot regenerates the lock on different bundler infra), but the whole header is gone rather
-than one line being off.
-
-### Fix: `.github/workflows/dependabot-lockfile-fixup.yml`
-
-The fix corrects the **committed** lock (so the PR is green *and* `main` stays green after merge),
-not just the in-runner build. A workflow gated to `github.actor == 'dependabot[bot]'`:
-
-1. Checks out the PR head branch (with a write-capable token — see below) and sets up Ruby with the
-   canonical bundler (`bundler-cache: false`, because a frozen `bundle install` would itself die on
-   the broken lock).
-2. Runs **`bundle lock --add-checksums`** — this restores the `CHECKSUMS` section header while
-   preserving Dependabot's version bump and all existing pins (including the git `revision:`s — no
-   `rails@main` drift). **Plain `bundle lock` is wrong**: it fixes `DEPENDENCIES` but discards the
-   entire `CHECKSUMS` block, silently dropping the supply-chain hardening above.
-3. Runs `bin/lockfile-check` as a self-check, then commits and pushes the corrected lock back to the
-   PR branch only if it changed (idempotent — no empty commits).
-
-The `actor == 'dependabot[bot]'` gate is also the **loop guard**: the fixup push is made by the
-token's user (not `dependabot[bot]`), so the resulting `synchronize` event skips this workflow.
-
-### Two required Dependabot secrets (repo-admin, out-of-band)
-
-These live in **Settings → Secrets and variables → Dependabot** — *not* Actions secrets.
-Dependabot-triggered runs only see *Dependabot* secrets, and they get a read-only `GITHUB_TOKEN`.
-
-- **`DEPENDABOT_LOCKFILE_FIXUP_TOKEN`** — a fine-grained **PAT** with `contents: write` on this repo.
-  Required because the default `GITHUB_TOKEN` is read-only on Dependabot runs **and** a `GITHUB_TOKEN`
-  push does not re-trigger CI; a PAT push does. Prefer a PAT over a deploy key: the loop guard relies
-  on the fixup push being attributed to a non-`dependabot[bot]` actor (so the `synchronize` event
-  skips this workflow), which a PAT's user gives cleanly.
-- **`RAILS_MASTER_KEY`** and **`RAILS_TEST_KEY`** — the `test` job reads these from `secrets.*`, which
-  are empty on Dependabot runs unless added here. (Second in line — the `test` job is not even
-  reached until the `bundle install` failure is fixed.)
-
-> **Ordering matters.** Add `DEPENDABOT_LOCKFILE_FIXUP_TOKEN` **before** this workflow lands on
-> `main`. If the workflow is live but the PAT is missing, every Dependabot PR runs the fixup, repairs
-> the lock, then **fails to push** (read-only `GITHUB_TOKEN`) — adding a second red check instead of
-> fixing the first. After the PAT is set and the workflow merges, validate with **one** non-urgent PR
-> (e.g. `@dependabot rebase` a routine bump) and watch the fixup run → push → CI go green in situ,
-> *then* rebase the rest.
-
-### Manual fast-path (immediate unblock / fallback)
-
-For an urgent PR (e.g. a security bump under a clock) or when the workflow isn't wired up yet, repair
-the lock by hand — the same discipline as the reviewer step below:
-
-```sh
-gh pr checkout <PR>
-bundle lock --add-checksums   # bundler 4.0.8; restores the CHECKSUMS header, keeps the bump
-bin/lockfile-check            # confirm no skew
-git commit -am "fix(deps): restore CHECKSUMS section in regenerated lockfile"
-git push
-```
-
-CI re-runs under your (non-Dependabot) actor, so the `test` job sees the repo's Actions secrets and
-goes green. Merge once green. (Originating issue: the dependency-security review.)
+1. Inspect the proposed dependency diff in a clean review branch. Use the Bundler version in `BUNDLED WITH`.
+2. Regenerate the checksums with `bundle lock --add-checksums`. If the malformed file cannot be read, start with the last known good lockfile and reapply only the intended dependency change.
+3. Check `git diff -- Gemfile.lock` for the restored header, expected pins and unrelated changes. Run `bin/lockfile-check` and then `BUNDLE_FROZEN=true bundle install`. Require both to pass.
+4. Submit the corrected lockfile for review and wait for CI. If the diff includes unrelated upgrades, resolve those before merging. CI never rewrites a dependency branch.
 
 ---
 
@@ -188,12 +101,9 @@ goes green. Merge once green. (Originating issue: the dependency-security review
 
 ## Troubleshooting
 
-- **"Dependabot won't update gem X."** It's inside its cooldown window — it'll open the PR once the release ages past the threshold (3 days for a patch, 7 for a minor, 14 for a major, 7 by default). If it's urgent and security-related, bump it manually in a reviewed PR.
-- **"`bin/ci` passes locally but GitHub CI fails on gems."** Make sure you're on a current `bin/ci` (it now includes the `Bundler Audit` stage). Run `bin/bundler-audit` directly to see the advisory.
-- **"`bundle update` advanced `prompt_engine` / `railspress-engine` / `action_version_preview`."** It shouldn't — they're `ref:`-pinned. If it did, you (or someone) changed the `ref:` in the `Gemfile`. That's the intended way to move them; just make sure it's reviewed.
-- **"`bin/lockfile-check` failed: CHECKSUMS lists `bundler (X)` but BUNDLED WITH is 4.0.8."** A Dependabot bundler PR (or a resolve on a newer bundler) wrote a foreign bundler self-checksum. Regenerate the lock with the canonical bundler: from a checkout running bundler 4.0.8, run `bundle install`, confirm the only diff is the removed `bundler (X)` line, and commit. On a Dependabot PR, push that fix to the PR branch, or close it and let Dependabot reopen once its bundler catches up to ours.
-- **"A new worktree shows `Gemfile.lock` modified before I've done anything."** Same root cause — the committed lock carries a foreign bundler checksum that `bin/setup`'s `bundle install` strips. Run `bin/lockfile-check`; if it fails, regenerate and commit the lock as above. (Originating issue: the dependency-security review.)
-- **"Every Dependabot PR fails CI at `bundle install` exit 16 (`You have added to the Gemfile: …` for nearly every gem)."** Dependabot's regenerated lock is missing the `CHECKSUMS` section header. The `dependabot-lockfile-fixup.yml` workflow repairs new PRs automatically; an existing PR predating it needs `@dependabot rebase` (or recreate) to trigger the fixup. To unblock by hand: `gh pr checkout <PR>` → `bundle lock --add-checksums` → `bin/lockfile-check` → commit + push. See the "auto-fixup workflow" section above. (Originating issue: the dependency-security review.)
+- **A routine gem update is missing.** Check the three-day cooldown, weekly schedule, open PR limit and existing grouped PRs.
+- **The security scan fails.** Run `bin/bundler-audit` and inspect the reported advisory.
+- **The lockfile check fails or a new checkout changes the lockfile.** Compare the Bundler checksum version with `BUNDLED WITH` and follow the manual recovery steps above.
 - **"`image_processing` major-version bump (2.0+) breaks `db:schema:load` in CI."** `image_processing` 2.0 no longer bundles `ruby-vips` as a transitive dep. Active Storage's vips transformer is autoloaded and calls `require "ruby-vips"`, which requires the native `libvips` system library. Fix: (a) add `gem "ruby-vips", "~> 2.0", require: false` to the Gemfile (explicit dep; `require: false` prevents eager load in scan/lint where libvips isn't needed), and (b) add `sudo apt-get update && sudo apt-get install -y libvips-dev` as the first step of the CI `test` job (before `Set up Ruby`). Locally: `brew install vips`. Note that `apt-get update` is required before the install — Ubuntu package mirrors can serve stale packages that 404 for transitively pulled deps (observed with `libpoppler` on `ubuntu-latest` in June 2026). (Originating issue: the dependency-security review.)
 
 ---
@@ -205,4 +115,4 @@ goes green. Merge once green. (Originating issue: the dependency-security review
 - [ruby/rubygems#9113 — Bundler cooldown proposal](https://github.com/ruby/rubygems/discussions/9113)
 - [rubysec/bundler-audit](https://github.com/rubysec/bundler-audit) · [ruby-advisory-db](https://github.com/rubysec/ruby-advisory-db)
 - [NextLink Labs — Enabling Dependency Cooldowns for Rails](https://nextlinklabs.com/resources/insights/defending-your-rails-app-enabling-dependency-cooldowns-to-prevent-supply-chain-attacks)
-- Related: `.github/dependabot.yml`, `.github/workflows/ci.yml`, `.github/workflows/dependabot-lockfile-fixup.yml`, `bin/ci`, `bin/bundler-audit`, `bin/lockfile-check`, `config/bundler-audit.yml`, `Gemfile`. Originating issues: ENG-61 (cooldown + bundler-audit), the dependency-security review (`bin/lockfile-check`), the dependency-security review (CHECKSUMS-header fixup workflow).
+- Related files include `.github/dependabot.yml`, `.github/workflows/ci.yml`, `bin/ci`, `bin/bundler-audit`, `bin/lockfile-check`, `config/bundler-audit.yml` and `Gemfile`.

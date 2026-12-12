@@ -4,35 +4,44 @@ RSpec.describe "Admin Panels", type: :system do
   fixtures :accounts, :users
 
   describe "Debug Panel" do
-    before { sign_in_as(users(:admin_user)) }
-
     it "is not visible by default" do
-      visit root_path
+      sign_in_as(users(:admin_user))
+      expect(page).to have_css("#debug_panel", visible: :all)
       expect(page).not_to have_css("[data-panel-storage-key-value='debug_panel'] [data-panel-target='trigger']:not(.hidden)")
     end
 
     it "becomes visible when visiting with ?debug=true" do
-      visit root_path(debug: true)
+      sign_in_as(users(:admin_user), path: root_path(debug: true))
       expect(page).to have_css("[data-panel-storage-key-value='debug_panel'] [data-panel-target='trigger']:not(.hidden)")
     end
 
     it "shows environment info when opened" do
-      visit root_path(debug: true)
+      sign_in_as(users(:admin_user), path: root_path(debug: true))
       trigger = find("[data-panel-storage-key-value='debug_panel'] [data-panel-target='trigger']")
       trigger.click
       expect(page).to have_text(Rails.env)
       expect(page).to have_text(RUBY_VERSION)
     end
 
+    it "keeps the signed-in admin out of a separate browser session" do
+      sign_in_as(users(:admin_user), path: root_path(debug: true))
+      expect(page).to have_css("#debug_panel [data-panel-target='trigger']")
+
+      using_session(:visitor) do
+        visit root_path(debug: true)
+        expect(page).not_to have_css("#debug_panel", visible: :all)
+      end
+    end
+
     it "shows current user info" do
-      visit root_path(debug: true)
+      sign_in_as(users(:admin_user), path: root_path(debug: true))
       trigger = find("[data-panel-storage-key-value='debug_panel'] [data-panel-target='trigger']")
       trigger.click
       expect(page).to have_text(users(:admin_user).email_address)
     end
 
     it "hides when Off button is clicked" do
-      visit root_path(debug: true)
+      sign_in_as(users(:admin_user), path: root_path(debug: true))
       trigger = find("[data-panel-storage-key-value='debug_panel'] [data-panel-target='trigger']")
       trigger.click
       click_button "Off"
@@ -43,36 +52,40 @@ RSpec.describe "Admin Panels", type: :system do
     end
 
     it "persists visibility across page navigation" do
-      visit root_path(debug: true)
+      sign_in_as(users(:admin_user), path: root_path(debug: true))
       expect(page).to have_css("[data-panel-storage-key-value='debug_panel'] [data-panel-target='trigger']:not(.hidden)")
       visit root_path
       expect(page).to have_css("[data-panel-storage-key-value='debug_panel'] [data-panel-target='trigger']:not(.hidden)")
     end
   end
 
+  it "omits staff panels from an anonymous response", driver: :rack_test do
+    visit root_path
+    expect(page).to have_http_status(:ok)
+    expect(page).not_to have_css("#debug_panel, #admin_menu", visible: :all)
+  end
+
   describe "Admin Menu" do
     context "as admin" do
-      before { sign_in_as(users(:admin_user)) }
-
       it "is not visible by default" do
-        visit root_path
+        sign_in_as(users(:admin_user))
         expect(page).not_to have_css("[data-panel-storage-key-value='admin_menu'] [data-panel-target='trigger']:not(.hidden)")
       end
 
       it "becomes visible when visiting with ?admin=true" do
-        visit root_path(admin: true)
+        sign_in_as(users(:admin_user), path: root_path(admin: true))
         expect(page).to have_css("[data-panel-storage-key-value='admin_menu'] [data-panel-target='trigger']:not(.hidden)")
       end
 
       it "opens panel with search input when trigger clicked" do
-        visit root_path(admin: true)
+        sign_in_as(users(:admin_user), path: root_path(admin: true))
         trigger = find("[data-panel-storage-key-value='admin_menu'] [data-panel-target='trigger']")
         trigger.click
         expect(page).to have_css("input[name='q'][placeholder='Search users...']")
       end
 
       it "shows search results" do
-        visit root_path(admin: true)
+        sign_in_as(users(:admin_user), path: root_path(admin: true))
         trigger = find("[data-panel-storage-key-value='admin_menu'] [data-panel-target='trigger']")
         trigger.click
         expect(page).to have_css("input[name='q']")
@@ -82,7 +95,7 @@ RSpec.describe "Admin Panels", type: :system do
       end
 
       it "can impersonate a user" do
-        visit root_path(admin: true)
+        sign_in_as(users(:admin_user), path: root_path(admin: true))
         trigger = find("[data-panel-storage-key-value='admin_menu'] [data-panel-target='trigger']")
         trigger.click
         expect(page).to have_css("input[name='q']")
@@ -96,7 +109,7 @@ RSpec.describe "Admin Panels", type: :system do
 
       it "shows Stop Impersonating button when impersonating" do
         # Start impersonation via direct request
-        visit root_path(admin: true)
+        sign_in_as(users(:admin_user), path: root_path(admin: true))
         trigger = find("[data-panel-storage-key-value='admin_menu'] [data-panel-target='trigger']")
         trigger.click
         expect(page).to have_css("input[name='q']")
@@ -107,14 +120,14 @@ RSpec.describe "Admin Panels", type: :system do
         # Clear localStorage so panel state is fresh on next page load
         page.execute_script("localStorage.clear()")
         # Reopen admin menu — should show Stop Impersonating
-        visit root_path(admin: true)
+        sign_in_as(users(:admin_user), path: root_path(admin: true))
         trigger = find("[data-panel-storage-key-value='admin_menu'] [data-panel-target='trigger']")
         trigger.click
         expect(page).to have_button("Stop Impersonating #{users(:regular_user).email_address}")
       end
 
       it "hides when Off button is clicked" do
-        visit root_path(admin: true)
+        sign_in_as(users(:admin_user), path: root_path(admin: true))
         trigger = find("[data-panel-storage-key-value='admin_menu'] [data-panel-target='trigger']")
         trigger.click
         within("[data-panel-storage-key-value='admin_menu']") do
@@ -124,7 +137,7 @@ RSpec.describe "Admin Panels", type: :system do
       end
 
       it "closes panel when Escape is pressed" do
-        visit root_path(admin: true)
+        sign_in_as(users(:admin_user), path: root_path(admin: true))
         trigger = find("[data-panel-storage-key-value='admin_menu'] [data-panel-target='trigger']")
         trigger.click
         expect(page).to have_css(".admin-menu__header")
@@ -136,10 +149,8 @@ RSpec.describe "Admin Panels", type: :system do
     end
 
     context "as non-admin" do
-      before { sign_in_as(users(:regular_user)) }
-
       it "is not rendered" do
-        visit root_path
+        sign_in_as(users(:regular_user))
         expect(page).not_to have_css("[data-panel-storage-key-value='admin_menu']")
       end
     end
