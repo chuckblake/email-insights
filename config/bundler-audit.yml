@@ -1,4 +1,12 @@
 # Advisory exceptions for bundler-audit (run via bin/bundler-audit).
 # Add a CVE/GHSA id only with a comment explaining why it doesn't apply here.
 # Keep this list short and curated — every entry is a deliberate, reviewed exception.
-ignore: []
+ignore:
+  # ruby_llm 1.16: three ReDoS advisories, fixed only in ruby_llm 2.x.
+  # Version 2 removes acts_as_model and changes the chat, message and model
+  # tables, so it needs its own schema migration. Accepted by the operator on
+  # 2026-12-12 while the app is not live; only the AI chat demo uses the gem.
+  # Remove these three lines when the app moves to ruby_llm 2.
+  - CVE-2026-67987
+  - CVE-2026-67989
+  - CVE-2026-67991
