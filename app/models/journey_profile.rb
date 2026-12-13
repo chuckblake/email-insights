@@ -16,8 +16,10 @@ class JourneyProfile < ApplicationRecord
     Digest::SHA256.hexdigest(address.strip.downcase)
   end
 
+  # Two different list words in random order, so 3,998,000 pairs; no suffix.
   def self.draw_address(domain)
-    "ei-#{SecureRandom.hex(16)}@#{domain}"
+    first, second = Journeys::AddressWords::WORDS.sample(2, random: SecureRandom)
+    "#{first}-#{second}@#{domain}"
   end
 
   # Only the provisioning response contains the full address. Every issued

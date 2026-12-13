@@ -62,6 +62,23 @@ RSpec.describe "Journey publication", type: :request do
     output.string
   end
 
+  # The default draw: two different list words joined by one hyphen at the domain.
+  def expect_readable_address(value, domain: "inbox.example")
+    expect(value).to match(/\A[a-z]+-[a-z]+@#{Regexp.escape(domain)}\z/)
+    first, second = value.delete_suffix("@#{domain}").split("-")
+    expect(Journeys::AddressWords::WORDS).to include(first, second)
+    expect(first).not_to eq(second)
+  end
+
+  # Checks the success envelope and returns the provisioned result.
+  def provisioned_result(label)
+    expect(response).to have_http_status(:ok)
+    expect(response.headers["Cache-Control"]).to eq("private, no-store")
+    expect(response.parsed_body).to match("ok" => true,
+      "result" => { "id" => a_kind_of(Integer), "label" => label, "address" => a_kind_of(String) })
+    response.parsed_body.fetch("result")
+  end
+
   def draft_with(email)
     response_json = {
       title: "A first offer", intro: "A closer look at the welcome sequence.",
@@ -187,12 +204,14 @@ RSpec.describe "Journey publication", type: :request do
     end
 
     it "provisions a one-time address and records a scrubbed page observation" do
+      ENV["JOURNEY_INBOUND_DOMAIN"] = "  INBOX.EXAMPLE  "
       post "/api/v1/journeys", params: { brand: "Summit", week_of: "2026-12-21" }, headers: headers, as: :json
       expect(response).to have_http_status(:ok)
       path = "/api/v1/journeys/#{response.parsed_body.dig('result', 'id')}"
       post "#{path}/profile", params: { label: "Cart" }, headers: headers, as: :json
-      data = response.parsed_body.fetch("result")
-      expect(data["address"]).to end_with("@inbox.example")
+      data = provisioned_result("Cart")
+      expect_readable_address(data["address"])
+      expect(JourneyProfile.find(data["id"]).address_digest).to eq(JourneyProfile.digest(data["address"]))
       post "#{path}/event", params: { profile_id: data["id"], kind: "website", subject: "Free shipping",
         occurred_at: Time.current.iso8601, body: "At $75, for #{data['address']}" }, headers: headers, as: :json
       expect(response).to have_http_status(:ok)
@@ -296,6 +315,155 @@ RSpec.describe "Journey publication", type: :request do
     end
   end
 
+  # Collisions are forced only through JourneyProfile.draw_address, the one
+  # candidate seam; the reservation and retry code runs unchanged.
+  describe "tracking address allocation" do
+    let(:held) { "maple-lantern@inbox.example" }
+
+    def provision(label)
+      post "/api/v1/journeys/#{report.id}/profile", params: { label: label }, headers: headers, as: :json
+    end
+
+    def deliver(recipient, message_id)
+      post "/webhooks/postmark", params: { "OriginalRecipient" => recipient, "MessageID" => message_id,
+        "Subject" => "A welcome offer", "TextBody" => "Free shipping at $75." }, headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "redraws a pair that a manual reservation holds" do
+      reservation = JourneyAddressReservation.create!(address_digest: JourneyProfile.digest(held))
+      draws = 0
+      allow(JourneyProfile).to receive(:draw_address).and_wrap_original do |original, domain|
+        (draws += 1) == 1 ? held : original.call(domain)
+      end
+      report
+      headers
+
+      expect { provision("Signup") }
+        .to change(JourneyProfile, :count).by(1).and change(JourneyAddressReservation, :count).by(1)
+      issued = provisioned_result("Signup")
+      expect_readable_address(issued.fetch("address"))
+      expect(issued.fetch("address")).not_to eq(held)
+      expect(draws).to be >= 2
+      expect(reservation.reload.address_digest).to eq(JourneyProfile.digest(held))
+      digest = report.profiles.find(issued.fetch("id")).address_digest
+      expect(digest).to eq(JourneyProfile.digest(issued.fetch("address")))
+      expect(JourneyAddressReservation.where(address_digest: digest).count).to eq(1)
+    end
+
+    it "answers 409 after 100 reserved draws without adding a profile or reservation" do
+      JourneyAddressReservation.create!(address_digest: JourneyProfile.digest(held))
+      allow(JourneyProfile).to receive(:draw_address).and_return(held)
+      report
+      headers
+
+      expect { provision("Signup") }.not_to change { [JourneyProfile.count, JourneyAddressReservation.count] }
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body).to eq("ok" => false, "error" => "Could not allocate a tracking address. Try again.")
+      expect(JourneyProfile).to have_received(:draw_address).with("inbox.example").exactly(100).times
+    end
+
+    it "routes each message to a new address once and still routes a legacy hexadecimal address" do
+      profile
+      provision("Signup")
+      issued = provisioned_result("Signup")
+      new_address = issued.fetch("address")
+      expect_readable_address(new_address)
+      signup = report.profiles.find(issued.fetch("id"))
+
+      deliver(new_address, "first")
+      deliver(new_address, "second")
+      expect(signup.events.email.count).to eq(2)
+      deliver(new_address, "first")
+      expect(signup.events.email.count).to eq(2)
+      deliver("  #{new_address.upcase}  ", "third")
+      expect(signup.events.email.count).to eq(3)
+
+      deliver(address, "first")
+      expect(profile.events.email.count).to eq(1)
+      expect(signup.events.email.count).to eq(3)
+    end
+
+    context "with committed reports and separate HTTP sessions" do
+      self.use_transactional_tests = false
+
+      it "gives two reports that first draw the same pair distinct addresses" do
+        reports = []
+        threads = []
+        original_key = staff.reload.attributes.slice("api_key_digest", "api_key_prefix", "api_key_created_at")
+        words = Journeys::AddressWords::WORDS.sample(4)
+        shared = "#{words[0]}-#{words[1]}@inbox.example"
+        alternatives = ["#{words[2]}-#{words[3]}@inbox.example", "#{words[3]}-#{words[2]}@inbox.example"]
+        digests = [shared, *alternatives].map { |candidate| JourneyProfile.digest(candidate) }
+        kept = JourneyAddressReservation.where(address_digest: digests).ids
+        barrier = Concurrent::CyclicBarrier.new(2)
+        attempts = Concurrent::Map.new
+        begin
+          2.times do |index|
+            reports << staff.account.journey_reports.create!(brand: "Synthetic Outdoors",
+              slug: "allocation-#{SecureRandom.hex(6)}", week_of: JourneyReport.current_week + (100 + index).weeks)
+          end
+          request_headers = headers
+          sessions = Array.new(2) { open_session }
+          before = [JourneyProfile.count, JourneyAddressReservation.count]
+          allow(JourneyProfile).to receive(:draw_address) do |domain|
+            raise "Unexpected inbound domain: #{domain}" unless domain == "inbox.example"
+
+            index = Thread.current[:allocation_worker]
+            attempt = attempts.compute(index) { |count| count.to_i + 1 }
+            next alternatives.fetch(index) if attempt > 1
+            raise "Workers did not both draw the shared pair" unless barrier.wait(10)
+
+            shared
+          end
+
+          sessions.each_with_index do |session, index|
+            threads << Thread.new do
+              Thread.current.report_on_exception = false
+              Thread.current[:allocation_worker] = index
+              ActiveRecord::Base.connection_pool.with_connection do
+                session.post "/api/v1/journeys/#{reports[index].id}/profile", params: { label: "Concurrent signup" },
+                  headers: request_headers, as: :json
+                [session.response.status, session.response.headers["Cache-Control"], session.response.parsed_body]
+              end
+            end
+          end
+          threads.each { |thread| raise "Concurrent provisioning timed out" unless thread.join(15) }
+          results = threads.map(&:value)
+
+          expect(results.map { |status, cache, _body| [status, cache] }).to eq([[200, "private, no-store"]] * 2)
+          issued = results.map { |_status, _cache, body| body.fetch("result") }
+          addresses = issued.map { |result| result.fetch("address") }
+          expect(addresses.uniq.size).to eq(2)
+          expect(addresses).to include(shared)
+          expect([attempts[0], attempts[1]].sort).to eq([1, 2])
+          expect([JourneyProfile.count, JourneyAddressReservation.count]).to eq(before.map { |count| count + 2 })
+          issued.each_with_index do |result, index|
+            expect_readable_address(result.fetch("address"))
+            digest = reports[index].profiles.find(result.fetch("id")).address_digest
+            expect(digest).to eq(JourneyProfile.digest(result.fetch("address")))
+            expect(JourneyAddressReservation.where(address_digest: digest).count).to eq(1)
+          end
+        ensure
+          threads.each do |thread|
+            thread.kill if thread.alive?
+            begin
+              thread.join(5)
+            rescue StandardError
+              nil # The main join above already reported a worker failure.
+            end
+          end
+          begin
+            reports.reverse_each { |created| created.destroy! if created.persisted? }
+            JourneyAddressReservation.where(address_digest: digests).where.not(id: kept).find_each(&:destroy!)
+          ensure
+            staff.update_columns(original_key)
+          end
+        end
+      end
+    end
+  end
+
   describe "readable alias privacy" do
     let(:alias_address) { "maple-lantern@inbox.example" }
     let(:token) { "0123456789abcdef" * 2 }
@@ -305,7 +473,8 @@ RSpec.describe "Journey publication", type: :request do
         "ma<b>ple</b>-la<span>ntern</span>@inbox.example", "maple%<b> 2D</b>lantern", "maple&<b> #45;</b>lantern",
         "ei-<b>#{token.first(8)}</b><span>#{token.last(24)}</span>"].join("; ")
     end
-    # Digest-backed like a legacy manual profile; provisioning still issues hex.
+    # Digest-backed like a manual profile. Provisioning issues random pairs, so
+    # create it before any unstubbed draw: a draw of its pair is then skipped.
     let(:readable) { report.profiles.create!(label: "Reader", address_digest: JourneyProfile.digest(alias_address)) }
     let(:alias_mail) do
       {
@@ -596,13 +765,13 @@ RSpec.describe "Journey publication", type: :request do
     end
 
     it "returns the provisioned address once and keeps it out of logs and later responses" do
+      readable
       path = "/api/v1/journeys/#{report.id}/profile"
       request_headers = headers
       log = capture_log { post path, params: { label: "New subscriber" }, headers: request_headers, as: :json }
-      expect(response).to have_http_status(:ok)
-      result = response.parsed_body.fetch("result")
-      expect(result.keys).to contain_exactly("id", "label", "address")
+      result = provisioned_result("New subscriber")
       provisioned = result.fetch("address")
+      expect_readable_address(provisioned)
       local_part = provisioned.split("@").first
       expect(local_part).to be_present
       expect_request_log(log, verb: "POST", path: path, status: 200, markers: [provisioned, local_part])
@@ -897,6 +1066,21 @@ RSpec.describe "Journey publication", type: :request do
       expect(overview.text.squish).to include(
         "Long report previews may end early to keep tracking addresses private. The full stored email text remains in the email dialog."
       )
+    end
+
+    it "explains tracking addresses beside the API key instructions in the Support API section" do
+      sign_in_as(staff)
+      get "/support"
+      expect(response).to have_http_status(:ok)
+      api = Nokogiri::HTML5.parse(response.body).at_css("section#api")
+      expect(api.text.squish).to include(
+        "A journey tracking address is two different words joined by one hyphen, at the inbound domain.",
+        "The address is shown once. Save it in restricted operator or agent storage.",
+        "Use one profile and its address for one website signup and all of that signup's follow-up mail.",
+        "A tracking address is routing information, never authentication.",
+        "Authorization: Bearer", "/api/v1", "/.well-known/agent.json", "/api/v1/openapi", "/llms.txt", "/api/v1/me"
+      )
+      expect(api.css("a").map { |link| link["href"] }).to include(settings_api_key_path)
     end
   end
 end

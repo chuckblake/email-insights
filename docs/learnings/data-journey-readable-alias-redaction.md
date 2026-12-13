@@ -8,7 +8,7 @@ sources:
   - app/services/journeys/redactor.rb
   - config/initializers/filter_parameter_logging.rb
   - docs/email-insights/publication.md
-source_hash: 984d950f37a2eaa2
+source_hash: 9011bfb800d52920
 ---
 
 # Readable journey alias redaction
@@ -19,7 +19,7 @@ A readable journey alias is any two different words from the 2,000-word list in 
 
 ## Why it exists
 
-Readable addresses are easy to repeat, so a pair in a subject, body, label or published report would identify one signup to its sender. The rule has to hold wherever the text can reach a reader or a log, and it has to hold before readable generation is turned on.
+Readable addresses are easy to repeat, so a pair in a subject, body, label or published report would identify one signup to its sender. The rule has to hold wherever the text can reach a reader or a log. Since EMA-12, `JourneyProfile.draw_address` issues exactly this grammar, so every new address is covered by the rule.
 
 ## Where it lives
 
