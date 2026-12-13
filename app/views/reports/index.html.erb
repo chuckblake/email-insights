@@ -4,15 +4,14 @@
     <h1>One brand.<br><mark>Every email.</mark><br>Every week.</h1>
     <p class="subhead">What happens after signup?</p>
     <p class="intro">We sign up, browse and leave items in the cart. See how brands follow up in <strong>one new report every Monday</strong>, with screenshots and timing for each email.</p>
-    <% if logged_in? || !Rails.application.config.registrations_open %>
+    <% if logged_in? %>
       <%= link_to @reports.first.example? ? "Explore the sample" : "Read the latest report", report_path(@reports.first.slug), class: "button" %>
     <% else %>
-      <%= form_with url: start_registration_path, class: "signup" do |form| %>
-        <%= form.labeled_field :email_address, as: :email_field, label: "Email address",
-            placeholder: "you@company.com", autocomplete: "email", required: true, maxlength: 254 %>
-        <%= form.submit_button "Sign up free →", class: "button" %>
-      <% end %>
-      <p class="reassurance"><%= RegistrationForm.invite_required? ? "An invite code is required to join." : "Free access to every report. No credit card required." %></p>
+      <section class="early-access" id="early-access" aria-labelledby="early-access-heading">
+        <h2 id="early-access-heading">Coming soon — Email Insights Beta</h2>
+        <p>See what your competitors are sending, discover opportunities to improve your campaigns, and catch problems in your own email marketing.</p>
+        <%= render "beta_signups/form", beta_signup: @beta_signup %>
+      </section>
     <% end %>
   </div>
   <%= render "sample_preview", sample: @sample %>

@@ -3,6 +3,9 @@ require "system_helper"
 RSpec.describe "Registration", type: :system do
   fixtures :accounts
 
+  # Public sign-up ships closed; this consent coverage opens it locally.
+  before { allow(Rails.application.config).to receive(:registrations_open).and_return(true) }
+
   it "creates a new account and signs in" do
     visit new_registration_path
 

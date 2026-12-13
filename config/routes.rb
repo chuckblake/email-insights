@@ -28,6 +28,10 @@ Rails.application.routes.draw do
     post :start
   end
   resources :passwords, param: :token
+  # Beta early-access capture (public sign-up is closed during the beta)
+  resources :beta_signups, only: :create, param: :token do
+    get :survey, on: :member
+  end
   get "auth/:provider/callback", to: "omniauth_sessions#create"
   get "auth/failure", to: "omniauth_sessions#failure"
 

@@ -10,6 +10,7 @@ class ReportsController < ApplicationController
     @reports = JourneyReport.published.order(published_at: :desc).to_a
     @sample = Journeys::Example.new
     @reports << @sample
+    @beta_signup = BetaSignup.new
   end
 
   def show

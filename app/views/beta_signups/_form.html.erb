@@ -1,0 +1,9 @@
+<%# locals: (beta_signup:, notice_text: nil) %>
+<%= form_with model: beta_signup, url: beta_signups_path, class: "beta-form" do |form| %>
+  <% if notice_text %>
+    <p class="beta-notice" role="alert"><%= notice_text %></p>
+  <% end %>
+  <%= form.labeled_field :email, as: :email_field, label: "Work email",
+      placeholder: "you@company.com", autocomplete: "email", required: true %>
+  <%= form.submit_button "Get early access →", class: "button" %>
+<% end %>

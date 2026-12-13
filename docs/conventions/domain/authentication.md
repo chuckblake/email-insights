@@ -145,9 +145,9 @@ def update
 end
 ```
 
-## OAuth: auto-create account, auto-confirm, always link `ConnectedService`
+## OAuth: create accounts only while registrations are open; always link `ConnectedService`
 
-If no `ConnectedService` matches, look up by email. If no user exists, create one with a random password and `confirmed_at: Time.current`.
+If no `ConnectedService` matches, look up by email and link the provider to that user. If no user exists and `registrations_open` is true, create one with a random password and `confirmed_at: Time.current`. While registrations are closed (the shipped beta default), refuse the new identity: redirect to sign-in and create nothing, so OAuth is never a sign-up backdoor.
 
 ```ruby
 def create
@@ -157,12 +157,16 @@ def create
   if service
     start_new_session_for(service.user)
   else
-    user = User.find_by(email_address: auth.info.email) ||
-           User.create_with_account(
-             email_address: auth.info.email,
-             password: SecureRandom.hex(32),
-             confirmed_at: Time.current
-           )
+    user = User.find_by(email_address: auth.info.email)
+    if user.nil?
+      return redirect_to new_session_path, alert: "..." unless Rails.application.config.registrations_open
+
+      user = User.create_with_account(
+        email_address: auth.info.email,
+        password: SecureRandom.hex(32),
+        confirmed_at: Time.current
+      )
+    end
     user.connected_services.create!(provider: auth.provider, uid: auth.uid, data: auth.info.to_h)
     start_new_session_for(user)
   end
@@ -227,6 +231,6 @@ The only values allowed in the Rails session hash are `impersonated_user_id`, `a
 - [ ] Email lookup responses are ambiguous ("If that email exists...")
 - [ ] Tokens use `generates_token_for` with appropriate expiry; login links are short-lived and single-use
 - [ ] Password change destroys all other sessions
-- [ ] OAuth auto-creates user + account and sets `confirmed_at`
+- [ ] OAuth creates user + account (with `confirmed_at`) only while `registrations_open` is true; otherwise new identities are refused
 - [ ] Impersonation uses `Current.impersonated_user`, not session switching
 - [ ] Rails session stores only `impersonated_user_id` and `return_to_url`

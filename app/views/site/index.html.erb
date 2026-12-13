@@ -23,7 +23,7 @@
     <% else %>
       <div class="flex gap-4 justify-center">
         <%= link_to "Sign In", new_session_path, class: "bg-primary text-primary-foreground py-2 px-6 rounded-md hover:opacity-90" %>
-        <%= link_to "Create Account", new_registration_path, class: "bg-secondary text-secondary-foreground py-2 px-6 rounded-md hover:opacity-90" %>
+        <%= link_to "Get early access", root_path(anchor: "early-access"), class: "bg-secondary text-secondary-foreground py-2 px-6 rounded-md hover:opacity-90" %>
       </div>
       <% if respond_to?(:app_demo_root_path) %>
         <div class="mt-6">

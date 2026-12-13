@@ -33,7 +33,7 @@
       <% if logged_in? %>
         <%= link_to "View membership", settings_billing_path, class: "button" %>
       <% else %>
-        <%= link_to "Create a free account", new_registration_path, class: "button" %>
+        <%= link_to "Get early access", root_path(anchor: "early-access"), class: "button" %>
         <%= link_to "Already a member? Sign in", new_session_path, class: "quiet" %>
       <% end %>
     </section>

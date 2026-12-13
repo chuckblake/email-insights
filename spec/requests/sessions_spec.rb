@@ -171,6 +171,23 @@ RSpec.describe "Sessions", type: :request do
       expect(response).to redirect_to(root_path)
     end
 
+    it "signs a saved user in while registration is closed (the default)" do
+      user = users(:regular_user)
+      token = user.generate_token_for(:magic_link)
+      counts = [User.count, Account.count]
+
+      expect {
+        get magic_login_session_path(token: token)
+      }.to change { user.sessions.count }.by(1)
+
+      expect(response).to redirect_to(root_path)
+      expect([User.count, Account.count]).to eq(counts)
+      # Read the signed cookie through the same jar as sign_in_as.
+      jar = ActionDispatch::TestRequest.create.cookie_jar
+      jar[:session_id] = cookies[:session_id]
+      expect(Session.find_by(id: jar.signed[:session_id])&.user).to eq(user)
+    end
+
     it "rejects invalid token" do
       get magic_login_session_path(token: "bad-token")
       expect(response).to redirect_to(new_session_path)

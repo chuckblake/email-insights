@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 email_insights is a Rails 8 application built with Hotwire, Stimulus, Tailwind CSS, PostgreSQL, and SolidQueue for background processing.
 
-Email Insights publishes a reviewed customer journey every week. Readers register free for the timeline, findings and private screenshots. See [publication](docs/email-insights/publication.md) and [Render setup](docs/email-insights/render.md). The Monday Experiment workflow remains available to staff.
+Email Insights publishes a reviewed customer journey every week. Members sign in for the timeline, findings and private screenshots. Public sign-up is closed during the beta; the homepage collects early-access emails (`BetaSignup`) instead. See [publication](docs/email-insights/publication.md) and [Render setup](docs/email-insights/render.md). The Monday Experiment workflow remains available to staff.
 
 ## Engineering Principles
 
@@ -123,7 +123,7 @@ bin/detect-recurrence             # Report recurring bug classes (promotion cand
 - **Admin**: Namespaced under `admin/` with `AdminConstraint` route guard — see `docs/conventions/frontend/admin_ui_patterns.md`
 - **API & agent discovery**: `api/v1` namespace with bearer-token auth (`ApiAuthentication`), uniform `{ok:, result:}` envelope, and a single `Api::EndpointCatalog` allow-list driving `GET /api/v1` discovery, `/.well-known/agent.json`, OpenAPI 3.1, and `/llms.txt` — kept honest by `spec/requests/api/discovery_drift_spec.rb`
 - **Onboarding & Support**: `Onboarding::Checklist::STEPS` drives `/getting_started` (completion computed from real account data); `/support` renders anchored section partials from `app/views/support/` — both guarded by integrity specs (Critical Rules #7–8)
-- **Registration gates**: `config/initializers/registrations.rb` — `registrations_open` master switch (coming-soon page + closed OAuth signup) and `registrations_invite_only` (single-use codes, admin CRUD at `/admin/invite_codes`) — see `docs/auth/invite_codes.md`
+- **Registration gates**: `config/initializers/registrations.rb` — `registrations_open` master switch, shipped `false` for the beta (coming-soon page, POSTs bounce to sign-in, closed OAuth signup; saved users still sign in) and `registrations_invite_only` (single-use codes, admin CRUD at `/admin/invite_codes`) — see `docs/auth/invite_codes.md`
 - **AI/LLM**: ruby_llm + anthropic gems, Ai::Client service layer, pgvector via neighbor — see `docs/ai/overview.md`
 - **Auth**: Custom bcrypt passwords, database sessions, magic links, OAuth, impersonation — see `docs/auth/overview.md`
 - **Background jobs**: SolidQueue queues, thread pools, prioritization — see `docs/jobs.md`
