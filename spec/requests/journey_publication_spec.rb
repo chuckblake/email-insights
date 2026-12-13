@@ -95,7 +95,9 @@ RSpec.describe "Journey publication", type: :request do
   end
 
   describe "GET /" do
-    it "shows the public cover and takes a new reader to the latest published report" do
+    let(:reader) { users(:regular_user) }
+
+    it "shows guests the cover and beta form, and takes a signed-in member to the latest published report" do
       email = receive_email
       email.create_frame!(thumbnail: "small", screenshot: "large")
       draft_with(email)
@@ -105,27 +107,30 @@ RSpec.describe "Journey publication", type: :request do
       get root_path
       expect(response.body).to include("A first offer", "Fictional sample")
       expect(response.body).not_to include("First discount", address, image_report_path(report.slug, email.id, "thumb"))
-      post start_registration_path, params: { email_address: "latest@example.com" }
-      follow_redirect!
-      post registration_path, params: { registration_form: {
-        first_name: "New", last_name: "Reader", email_address: "latest@example.com",
-        password: "uncommon-test-password", password_confirmation: "uncommon-test-password"
-      } }
-      expect(response).to redirect_to(report_path(report.slug))
+      assert_select "#early-access form[action=?]", beta_signups_path
+      assert_select "a[href=?]", new_registration_path, count: 0
+
+      post session_path, params: { email_address: reader.email_address, password: "password" }
+      expect(response).to redirect_to(root_path)
+      [root_path, reports_path].each do |path|
+        get path
+        assert_select "#early-access", count: 0
+        assert_select "main a[href=?]", report_path(report.slug), text: "Read the latest report"
+      end
+      get report_path(report.slug)
+      expect(response.body).to include("First discount", image_report_path(report.slug, email.id, "thumb"))
     end
   end
 
   describe "GET /reports/summit-supply" do
-    it "keeps the evidence out of the anonymous HTML and returns a new reader to the report" do
+    it "keeps the evidence out of the anonymous HTML and returns a signed-in member to the report" do
       get root_path
       expect(response.body).to include("Fictional sample", "Summit Supply")
       get report_path("summit-supply")
-      expect(response.body).to include("Create a free account")
+      assert_select ".gate a[href=?]", "/#early-access", text: "Get early access"
+      assert_select "a[href=?]", new_registration_path, count: 0
       expect(response.body).not_to include("One cart, two reminders")
-      post registration_path, params: { registration_form: {
-        first_name: "New", last_name: "Reader", email_address: "reader@example.com",
-        password: "uncommon-test-password", password_confirmation: "uncommon-test-password"
-      } }
+      post session_path, params: { email_address: users(:regular_user).email_address, password: "password" }
       expect(response).to redirect_to(report_path("summit-supply"))
       follow_redirect!
       expect(response.body).to include("One cart, two reminders", "Cart abandoner", "View email")

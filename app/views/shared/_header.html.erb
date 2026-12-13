@@ -16,7 +16,7 @@
         <%= render "shared/user_menu" %>
       <% else %>
         <%= link_to "Sign in", new_session_path, class: "app-header__link" %>
-        <%= link_to "Get started", new_registration_path, class: "app-header__cta" %>
+        <%= link_to "Get early access", root_path(anchor: "early-access"), class: "app-header__cta" %>
       <% end %>
 
       <button type="button"
@@ -48,7 +48,7 @@
         <%= button_to "Sign out", session_path, method: :delete, class: "app-header__mobile-link app-header__mobile-link--button" %>
       <% else %>
         <%= link_to "Sign in", new_session_path, class: "app-header__mobile-link" %>
-        <%= link_to "Get started", new_registration_path, class: "app-header__mobile-link" %>
+        <%= link_to "Get early access", root_path(anchor: "early-access"), class: "app-header__mobile-link" %>
       <% end %>
     </nav>
   </div>

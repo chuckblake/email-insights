@@ -14,7 +14,6 @@
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-.short-label { display: none }
 body, h1, h2, h3, p, form { margin: 0 }
 a, button { color: inherit; text-decoration: none }
 button, input { font: inherit }
@@ -82,6 +81,24 @@ mark::before { content: ""; position: absolute; inset: .072em -.075em .055em; bo
 .signup input[type=email]:focus { outline: none }
 .signup .button { min-height: 46px; font-size: 15px; box-shadow: 0 4px 18px #bbf00038 }
 .reassurance { font-size: 14px; margin: 15px 0 0 }
+/* Beta early-access capture: a visible label, the email and button in one row, the error below. */
+.early-access { max-width: 520px }
+.early-access h2 { font-size: clamp(22px, 1.9vw, 28px); letter-spacing: -.04em }
+.early-access > p { margin-top: 10px; font-size: 16px }
+.early-access.standalone { padding: 56px 0 76px }
+.early-access.standalone h1 { font-size: clamp(32px, 3.6vw, 44px) }
+.beta-form {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; margin-top: 22px;
+  grid-template-areas: "notice notice" "label label" "field submit" "error error";
+}
+.beta-form > div { display: contents }
+.beta-form label { grid-area: label; margin-bottom: 7px; font-size: 14px; font-weight: 650; color: var(--ink) }
+.beta-form input[type=email] { grid-area: field; min-width: 0; padding: 12px 16px; color: var(--ink); background: white; border: 1px solid #bcbec4; border-radius: 30px; font-size: 16px }
+.beta-form input[type=email]::placeholder { color: #747781 }
+.beta-form input[type=email]:focus { outline: none; border-color: #457000; box-shadow: 0 0 0 3px #b8e92055 }
+.beta-form .button { grid-area: submit; min-height: 48px; font-size: 15px }
+.beta-form > div > p { grid-area: error; margin-top: 8px; font-size: 14px; color: #a32627 }
+.beta-form .beta-notice { grid-area: notice; margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; background: #fff1ef; font-size: 15px; color: #a32627 }
 /* Only the fictional sample is illustrated here. Member screenshots stay on the report. */
 .preview {
   display: block; container-type: inline-size; position: relative;
@@ -206,6 +223,7 @@ dialog summary { padding: 14px; cursor: pointer }
   .signup { max-width: none }
   .signup input[type=email] { padding-left: 12px }
   .reassurance { margin-top: 12px; font-size: 13px }
+  .early-access { max-width: none }
   .method .wrap { display: block; padding-block: 8px }
   .method .wrap > div, .method .wrap > div + div { padding: 25px 0; border-left: 0 }
   .method .wrap > div + div { border-top: 1px solid var(--line) }
@@ -231,8 +249,8 @@ dialog summary { padding: 14px; cursor: pointer }
   footer { gap: 13px; font-size: 13px }
 }
 @media (max-width: 520px) {
-  .wide-label { display: none }
-  .short-label { display: inline }
+  .beta-form { grid-template-columns: minmax(0, 1fr); row-gap: 8px; grid-template-areas: "notice" "label" "field" "submit" "error" }
+  .beta-form label { margin-bottom: 0 }
   .auth .max-w-lg, .auth .max-w-md { padding: 24px 20px }
   .auth .grid { grid-template-columns: 1fr }
 }

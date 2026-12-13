@@ -3,17 +3,20 @@ title: Invite Codes
 description: Single-use invite-code gate on the email/password registration flow with admin CRUD management
 category: application
 applies_to: [rails, authentication, registration, invite-codes, admin]
-last_updated: 2026-07-02
+last_updated: 2026-12-13
 ---
 
 # Invite Codes
 
-> **Template note:** invite gating is OFF by default. Two flags in
-> `config/initializers/registrations.rb` control the registration surface:
-> `registrations_open` (master switch — false shows a coming-soon page and closes
-> the OAuth new-account path) and `registrations_invite_only` (true requires a
-> single-use code on the email/password form). The doc below describes behavior
-> when invite-only is enabled.
+> **Template note:** invite gating is OFF by default, and during the beta all
+> public sign-up is closed. Two flags in `config/initializers/registrations.rb`
+> control the registration surface: `registrations_open` (master switch, shipped
+> `false` — the form shows a coming-soon page, registration POSTs redirect to
+> sign-in and the OAuth new-account path is closed; the homepage collects beta
+> early-access emails instead) and `registrations_invite_only` (true requires a
+> single-use code on the email/password form). Admins can still generate and
+> manage codes at `/admin/invite_codes`. The doc below describes behavior when
+> `registrations_open` and invite-only are both enabled.
 
 Single-use invite codes gate the email/password registration flow. A visitor without a valid, unconsumed, unexpired code cannot create an account through `RegistrationsController`. Admins generate and manage codes via a full CRUD UI at `/admin/invite_codes`.
 
@@ -22,10 +25,10 @@ Single-use invite codes gate the email/password registration flow. A visitor wit
 **Gated:** `POST /registration` via `RegistrationsController#create`.
 
 **NOT gated in v1:**
-- OAuth first-time signup (`OmniauthSessionsController#create`) — a first-time Google/LinkedIn login will still create an account without an invite code. See [Deferred](#deferred) below.
+- OAuth first-time signup (`OmniauthSessionsController#create`) — when `registrations_open` is true, a first-time Google/LinkedIn login creates an account without an invite code. With the shipped default (`false`) it creates nothing. See [Deferred](#deferred) below.
 - Magic-link login — magic links confirm an existing user; they do not create accounts, so the gate does not apply.
 
-The gate is always-on from merge — there is no feature flag. If the table is empty, no one can register via email/password.
+When `registrations_open` and `registrations_invite_only` are both true and the table is empty, no one can register via email/password.
 
 ## Architecture
 
@@ -131,7 +134,7 @@ No show-once ceremony. The full code is visible to admins at all times — admin
 
 ### OAuth gate
 
-`OmniauthSessionsController#create` still bypasses the invite-code check. A first-time Google or LinkedIn login creates an account without a code.
+`OmniauthSessionsController#create` still bypasses the invite-code check. When `registrations_open` is true, a first-time Google or LinkedIn login creates an account without a code; while it is false (the shipped beta default) new OAuth identities are refused.
 
 If and when OAuth gating is required:
 
@@ -147,7 +150,7 @@ Admins currently distribute codes by hand (email, Slack). A "send invite to emai
 
 ### Rate limiting
 
-`POST /registration` has no rate limiting on the invite code. Brute-forcing a 24-character URL-safe base64 token would require ~2^144 attempts — not a practical attack vector. If telemetry shows suspicious activity, add a Rack::Attack rule.
+`POST /registration` has only the controller's general limit (10 per IP per 15 minutes), nothing specific to the invite code. Brute-forcing a 24-character URL-safe base64 token would require ~2^144 attempts — not a practical attack vector. If telemetry shows suspicious activity, add a Rack::Attack rule.
 
 ### Revocation audit trail
 

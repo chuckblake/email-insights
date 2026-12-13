@@ -34,11 +34,7 @@
           <%= button_to "Sign out", session_path, method: :delete, class: "button small dark" %>
         <% else %>
           <%= link_to "Sign in", new_session_path %>
-          <% if Rails.application.config.registrations_open %>
-            <%= link_to new_registration_path, class: "button small" do %>
-              <span class="wide-label">Create free account</span><span class="short-label">Join free</span>
-            <% end %>
-          <% end %>
+          <%= link_to "Get early access", root_path(anchor: "early-access"), class: "button small" %>
         <% end %>
       </div>
     </div></header>

@@ -1,8 +1,21 @@
 # Weekly customer journeys
 
-The homepage and archive are at `/` and `/reports`. The fictional Summit Supply issue works on an empty database. Readers can inspect the cover and counts anonymously. Signing in or registering returns them to the requested report. Member content and image downloads enforce the same access check on the server. The older Monday Experiment remains under the existing staff tools.
+The homepage and archive are at `/` and `/reports`. The fictional Summit Supply issue works on an empty database. Readers can inspect the cover and counts anonymously. Signing in returns members to the requested report. Member content and image downloads enforce the same access check on the server. The older Monday Experiment remains under the existing staff tools.
 
-The homepage illustrates the fictional Summit Supply report. Published issues appear first in the archive. The homepage signup posts an email address to `/registration/start` and prefills the next registration form once. Completing that form opens the latest published issue, falling back to the sample. Registering from an individual report still returns the reader to that report.
+The homepage illustrates the fictional Summit Supply report. Published issues appear first in the archive. Signed-in members see "Read the latest report" (or "Explore the sample" when nothing is published) in place of the form.
+
+## Beta early access
+
+Public sign-up is closed during the beta (`registrations_open` ships `false` in `config/initializers/registrations.rb`). Registration POSTs and new-user Google or LinkedIn callbacks redirect to sign-in and create nothing; saved users still sign in with a password, a magic link or OAuth. Every former sign-up link (masthead, report gate, sign-in page, site header, `/registration/new`) now reads "Get early access" and points to `/#early-access`.
+
+Signed-out visitors see the "Coming soon — Email Insights Beta" form on `/` and `/reports`. It posts a work email to `POST /beta_signups`:
+
+- The email is stripped and lowercased, then must match `URI::MailTo::EMAIL_REGEXP` within 254 characters. Personal domains are accepted. Invalid input returns 422 with the form and "Enter a valid work email."; nothing is saved and nothing is truncated.
+- A valid email saves one `beta_signups` row (email, a random 24-character token, timestamps) and answers 303 to `/beta_signups/TOKEN/survey`. Repeating the same email, in any case or with spaces, or two simultaneous submissions, returns the first row's URL without changing it. The unique index on `email` decides the winner.
+- Every POST counts toward 10 per IP per minute, counted from the first attempt. The eleventh returns 429 with the form and "Too many attempts. Please try again later."
+- No user, account or session is created and no email is sent. The lead has no account or creator.
+
+The survey URL currently shows only "Thanks — you are on the list." The token is a reusable, nonexpiring locator for that page. It proves nothing about identity, signs no one in and grants no report access; unknown tokens and numeric row ids return 404. The survey questions and an admin list of leads are planned separately. Until then, read leads from the `beta_signups` table.
 
 ## Start a publication
 
@@ -10,7 +23,7 @@ The homepage illustrates the fictional Summit Supply report. Published issues ap
 2. Configure a dedicated inbound subdomain in [Postmark](https://postmarkapp.com/developer/webhooks/inbound-webhook). Set `JOURNEY_INBOUND_DOMAIN` to that domain. Set `POSTMARK_INBOUND_SECRET` to a strong random secret in both environments. Configure the inbound stream to POST JSON over HTTPS to `/webhooks/postmark` with HTTP Basic username `postmark` and that password. Keep credentials out of logs. Do not use a shared personal mailbox.
 3. Configure the template's Anthropic credentials or `ANTHROPIC_API_KEY`. The default model is `claude-sonnet-4-5`. Use `JOURNEY_MODEL` to select another model available to the existing AI client.
 4. On [Render](render.md), Puma starts the worker and scheduler. For a separate worker deployment, start `bin/jobs`. The scheduler checks every 15 minutes. A collecting issue with email evidence is queued for analysis on Sunday at 9 a.m. New York time. An approved issue becomes visible Monday at 9 a.m. in that timezone. A later approval publishes on the next check within that week. Empty, failed and unapproved issues stay private. Reserve one issue for each Monday. An issue withdrawn after publication still uses its slot.
-5. Keep `JOURNEYS_PAID_ONLY` unset for free registration. Setting it to `true` requires staff status or an existing paid account. Review pricing, customer copy and checkout before enabling it. The MVP does not start subscriptions or send newsletters.
+5. Keep `JOURNEYS_PAID_ONLY` unset so every signed-in member can read issues. Setting it to `true` requires staff status or an existing paid account. Review pricing, customer copy and checkout before enabling it. The MVP does not start subscriptions or send newsletters.
 
 ## Operate with an agent
 

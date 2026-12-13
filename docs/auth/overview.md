@@ -43,7 +43,8 @@ Request-derived attributes (`ip_address`, `user_agent`, `request_id`,
 | `app/controllers/concerns/authentication.rb` | Core concern — `require_authentication`, session management, impersonation |
 | `app/controllers/sessions_controller.rb` | Login (password + magic link), logout |
 | `app/controllers/passwords_controller.rb` | Password reset flow |
-| `app/controllers/registrations_controller.rb` | Account creation |
+| `app/controllers/registrations_controller.rb` | Account creation when `registrations_open` is true (ships `false` for the beta: coming-soon page, POSTs redirect to sign-in) |
+| `app/controllers/beta_signups_controller.rb` | Anonymous beta early-access email capture; creates no user, account or session |
 | `app/controllers/omniauth_sessions_controller.rb` | OAuth callback handling |
 | `app/models/user.rb` | `has_secure_password`, token generation, roles |
 | `app/models/session.rb` | Database session with IP/user-agent tracking |
@@ -88,7 +89,7 @@ Standard email + password via `SessionsController#create`. Uses `User#authentica
 4. Three paths:
    - **Existing connected service** → log in as linked user
    - **Existing user (by email)** → link provider, log in
-   - **New user** → create account + user + connected service, log in
+   - **New user** → only when `registrations_open` is true: create account + user + connected service, log in. With the shipped default (`false`) the callback redirects to sign-in and creates nothing.
 
 Providers configured in `config/initializers/omniauth.rb`:
 - Google OAuth2 (scope: email, profile)
@@ -125,6 +126,10 @@ the app cache store), all sharing the `rate_limit_exceeded` handler from the
 | `SessionsController#send_magic_link` | 10 / 15 minutes |
 | `RegistrationsController#create` | 10 / 15 minutes |
 | `PasswordsController#create` | 10 / 15 minutes |
+
+`BetaSignupsController#create` also limits 10 POSTs per IP per minute, but uses
+its own handler: it re-renders the early-access form with HTTP 429 instead of
+redirecting.
 
 ## User Roles and Staff Access
 
@@ -182,9 +187,15 @@ resource :registration, only: [:new, :create] do
   post :start
 end
 resources :passwords, param: :token
+resources :beta_signups, only: :create, param: :token do
+  get :survey, on: :member
+end
 get "auth/:provider/callback", to: "omniauth_sessions#create"
 get "auth/failure", to: "omniauth_sessions#failure"
 ```
+
+Registration routes stay mounted while sign-up is closed; the controller
+answers them with the coming-soon page (GET) or a redirect to sign-in (POST).
 
 ## Rules
 
