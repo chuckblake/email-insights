@@ -1,4 +1,4 @@
-FROM ruby:3.3.10-slim-bookworm AS base
+FROM ruby:3.3.14-slim-bookworm AS base
 WORKDIR /rails
 ENV RAILS_ENV=production BUNDLE_DEPLOYMENT=1 BUNDLE_PATH=/usr/local/bundle \
     BUNDLE_WITHOUT=development:test BROWSER_PATH=/usr/bin/chromium
