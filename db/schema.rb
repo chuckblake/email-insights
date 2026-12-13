@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_13_170000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_13_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -133,6 +133,16 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_13_170000) do
     t.string "token", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "role_key"
+    t.string "monthly_time_key"
+    t.string "product_key"
+    t.string "role_other"
+    t.string "workaround_other"
+    t.string "product_other"
+    t.string "workaround_keys", default: [], array: true
+    t.text "frustration"
+    t.datetime "survey_completed_at"
+    t.boolean "conversation_opt_in"
     t.index ["email"], name: "index_beta_signups_on_email", unique: true
     t.index ["token"], name: "index_beta_signups_on_token", unique: true
   end

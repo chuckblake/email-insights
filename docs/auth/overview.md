@@ -44,7 +44,7 @@ Request-derived attributes (`ip_address`, `user_agent`, `request_id`,
 | `app/controllers/sessions_controller.rb` | Login (password + magic link), logout |
 | `app/controllers/passwords_controller.rb` | Password reset flow |
 | `app/controllers/registrations_controller.rb` | Account creation when `registrations_open` is true (ships `false` for the beta: coming-soon page, POSTs redirect to sign-in) |
-| `app/controllers/beta_signups_controller.rb` | Anonymous beta early-access email capture; creates no user, account or session |
+| `app/controllers/beta_signups_controller.rb` | Anonymous early-access email, survey and conversation preference. The token grants no sign-in or report access. |
 | `app/controllers/omniauth_sessions_controller.rb` | OAuth callback handling |
 | `app/models/user.rb` | `has_secure_password`, token generation, roles |
 | `app/models/session.rb` | Database session with IP/user-agent tracking |
@@ -188,7 +188,11 @@ resource :registration, only: [:new, :create] do
 end
 resources :passwords, param: :token
 resources :beta_signups, only: :create, param: :token do
-  get :survey, on: :member
+  member do
+    get :survey
+    post :survey, action: :submit_survey
+    post :conversation
+  end
 end
 get "auth/:provider/callback", to: "omniauth_sessions#create"
 get "auth/failure", to: "omniauth_sessions#failure"

@@ -12,3 +12,6 @@ Rails.application.config.filter_parameters += [
 Rails.application.config.filter_parameters += [
   /\A(?:From.*|To.*|Cc.*|Bcc.*|OriginalRecipient|ReplyTo|Subject|MessageID|MailboxHash|Headers|Attachments|HtmlBody|TextBody|StrippedTextReply|RawEmail|body|subject|label|brand|edition)\z/i
 ]
+
+# Survey free text may include personal or customer details.
+Rails.application.config.filter_parameters << :beta_signup

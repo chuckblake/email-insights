@@ -1,0 +1,40 @@
+<%= render "admin/shared/breadcrumb", title: "Beta signups" %>
+<%= admin_page_header(title: "Beta signups", description: "Early-access leads and their survey responses") %>
+
+<div class="admin-table overflow-x-auto">
+  <div class="min-w-[1050px]">
+    <%= render "admin/shared/table_header", columns: [
+      { label: "Email", col_span: "col-span-2" },
+      { label: "Date", col_span: "col-span-2" },
+      { label: "Role", col_span: "col-span-2" },
+      { label: "Monthly time", col_span: "col-span-1" },
+      { label: "Most valuable feature", col_span: "col-span-2" },
+      { label: "Frustration", col_span: "col-span-2" },
+      { label: "Conversation", col_span: "col-span-1" }
+    ] %>
+    <div class="admin-table__body">
+      <% @beta_signups.each do |signup| %>
+        <div class="admin-table__row">
+          <div class="grid grid-cols-12 gap-4 items-start [overflow-wrap:anywhere]">
+            <div class="col-span-2 admin-table__cell"><%= signup.email %></div>
+            <div class="col-span-2 admin-table__cell"><%= signup.created_at.utc.iso8601 %></div>
+            <% [:role_key, :monthly_time_key, :product_key].each do |field| %>
+              <% choice = signup[field] %>
+              <div class="<%= field == :monthly_time_key ? "col-span-1" : "col-span-2" %> admin-table__cell">
+                <%= BetaSignup.survey_options.fetch(field).fetch(choice, "—") %>
+                <% if choice == "other" %>
+                  <div><%= signup[BetaSignup::SPECIFY_FIELDS.key(field)] %></div>
+                <% end %>
+              </div>
+            <% end %>
+            <div class="col-span-2 admin-table__cell whitespace-pre-wrap"><%= signup.frustration.presence || "—" %></div>
+            <div class="col-span-1 admin-table__cell"><%= { nil => "Not answered", true => "Yes", false => "No" }.fetch(signup.conversation_opt_in) %></div>
+          </div>
+        </div>
+      <% end %>
+      <% if @beta_signups.empty? %>
+        <%= render "admin/shared/table_empty_state", title: "No beta signups", description: "New leads will appear here after they request early access." %>
+      <% end %>
+    </div>
+  </div>
+</div>

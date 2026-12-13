@@ -198,7 +198,7 @@ RSpec.describe "Beta signups", type: :request do
   end
 
   describe "GET /beta_signups/:token/survey" do
-    it "shows only the thank-you placeholder and writes nothing on refresh" do
+    it "shows the survey with confirmation and writes nothing on refresh" do
       submit("survey@example.test")
       signup = BetaSignup.find_by!(email: "survey@example.test")
       saved = signup.attributes
@@ -210,14 +210,14 @@ RSpec.describe "Beta signups", type: :request do
 
         expect(response).to have_http_status(:ok)
         main = Nokogiri::HTML5(response.body).at_css("main")
-        expect(main.text.squish).to eq("Thanks — you are on the list.")
-        expect(main.css("form, input")).to be_empty
+        expect(main.text.squish).to include("Thanks — you are on the list.")
+        expect(main.at_css("form")["action"]).to eq(survey_path_for(signup))
         expect(response.body).not_to include(signup.email)
         expect(identity_counts).to eq(before)
         expect(signup.reload.attributes).to eq(saved)
       end
 
-      # A placeholder locator, not a login link: it does not expire.
+      # A survey locator, not a login link: it does not expire.
       travel 1.year do
         get survey_path_for(signup)
         expect(response).to have_http_status(:ok)
@@ -232,8 +232,213 @@ RSpec.describe "Beta signups", type: :request do
         get "/beta_signups/#{locator}/survey"
 
         expect(response).to have_http_status(:not_found)
+        expect(response.body).to be_empty
         expect(response.body).not_to include(signup.email)
       end
+    end
+  end
+
+  let(:lead) { BetaSignup.capture("private@example.test") }
+  let(:survey_url) { survey_path_for(lead) }
+  let(:conversation_url) { "/beta_signups/#{lead.token}/conversation" }
+  let(:answers) do
+    { role_key: "agency", frustration: "Personal detail", workaround_keys: %w[manual ai],
+      monthly_time_key: "hours_1_3", product_key: "competitive_intelligence" }
+  end
+
+  def main_content
+    Nokogiri::HTML5(response.body).at_css("main")
+  end
+
+  def submit_step(path, values)
+    post path, params: { beta_signup: values }
+  end
+
+  describe "GET beta survey form" do
+    it "presents the five questions, catalog and specify inputs in order" do
+      get survey_url
+      main = main_content
+      expect(main.at_css("h1").text).to eq("Help shape Email Insights")
+      expect(main.text.squish).to include("We're building tools to make email marketers more effective. Tell us a little about your work and where you could use the most help. It takes about 60 seconds.")
+      expect(main.css("legend, label[for=beta_signup_frustration]").map(&:text)).to eq([
+        "Which best describes you?",
+        "What's been your biggest email marketing frustration in the last 30 days?",
+        "How do you currently handle that problem?",
+        "Roughly how much time does your team spend dealing with this problem each month?",
+        "If Email Insights could do just ONE of these things for you, which would be most valuable?"
+      ])
+      expect(main.at_css("textarea")["name"]).to eq("beta_signup[frustration]")
+      expect(main.text).to include("Tell us what happened and why it mattered.")
+      expect(main.css("input[type=text]").map { |i| i["name"] }).to eq(%w[beta_signup[role_other] beta_signup[workaround_other] beta_signup[product_other]])
+      expect(main.css("fieldset label[for]").map(&:text)).to eq(["Please specify."] * 3)
+      expect(main.css("input[type=checkbox][required]")).to be_empty
+      expect(main.at_css("input[type=submit]")["value"]).to eq("Join the beta →")
+
+      BetaSignup.survey_options.each do |field, choices|
+        multi = field == :workaround_keys
+        name = "beta_signup[#{field}]#{"[]" if multi}"
+        inputs = main.css("input[name='#{name}']")
+        expect(inputs.map { |i| i["type"] }.uniq).to eq([multi ? "checkbox" : "radio"])
+        keys = inputs.map { |i| i["value"] }
+        expect(keys).to match_array(choices.keys)
+        expect(keys).to eq(choices.keys) unless field == :product_key
+        inputs.each { |i| expect(i.ancestors("label").first.text.squish).to eq(choices.fetch(i["value"])) }
+      end
+    end
+
+    it "reshuffles only the six substantive products, including on validation failure" do
+      canonical = BetaSignup.survey_options[:product_key].keys
+      original_seed = srand(18)
+      orders = [18, 32, 98].map do |seed|
+        srand(seed)
+        seed == 18 ? get(survey_url) : submit_step(survey_url, { role_key: "" })
+        values = main_content.css("input[name='beta_signup[product_key]']").map { |i| i["value"] }
+        expect(values.take(6)).to match_array(canonical.take(6))
+        expect(values.last(2)).to eq(%w[none other])
+        values
+      end
+      expect(orders.uniq.length).to be > 1
+      expect(BetaSignup.survey_options[:product_key].keys).to eq(canonical)
+    ensure
+      srand(original_seed)
+    end
+  end
+
+  describe "POST /beta_signups/:token/survey" do
+    it "saves the answers only and resumes the unanswered follow-up without disclosing them" do
+      original = lead.attributes.slice("email", "token", "created_at")
+      counts = [BetaSignup.count, *identity_counts]
+      assert_no_enqueued_jobs do
+        submit_step(survey_url, answers.merge(email: "new@example.test", id: 123, token: "wrong",
+          created_at: 1.year.ago, survey_completed_at: 1.year.ago, conversation_opt_in: "1"))
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(survey_url)
+        expect(request.filtered_parameters["beta_signup"]).to eq("[FILTERED]")
+        expect(lead.reload).to have_attributes(answers)
+        expect(lead.survey_completed_at).to be_within(5.seconds).of(Time.current)
+        expect(lead.attributes.slice(*original.keys)).to eq(original)
+        expect(lead.conversation_opt_in).to be_nil
+        submit_step(survey_url, { role_key: "other" })
+        expect(response).to have_http_status(:see_other)
+        expect(lead.reload).to have_attributes(answers)
+        2.times do
+          get survey_url
+          main = main_content
+          expect(main.text).to include("Thanks — you are on the list.", "Interested in helping us build Email Insights?",
+            "We're inviting a small group of marketers to work directly with us on the first version.",
+            "I'd be happy to participate in a 20-minute conversation.")
+          expect(main.text).not_to include(lead.email)
+          expect(main.text).not_to include(answers[:frustration])
+          expect(main.at_css("input[type=checkbox]")["name"]).to eq("beta_signup[conversation_opt_in]")
+          expect(main.at_css("input[type=submit]")["value"]).to eq("Save")
+          expect(main.css("textarea, input[type=radio]")).to be_empty
+        end
+      end
+      expect([BetaSignup.count, *identity_counts]).to eq(counts)
+      expect(ActionMailer::Base.deliveries).to be_empty
+    end
+
+    it "associates errors, escapes reflected text and retains choices and unused explanations" do
+      saved = lead.attributes
+      text = "<script>alert(1)</script>"
+      submit_step(survey_url, answers.merge(frustration: text, role_other: text, product_key: "other", product_other: " "))
+      expect(response).to have_http_status(:unprocessable_content)
+      main = main_content
+      expect(main.css("script")).to be_empty
+      expect(main.at_css("textarea").text).to eq(text)
+      expect(main.at_css("#beta_signup_role_other")["value"]).to eq(text)
+      expect(main.css("input[checked]").map { |i| i["value"] }).to match_array(%w[agency manual ai hours_1_3 other])
+      id = main.at_css("#beta_signup_product_other")["aria-describedby"]
+      expect(main.at_css("##{id}").text).to eq("Please specify.")
+      expect(lead.reload.attributes).to eq(saved)
+    end
+
+    it "handles missing, malformed and invalid fields without a write" do
+      [nil, "bad", { role_key: ["agency"], workaround_keys: "paid_tool" }].each do |input|
+        submit_step(survey_url, input)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(main_content.at_css("#role_key-error").text).to eq(input.is_a?(Hash) ? "Select a valid answer." : "Select an answer.")
+        expect(lead.reload.survey_completed_at).to be_nil
+      end
+    end
+  end
+
+  describe "POST /beta_signups/:token/conversation" do
+    it "redirects early attempts and rejects invalid choices after survey completion" do
+      submit_step(conversation_url, { conversation_opt_in: "1" })
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(survey_url)
+      expect(lead.reload.conversation_opt_in).to be_nil
+      lead.submit_survey(answers)
+      submit_step(conversation_url, { conversation_opt_in: "yes" })
+      expect(response).to have_http_status(:unprocessable_content)
+      main = main_content
+      id = main.at_css("input[type=checkbox]")["aria-describedby"]
+      expect(main.at_css("##{id}").text).to eq("Select a valid answer.")
+      expect(lead.reload.conversation_opt_in).to be_nil
+    end
+
+    { "1" => true, "0" => false, nil => false }.each do |choice, expected|
+      it "records #{choice.inspect} once and returns just the confirmation" do
+        lead.submit_survey(answers)
+        counts = [BetaSignup.count, *identity_counts]
+        input = { frustration: "override", email: "spoof@example.test" }
+        input[:conversation_opt_in] = choice if choice
+        assert_no_enqueued_jobs do
+          submit_step(conversation_url, input)
+          expect(response).to have_http_status(:see_other)
+          expect(response).to redirect_to(survey_url)
+          expect(lead.reload.conversation_opt_in).to eq(expected)
+          expect(lead.email).to eq("private@example.test")
+          expect(lead.frustration).to eq(answers[:frustration])
+          saved = lead.attributes
+          submit_step(conversation_url, { conversation_opt_in: expected ? "0" : "1" })
+          expect(response).to have_http_status(:see_other)
+          submit_step(survey_url, answers.merge(role_key: "other"))
+          expect(response).to have_http_status(:see_other)
+          expect(lead.reload.attributes).to eq(saved)
+          follow_redirect!
+          expect(main_content.text.squish).to eq("Thanks — you are on the list.")
+          expect(main_content.css("form, input")).to be_empty
+        end
+        expect([BetaSignup.count, *identity_counts]).to eq(counts)
+        expect(ActionMailer::Base.deliveries).to be_empty
+      end
+    end
+  end
+
+  describe "survey request protection" do
+    it "returns empty 404s on both writes for unknown tokens and numeric ids" do
+      [SecureRandom.base58(24), lead.id].each do |locator|
+        %w[survey conversation].each do |step|
+          submit_step("/beta_signups/#{locator}/#{step}", answers)
+          expect(response).to have_http_status(:not_found)
+          expect(response.body).to be_empty
+        end
+      end
+    end
+
+    it "rejects cross-site submissions on both writes with forgery protection enabled" do
+      original = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      cross_site = { "Sec-Fetch-Site" => "cross-site" }
+      same_origin = { "Sec-Fetch-Site" => "same-origin" }
+
+      post survey_url, params: { beta_signup: answers }, headers: cross_site
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(lead.reload.survey_completed_at).to be_nil
+      post survey_url, params: { beta_signup: answers }, headers: same_origin
+      expect(response).to have_http_status(:see_other)
+
+      input = { beta_signup: { conversation_opt_in: "1" } }
+      post conversation_url, params: input, headers: cross_site
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(lead.reload.conversation_opt_in).to be_nil
+      post conversation_url, params: input, headers: same_origin
+      expect(response).to have_http_status(:see_other)
+      expect(lead.reload.conversation_opt_in).to be(true)
+    ensure
+      ActionController::Base.allow_forgery_protection = original
     end
   end
 

@@ -3,6 +3,7 @@
 class BetaSignupsController < ApplicationController
   layout "publication"
   allow_unauthenticated_access
+  before_action :find_signup, except: :create
 
   TOO_MANY_ATTEMPTS = "Too many attempts. Please try again later."
 
@@ -20,14 +21,42 @@ class BetaSignupsController < ApplicationController
     end
   end
 
-  # Placeholder for the EMA-19 survey. The token only locates the row.
-  # An unknown token gets an empty 404 rather than a raised RecordNotFound,
-  # whose local debug page would echo request and source context.
   def survey
-    head :not_found unless BetaSignup.exists?(token: params[:token])
+  end
+
+  def submit_survey
+    # Retain malformed values for the model's field-specific shape errors.
+    input = signup_input
+    answers = BetaSignup::SURVEY_FIELDS.index_with { |key| input[key] }
+    finish_step(@beta_signup.submit_survey(answers))
+  end
+
+  def conversation
+    value = signup_input.fetch(:conversation_opt_in, "0")
+    answer = { "0" => false, "1" => true }.fetch(value, nil)
+    saved = @beta_signup.save_conversation(answer)
+    finish_step(saved || !@beta_signup.survey_completed_at?)
   end
 
   private
+
+  def find_signup
+    @beta_signup = BetaSignup.find_by(token: params[:token])
+    head :not_found unless @beta_signup
+  end
+
+  def signup_input
+    input = params[:beta_signup]
+    input.is_a?(ActionController::Parameters) ? input : {}
+  end
+
+  def finish_step(success)
+    if success
+      redirect_to survey_beta_signup_path(@beta_signup.token), status: :see_other
+    else
+      render :survey, status: :unprocessable_content
+    end
+  end
 
   # Only the email is accepted. A missing or malformed beta_signup parameter
   # is a blank email, so it gets the 422 form rather than a 400.

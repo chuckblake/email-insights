@@ -263,3 +263,17 @@ dialog summary { padding: 14px; cursor: pointer }
   .signup input[type=email] { padding-left: 7px }
   .reassurance { font-size: 12px }
 }
+
+/* Early-access survey */
+.early-access .survey-confirmation { margin: 0 0 12px; color: #396500; font-size: 15px; font-weight: 650 }
+.beta-survey { display: grid; gap: 28px; margin-top: 28px }
+.beta-survey fieldset { min-width: 0; border: 0; padding: 0; margin: 0 }
+.beta-survey legend, .survey-text label { display: block; font-size: 19px; line-height: 1.35; font-weight: 700; padding: 0; margin-bottom: 10px }
+.beta-survey .survey-option { display: flex; align-items: baseline; gap: 10px; padding-block: 9px; cursor: pointer; line-height: 1.5 }
+.beta-survey input:is([type=radio], [type=checkbox]) { margin: 0; flex: none; width: 16px; height: 16px; accent-color: var(--ink) }
+.beta-survey input[type=text], .beta-survey textarea { display: block; margin-top: 6px; width: 100%; padding: 12px; border-radius: 10px; font: inherit; border: 1px solid #bcbec4 }
+.beta-survey fieldset > label[for] { display: block; margin-top: 6px; color: var(--muted); font-size: 14px }
+.beta-survey p { font-size: 15px }
+.beta-survey [role=alert] { color: #a32627 }
+.beta-survey [role=alert]:empty { display: none }
+.beta-survey .button { justify-self: start; border: 0; cursor: pointer }

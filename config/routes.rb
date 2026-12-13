@@ -30,7 +30,11 @@ Rails.application.routes.draw do
   resources :passwords, param: :token
   # Beta early-access capture (public sign-up is closed during the beta)
   resources :beta_signups, only: :create, param: :token do
-    get :survey, on: :member
+    member do
+      get :survey
+      post :survey, action: :submit_survey
+      post :conversation
+    end
   end
   get "auth/:provider/callback", to: "omniauth_sessions#create"
   get "auth/failure", to: "omniauth_sessions#failure"
@@ -51,6 +55,7 @@ Rails.application.routes.draw do
   # Admin
   namespace :admin do
     root to: "dashboard#index"
+    resources :beta_signups, only: :index
     resources :users do
       collection { get :search }
       post :impersonate, to: "impersonations#create", on: :member
