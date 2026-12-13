@@ -457,4 +457,89 @@ RSpec.describe Journeys::Edition do
   it "accepts ordinary generated prose that cites the snapshot" do
     expect(described_class.validate(edition, [123])).to include(edition.merge("event_ids" => [123]))
   end
+
+  # The prompt's evidence excerpt is cut at a safe word, so the permitted
+  # nonmatch maple-lantern-extra never reaches the AI client as a bounded pair.
+  describe ".build evidence excerpts" do
+    fixtures :accounts
+
+    let(:bounded) { /(?<![A-Za-z0-9_-])maple-lantern(?![A-Za-z0-9_-])/i }
+    let(:report) do
+      accounts(:default_account).journey_reports.create!(brand: "Cliffs", slug: "cliffs", week_of: JourneyReport.current_week)
+    end
+    let(:subscriber) { report.profiles.create!(label: "Subscriber", address_digest: JourneyProfile.digest("ei-#{'c' * 32}@inbox.example")) }
+    let(:shopper) { report.profiles.create!(label: "Shopper", address_digest: JourneyProfile.digest("ei-#{'d' * 32}@inbox.example")) }
+
+    def evidence(body:, profile: subscriber, kind: "email", at: Time.utc(2026, 12, 13, 12), subject: "A welcome offer")
+      profile.events.create!(kind: kind, subject: subject, body: body, occurred_at: at,
+        delivery_digest: (SecureRandom.hex(32) if kind == "email"))
+    end
+
+    # Builds the edition through a stubbed AI client and returns the evidence
+    # rows from the final line of the prompt it received.
+    def rows_sent(events)
+      stored = events.to_h { |event| [event.id, event.reload.body] }
+      copy = {
+        title: "A welcome offer", intro: "The observed sequence.",
+        findings: [{ heading: "The evidence", text: "The sequence includes an email.", sources: events.map(&:id) }]
+      }
+      client = instance_double(Ai::Clients::RubyLLM, ask: copy.to_json)
+      prompt = nil
+      expect(Ai::Client).to receive(:from_prompt).once do |received|
+        prompt = received
+        client
+      end
+
+      described_class.build(report)
+
+      expect(prompt.account).to eq(report.account)
+      expect(prompt.content).to include(report.brand.to_json)
+      events.each { |event| expect(event.reload.body).to eq(stored.fetch(event.id)) }
+      rows = JSON.parse(prompt.content.lines.reject { |line| line.strip.empty? }.last)
+      rows.each { |row| expect(row.fetch("text").length).to be <= 1200 }
+      rows
+    end
+
+    it "drops an unsafe final word from the excerpt" do
+      rows = rows_sent([evidence(body: ("X " * 593) + ".maple-lantern-extra")])
+
+      expect(rows.sole.fetch("text")).to eq(("X " * 593).rstrip)
+      expect(rows.sole.fetch("text").length).to eq(1185)
+      expect(rows.sole.fetch("text")).not_to match(bounded)
+    end
+
+    it "shortens ordinary prose at a word without an ellipsis" do
+      rows = rows_sent([evidence(body: "Free shipping. " * 81)])
+
+      expect(rows.sole.fetch("text")).to eq(("Free shipping. " * 80).rstrip)
+      expect(rows.sole.fetch("text").length).to eq(1199)
+    end
+
+    it "sends fitting bodies verbatim, including a nonmatch and the exact limit" do
+      bodies = ["15% off; maple-lantern-extra; Free shipping at $75", ("X " * 599) + "OK"]
+      events = bodies.map { |body| evidence(body: body) }
+
+      expect(rows_sent(events).map { |row| row.fetch("text") }).to eq(bodies)
+    end
+
+    it "keeps the row with empty text when no word fits" do
+      event = evidence(body: "Z" * 1201)
+
+      expect(rows_sent([event])).to contain_exactly(include("id" => event.id, "text" => ""))
+    end
+
+    it "keeps every row and its metadata in occurred_at then id order across profiles" do
+      start = Time.utc(2026, 12, 13, 12)
+      late = evidence(body: "Late offer.", profile: shopper, at: start + 3.hours, subject: "Last offer")
+      early = evidence(body: "Added a backpack.", kind: "cart", at: start, subject: "Cart activity")
+      first_tie = evidence(body: "Viewed a backpack.", profile: shopper, kind: "browse", at: start + 1.hour, subject: "Browse activity")
+      second_tie = evidence(body: "Clicked an offer.", kind: "click", at: start + 1.hour, subject: "Click activity")
+      rows = rows_sent([late, early, first_tie, second_tie])
+
+      expect(rows).to eq([early, first_tie, second_tie, late].map do |event|
+        { "id" => event.id, "profile" => event.journey_profile.label, "type" => event.kind,
+          "at" => event.reload.occurred_at.iso8601, "subject" => event.subject, "text" => event.body }
+      end)
+    end
+  end
 end

@@ -72,12 +72,13 @@ Provisioning still issues hexadecimal addresses. Readable addresses will use two
 - Whitespace inside a word does not hide a pair split into at most six pieces (`ma ple-lantern 15% off`). A pair split into more pieces is found only when its whitespace-free form keeps a word boundary, and then that field loses its spacing.
 - Hexadecimal addresses get the same decoding: an encoding split by tags or spaces (`ei-01234567%<b> 38</b>9abc…`) is joined before the check, and the surrounding text keeps its spacing. Whitespace is removed again after each decode until the text is stable, so a decode that adds a space (`% 25% 2038`, or `maple% 25% 202Dlantern` for a pair) does not hide the address. Readable pairs keep the spacing of the surrounding text in the same way.
 - HTML character references are decoded as a browser decodes them in text, including HTML5 names (`maple-&NewLine;lantern`) and references without a semicolon (`maple&#45lantern`).
-- Message bodies and alt text are shortened only at whitespace. The renderer puts a space between inline elements, so a cut can still end in a pair once whitespace is removed (`.maple-lantern -extra`); the cut then drops words until it does not. Subject (250 characters) and observation body (5,000 characters) limits are applied after redaction; see EMA-13.
+- Message bodies and alt text are shortened only at whitespace. The renderer puts a space between inline elements, so a cut can still end in a pair once whitespace is removed (`.maple-lantern -extra`); the cut then drops words until it does not. Every length limit uses this cut, with no ellipsis unless stated: email subjects (250 characters) and observation bodies (5,000 characters) after redaction, the report preview (260 characters) and the model's evidence excerpt (1,200 characters). A subject with no word that fits becomes `Untitled email`.
+- The report preview of a body longer than 260 characters is cut at 257 characters and ends in `...`, so it may end early or show only `...`. The email dialog still shows the full stored text.
 - Screenshots show the cleaned document only. Text drawn inside images is not read, so the reviewer check stays required.
 
 Request logs filter `label`, `brand` and the whole `edition`, as well as the Postmark fields, `subject` and `body`. The filter applies to parameters with these names in every controller.
 
-The model receives profile labels, observed activity and up to 1,200 characters per event. The application computes the timeline from the snapshot and rejects unknown citations. The editorial API returns all current evidence for review. Do not expose its credentials to reader clients.
+The model receives profile labels, observed activity and up to 1,200 characters per event, cut at a safe word as above; an event with no word that fits keeps its row with empty text. The application computes the timeline from the snapshot and rejects unknown citations. The editorial API returns all current evidence for review. Do not expose its credentials to reader clients.
 
 ## Verification
 

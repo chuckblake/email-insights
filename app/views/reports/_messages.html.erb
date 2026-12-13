@@ -14,7 +14,7 @@
       <div>
         <span class="who"><i></i><%= event.journey_profile.label %> · <%= event.kind.humanize %> #<%= event.id %></span>
         <h3><%= event.subject %></h3>
-        <% if event.body.present? %><p><%= event.body.truncate(260) %></p><% end %>
+        <% if event.body.present? %><p><%= event.body.length > 260 ? "#{Journeys::Redactor.clip(event.body, 257)}..." : event.body %></p><% end %>
         <% if event.email? %>
           <button type="button" class="quiet" data-action="journeys#open">View email ↗</button>
         <% end %>

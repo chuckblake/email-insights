@@ -8,7 +8,7 @@ sources:
   - app/models/journey_address_reservation.rb
   - db/migrate/20261212220000_create_journey_address_reservations.rb
   - docs/email-insights/publication.md
-source_hash: 82dd66858f616c93
+source_hash: f482b5f0e1f49dd4
 ---
 
 # Permanent journey address reservations
