@@ -56,31 +56,45 @@ class Ai::Client
     from_rubyllm(model: model, temperature: temperature, account: account, user: user, purpose: purpose).ask(text, with: with)
   end
 
-  # Build a Content::Raw with prompt caching for Anthropic models.
-  # The cached_content is sent first with cache_control, followed by the prompt.
-  # First request = cache WRITE (1.25x cost), subsequent = cache READ (0.1x cost).
+  # Source content plus the question to ask about it, for Anthropic prompt
+  # caching. Ai::Clients::RubyLLM#ask sends the source as its own user message
+  # (marked with Message#cache_until_here, the cache boundary, when the model is
+  # Anthropic's; unmarked otherwise), then asks the question uncached, in one
+  # completion. First request = cache WRITE (1.25x cost), subsequent
+  # requests with the same source = cache READ (0.1x cost).
   #
   # Usage:
   #   content = Ai::Client.cached_content(large_text, prompt: "Analyze for revenue metrics")
   #   Ai::Client.from_rubyllm(model: "claude-sonnet-4-5").ask(content)
   #
-  # With a document URL:
+  # With an HTTP(S) PDF URL (wins over text; Anthropic fetches it, never this app):
   #   content = Ai::Client.cached_content(url: pdf_url, prompt: "Extract data")
   #   Ai::Client.from_rubyllm(model: "claude-sonnet-4-5").ask(content)
   def self.cached_content(text = nil, url: nil, prompt:)
-    blocks = []
+    source =
+      if url
+        RubyLLM::Attachment.new(validated_document_url(url), mime_type: "application/pdf")
+      elsif text.present?
+        text
+      else
+        raise Ai::InvalidRequestError, "cached_content requires text or url"
+      end
 
-    if url
-      blocks << { type: "document", source: { type: "url", url: url }, cache_control: { type: "ephemeral" } }
-    elsif text
-      blocks << { type: "text", text: text, cache_control: { type: "ephemeral" } }
-    else
-      raise Ai::InvalidRequestError, "cached_content requires text or url"
-    end
+    CachedContent.new(source: source, prompt: prompt)
+  end
 
-    blocks << { type: "text", text: prompt }
+  # source is the text String or a PDF RubyLLM::Attachment; prompt is the question.
+  CachedContent = Data.define(:source, :prompt)
 
-    RubyLLM::Content::Raw.new(blocks)
+  # Only an absolute HTTP(S) URL with a host: local paths and other schemes are
+  # refused before RubyLLM could read or fetch them.
+  private_class_method def self.validated_document_url(url)
+    uri = URI.parse(url.to_s)
+    return uri.to_s if uri.is_a?(URI::HTTP) && uri.host.present?
+
+    raise Ai::InvalidRequestError, "cached_content url must be an HTTP(S) URL with a host"
+  rescue URI::InvalidURIError
+    raise Ai::InvalidRequestError, "cached_content url is malformed"
   end
 
   private_class_method def self.build_inline_prompt(provider:, model:, temperature: nil, system_prompt: nil, tools: [], user: nil, chat: nil, account: nil, purpose: nil)

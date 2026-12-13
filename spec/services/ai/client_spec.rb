@@ -81,12 +81,12 @@ RSpec.describe Ai::Client do
     it "delegates to RubyLLM client" do
       mock_chat = instance_double(RubyLLM::Chat)
       # tokens stubbed for the AiCall ledger extraction (Ai::Instrumentation)
-      mock_message = instance_double(RubyLLM::Message, content: "Hello!", blank?: false, input_tokens: 10, output_tokens: 20)
+      mock_message = instance_double(RubyLLM::Message, content: "Hello!", blank?: false, tokens: RubyLLM::Tokens.new(input: 10, output: 20))
 
       allow(RubyLLM).to receive(:chat).and_return(mock_chat)
       allow(mock_chat).to receive(:with_temperature).and_return(mock_chat)
       allow(mock_chat).to receive(:with_instructions).and_return(mock_chat)
-      allow(mock_chat).to receive(:with_tool).and_return(mock_chat)
+      allow(mock_chat).to receive(:with_tools).and_return(mock_chat)
       allow(mock_chat).to receive(:ask).and_return(mock_message)
 
       result = described_class.ask("Hello")
@@ -95,18 +95,41 @@ RSpec.describe Ai::Client do
   end
 
   describe ".cached_content" do
-    it "returns a RubyLLM::Content::Raw with text" do
+    it "holds the text source and the question" do
       content = described_class.cached_content("large text", prompt: "Analyze this")
-      expect(content).to be_a(RubyLLM::Content::Raw)
+
+      expect(content).to be_a(Ai::Client::CachedContent)
+      expect(content.source).to eq("large text")
+      expect(content.prompt).to eq("Analyze this")
     end
 
-    it "returns a RubyLLM::Content::Raw with url" do
-      content = described_class.cached_content(url: "https://example.com/doc.pdf", prompt: "Extract data")
-      expect(content).to be_a(RubyLLM::Content::Raw)
+    it "holds a PDF-typed URL attachment, preferring the url over text" do
+      content = described_class.cached_content("ignored text", url: "https://example.com/doc.pdf", prompt: "Extract data")
+
+      expect(content.source).to be_a(RubyLLM::Attachment)
+      expect(content.source).to be_url
+      expect(content.source.source.to_s).to eq("https://example.com/doc.pdf")
+      expect(content.source.mime_type).to eq("application/pdf")
+      expect(content.prompt).to eq("Extract data")
     end
 
     it "raises when neither text nor url provided" do
       expect { described_class.cached_content(prompt: "Analyze") }.to raise_error(Ai::InvalidRequestError, /requires text or url/)
+    end
+
+    [
+      "https://exa mple.com/doc.pdf",
+      "https:///doc.pdf",
+      "/tmp/doc.pdf",
+      "file:///tmp/doc.pdf",
+      "ftp://example.com/doc.pdf"
+    ].each do |bad_url|
+      it "rejects #{bad_url.inspect} before building an attachment" do
+        allow(RubyLLM::Attachment).to receive(:new).and_call_original
+
+        expect { described_class.cached_content(url: bad_url, prompt: "Extract") }.to raise_error(Ai::InvalidRequestError, /url/)
+        expect(RubyLLM::Attachment).not_to have_received(:new)
+      end
     end
   end
 

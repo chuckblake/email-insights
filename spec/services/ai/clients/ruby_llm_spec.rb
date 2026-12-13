@@ -17,15 +17,15 @@ RSpec.describe Ai::Clients::RubyLLM do
   let(:client) { described_class.new(prompt) }
 
   let(:mock_chat) { instance_double(RubyLLM::Chat) }
-  # input_tokens/output_tokens are stubbed because the adapter extracts usage
+  # Tokens are stubbed because the adapter extracts usage
   # for the AiCall ledger (Ai::Instrumentation) from the returned message.
-  let(:mock_message) { instance_double(RubyLLM::Message, content: "Hello!", blank?: false, input_tokens: 10, output_tokens: 20) }
+  let(:mock_message) { instance_double(RubyLLM::Message, content: "Hello!", blank?: false, tokens: RubyLLM::Tokens.new(input: 10, output: 20)) }
 
   before do
     allow(RubyLLM).to receive(:chat).and_return(mock_chat)
     allow(mock_chat).to receive(:with_temperature).and_return(mock_chat)
     allow(mock_chat).to receive(:with_instructions).and_return(mock_chat)
-    allow(mock_chat).to receive(:with_tool).and_return(mock_chat)
+    allow(mock_chat).to receive(:with_tools).and_return(mock_chat)
     allow(mock_chat).to receive(:with_schema).and_return(mock_chat)
     allow(mock_chat).to receive(:ask).and_return(mock_message)
   end
@@ -74,14 +74,14 @@ RSpec.describe Ai::Clients::RubyLLM do
       expect(mock_chat).to have_received(:with_schema).with({ type: "object" })
     end
 
-    it "handles Content::Raw objects without raising on blank check" do
-      raw_content = RubyLLM::Content::Raw.new([
-        { type: "text", text: "cached content", cache_control: { type: "ephemeral" } },
-        { type: "text", text: "prompt" }
-      ])
-      allow(mock_chat).to receive(:ask).with(raw_content).and_return(mock_message)
-      result = client.ask(raw_content)
-      expect(result).to eq("Hello!")
+    it "marks the source for Anthropic caching and sends the question once" do
+      allow(mock_chat).to receive(:model).and_return(Struct.new(:provider).new("anthropic"))
+      expect(mock_chat).to receive(:add_message) do |message|
+        expect(message.content).to eq("cached content")
+        expect(message).to be_cache_until_here
+      end
+      expect(mock_chat).to receive(:ask).with("question").once.and_return(mock_message)
+      client.ask(Ai::Client.cached_content("cached content", prompt: "question"))
     end
   end
 
@@ -89,17 +89,17 @@ RSpec.describe Ai::Clients::RubyLLM do
     let(:mock_response) { double("response", body: "error body") }
 
     it "maps RubyLLM::RateLimitError to Ai::RateLimitError" do
-      allow(mock_chat).to receive(:ask).and_raise(RubyLLM::RateLimitError.new(mock_response, "rate limited"))
+      allow(mock_chat).to receive(:ask).and_raise(RubyLLM::RateLimitError.new("rate limited", response: mock_response))
       expect { client.ask("Hello") }.to raise_error(Ai::RateLimitError)
     end
 
     it "maps RubyLLM::UnauthorizedError to Ai::AuthenticationError" do
-      allow(mock_chat).to receive(:ask).and_raise(RubyLLM::UnauthorizedError.new(mock_response, "bad key"))
+      allow(mock_chat).to receive(:ask).and_raise(RubyLLM::UnauthorizedError.new("bad key", response: mock_response))
       expect { client.ask("Hello") }.to raise_error(Ai::AuthenticationError)
     end
 
     it "maps RubyLLM::BadRequestError to Ai::InvalidRequestError" do
-      allow(mock_chat).to receive(:ask).and_raise(RubyLLM::BadRequestError.new(mock_response, "bad request"))
+      allow(mock_chat).to receive(:ask).and_raise(RubyLLM::BadRequestError.new("bad request", response: mock_response))
       expect { client.ask("Hello") }.to raise_error(Ai::InvalidRequestError)
     end
 
@@ -109,7 +109,7 @@ RSpec.describe Ai::Clients::RubyLLM do
     end
 
     it "preserves original_error" do
-      original = RubyLLM::RateLimitError.new(mock_response, "rate limited")
+      original = RubyLLM::RateLimitError.new("rate limited", response: mock_response)
       allow(mock_chat).to receive(:ask).and_raise(original)
 
       expect { client.ask("Hello") }.to raise_error(Ai::RateLimitError) do |e|

@@ -27,8 +27,7 @@ class AppDemo::AiStreamJob < ApplicationJob
   private
 
   def build_raw_chat(chat)
-    model_id = chat.chat_model_args[:model] rescue "claude-haiku-4-5"
-    raw = RubyLLM.chat(model: model_id)
+    raw = RubyLLM.chat(model: chat.model_id, provider: chat.provider)
     raw.with_instructions("You are a helpful assistant in a demo app. Keep responses concise and friendly.")
 
     chat.messages.order(:created_at).each do |msg|
