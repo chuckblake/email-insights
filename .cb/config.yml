@@ -24,6 +24,8 @@ runner:
   enabled: true
   base_branch: main
   merge_method: squash
+  release:
+    deploy_workflow: "Deploy to Render"
   command_timeout: 3600
   authority:
     repository_id: chuckblake-email-insights
