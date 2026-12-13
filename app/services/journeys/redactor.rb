@@ -62,7 +62,10 @@ class Journeys::Redactor
     # A mailbox or tracking token split across elements or encodings must not
     # survive. A readable pair is judged on the text as a reader sees it joined,
     # before and after masking, never on the spaces the renderer adds between nodes.
-    hidden = ([visible] + shown).any? { |text| hides_id?(text) }
+    # Those checks hold only while the rendered text keeps their order: rendering
+    # renames tags, and the parser can move text when it reads the result
+    # (a caption rendered as a span leaves its table, so maple reads before -lantern).
+    hidden = ([visible] + shown).any? { |text| hides_id?(text) } || reordered?(visible, shown[1])
     if hidden || visible.include?("@") || (source + shown).any? { |text| pairs_in(text).any? }
       return fallback(*source)
     end
@@ -85,6 +88,11 @@ class Journeys::Redactor
       return [text, html] unless exposed?(text)
     end
     plain("[redacted]")
+  end
+
+  # True when the rendered text, without whitespace, is not the checked reading.
+  def self.reordered?(visible, glued)
+    visible.remove(/[[:space:]]/) != glued.remove(/[[:space:]]/)
   end
 
   def self.exposed?(text)

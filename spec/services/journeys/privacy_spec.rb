@@ -373,6 +373,27 @@ RSpec.describe Journeys::Redactor do
       end
     end
 
+    it "keeps text the parser moves when it reads the rendered email out of the output" do
+      # The source tree reads -lantern before maple. The renderer writes the
+      # caption as a span, which the parser moves before the table.
+      captioned = "<table><tbody><tr><td>-lantern</td></tr></tbody><caption>maple</caption></table>"
+      hex = "<table><tbody><tr><td>#{token.last(24)}</td></tr></tbody><caption>ei-#{token.first(8)}</caption></table>"
+      [[captioned, "maple-lantern"], [hex, token]].each do |marker, value|
+        input = "#{marker}; #{offers}"
+        [{ "TextBody" => input }, { "HtmlBody" => input }, { "HtmlBody" => "<p>#{input}</p>" }].each do |payload|
+          text, html = described_class.message(payload)
+          expect_alias_free(text, html, markers: [value])
+          expect_offers(text)
+          expect_offers(Nokogiri::HTML5.fragment(html).text)
+        end
+      end
+
+      # Inline nonmatches still render, because their order does not change.
+      text, html = described_class.message("HtmlBody" => "<p><span>1</span><b>maple-lantern</b> #{offers}</p>")
+      expect(html).to include("<b ")
+      expect(normalized(text)).to include("1maple-lantern")
+    end
+
     it "treats a literal tag in plain text as a boundary and catches hidden and exposed pairs" do
       expect(described_class.clean("1<b>maple-lantern</b>")).to eq("1<b>[redacted]</b>")
       expect(described_class.clean("x <maple-lantern> y")).to eq("x <[redacted]> y")

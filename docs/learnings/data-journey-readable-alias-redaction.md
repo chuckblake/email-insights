@@ -8,7 +8,7 @@ sources:
   - app/services/journeys/redactor.rb
   - config/initializers/filter_parameter_logging.rb
   - docs/email-insights/publication.md
-source_hash: c6c44637b299cfd7
+source_hash: dabda972e0a322c6
 ---
 
 # Readable journey alias redaction
@@ -34,8 +34,8 @@ Readable addresses are easy to repeat, so a pair in a subject, body, label or pu
 1. Send any new text that reaches stored evidence or public output through `Redactor.clean` or `Redactor.message`. Reject unsafe public names or copy with `Redactor.safe?`; do not rename them.
 2. Change the vocabulary only in `AddressWords::WORDS`. Keep words neutral and common, and leave out words that often form compounds in marketing copy.
 3. Judge the pair rule on the joined text a reader sees, not on pieces. A letter, digit, underscore or hyphen beside the pair makes another word, so `maple-lantern-extra`, `1maple-lantern` and `maple-maple` stay readable.
-4. In `message`, run pair detection on text nodes and alt text in rendering order, before and after masking. Do not run it on the rendered visible text: the renderer adds a space after every node, which turns the nonmatch `1maple-lantern` into a bounded pair.
-5. Shorten text only with `clip`. It cuts at whitespace, because a cut inside `maple-lantern-extra` would make a pair. It also drops trailing words while the whitespace-free, decoded tail is a bounded pair, because the renderer puts spaces between inline nodes (`.maple-lantern -extra`). The 250-character subject and 5,000-character observation limits are applied after redaction, outside the redactor; see EMA-13. The report view's 260-character excerpt has the same gap; see EMA-14.
+4. In `message`, run pair detection on text nodes and alt text in rendering order, before and after masking. Do not run it on the spaced rendered visible text: the renderer adds a space after every node, which turns the nonmatch `1maple-lantern` into a bounded pair. Do check that the rendered text keeps that order: `reordered?` compares the reparsed output with the checked reading, both without whitespace, and any difference sends the email to the plain-text fallback.
+5. Shorten any new text with `clip` and never with `first`, `truncate` or a plain slice. It cuts at whitespace, because a cut inside `maple-lantern-extra` would make a pair. It also drops trailing words while the whitespace-free, decoded tail is a bounded pair, because the renderer puts spaces between inline nodes (`.maple-lantern -extra`). The 250-character subject and 5,000-character observation limits are applied after redaction, outside the redactor; see EMA-13. The report view's 260-character excerpt has the same gap (EMA-14), and so does the 1,200-character evidence excerpt in the AI prompt (EMA-15). These existing cuts can still turn a permitted nonmatch such as `.maple-lantern-extra` into a readable pair until those issues land.
 6. Add every new public input name to the log parameter filter before validation runs, so rejected input is never logged.
 
 ## Common pitfalls
@@ -44,6 +44,7 @@ Readable addresses are easy to repeat, so a pair in a subject, body, label or pu
 - Decoding must repeat after whitespace and tags are removed, or `maple%<b> 2D</b>lantern` slips through. The decode is bounded and fails closed to `[redacted]`.
 - A tag regex that stops at the first `>` misses `ma<b title='>'>ple</b>-lantern`, because a quoted attribute may hold `>`. Detect on both the `MARKUP` and the `ELEMENT` views, as `projections` does. `ELEMENT` uses atomic groups to stay linear on hostile input.
 - No tag regex models HTML tree construction. `<table><tr><td>-lantern</td></tr>maple</table>` reads `-lanternmaple` with tags removed, but a browser shows `maple-lantern`. Keep the parser's own reading (`tree` and `flat`) among the detection and strike views.
+- Rendering can move text too. The renderer writes unknown tags as `span`, and the parser moves a span out of a table when it reads the output again: `<table><tbody><tr><td>-lantern</td></tr></tbody><caption>maple</caption></table>` renders as `maple -lantern`. Checks on the source tree do not cover the output, so keep the `reordered?` check when the renderer changes.
 - Hexadecimal aliases need the same normalization as pairs. Check hex on the whitespace-free view decoded again (`squeezed`, `HEX` in `identifying?`, `strike_ids`), or `ei-01234567%<b>38</b>9abc…` reassembles after removing tags and whitespace. Checking only the joined view or only the raw fragments misses it.
 - Removing whitespace once is not enough: decoding can introduce more whitespace (`% 25% 2038`). `squeezed` repeats removal and decoding until the text is stable and returns nil when it does not settle; nil counts as identifying. `hides_id?` checks `ADDRESS` on `squeezed`, `compact`, `bare` and `flat`, and `strike_ids` masks the settled glued form so the spacing around it survives.
 - The same repeat applies to readable pairs, not only hex. `maple% 25% 202Dlantern; 15% off` must lose only the pair. Judge each window with `glued_pairs` (both readings) and strike with `strike_glue`; striking the whole compact view would give `[redacted];15%off;…` and lose the offers' spacing.

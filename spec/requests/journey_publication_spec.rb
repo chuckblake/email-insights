@@ -546,6 +546,29 @@ RSpec.describe "Journey publication", type: :request do
       rows.each { |row| [row["subject"], row["body"]].each { |value| expect_offers(value) } }
     end
 
+    it "keeps text that the parser moves in the rendered email out of stored evidence and the screenshot" do
+      # The renderer writes a caption as a span, which the parser moves before its table.
+      captioned = "<table><tbody><tr><td>-lantern</td></tr></tbody><caption>maple</caption></table>; #{offers}"
+      hex = "<table><tbody><tr><td>#{token.last(24)}</td></tr></tbody><caption>ei-#{token.first(8)}</caption></table>; #{offers}"
+      readable
+      [[captioned, "alias-caption"], [hex, "alias-hex"]].each do |body, id|
+        post "/webhooks/postmark", params: alias_mail.merge("MessageID" => id, "Subject" => body, "HtmlBody" => body),
+          headers: hook, as: :json
+        expect(response).to have_http_status(:ok)
+      end
+      emails = readable.events.email.order(:id).to_a
+      expect(emails.size).to eq(2)
+      emails.each do |email|
+        expect_private([email.subject, email.body, email.clean_html])
+        [email.subject, email.body, Nokogiri::HTML5.fragment(email.clean_html).text].each { |value| expect_offers(value) }
+        capture_with_ferrum(email)
+      end
+
+      get "/api/v1/journeys/#{report.id}", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect_private(response.parsed_body)
+    end
+
     ["maple-lantern", "maple-lantern@inbox.example"].each do |marker|
       it "rejects the brand #{marker.inspect} without saving, echoing or logging it" do
         week = (report.week_of + 7.days).iso8601
