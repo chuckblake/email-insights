@@ -17,6 +17,10 @@ class Ai::Clients::RubyLLM
     log_request(content)
     chat = build_ephemeral_chat
     chat.with_schema(schema) if schema
+    if content.is_a?(Ai::Client::CachedContent)
+      stage_cached_source(chat, content.source)
+      content = content.prompt
+    end
     message = with ? chat.ask(content, with: with) : chat.ask(content)
     capture_ai_usage(**usage_from(message))
     extract_content(message)
@@ -52,8 +56,27 @@ class Ai::Clients::RubyLLM
     ::RubyLLM.chat(model: prompt.model).tap do |chat|
       chat.with_temperature(prompt.temperature) if prompt.temperature
       chat.with_instructions(prompt.system_prompt) if prompt.system_prompt
-      prompt.tools.each { |tool| chat.with_tool(tool) }
+      chat.with_tools(*prompt.tools) if prompt.tools.any?
     end
+  end
+
+  # Ai::Client.cached_content: add the source as its own user message without
+  # requesting a completion, so the question asked next follows it in the one
+  # request. For an Anthropic model the source is marked with
+  # Message#cache_until_here, so Anthropic caches the request up to and
+  # including it and the question stays outside the cached prefix. Other
+  # providers get the same messages unmarked: no cache marks or cache requests.
+  def stage_cached_source(chat, source)
+    attributes = source.is_a?(::RubyLLM::Attachment) ? { content: nil, attachments: [source] } : { content: source }
+    message = ::RubyLLM::Message.new(role: :user, **attributes)
+    message = message.cache_until_here if anthropic_model?(chat)
+    chat.add_message(message)
+  end
+
+  # The provider RubyLLM resolved the chat's model to, not this adapter's
+  # ledger name (ruby_llm).
+  def anthropic_model?(chat)
+    chat.model&.provider.to_s == "anthropic"
   end
 
   def create_chat_record
@@ -66,7 +89,7 @@ class Ai::Clients::RubyLLM
 
   def apply_chat_config(chat_record)
     chat_record.with_instructions(prompt.system_prompt) if prompt.system_prompt
-    prompt.tools.each { |tool| chat_record.with_tool(tool) }
+    chat_record.with_tools(*prompt.tools) if prompt.tools.any?
     chat_record
   end
 
@@ -80,10 +103,8 @@ class Ai::Clients::RubyLLM
   # Token usage from the RubyLLM message for the AiCall ledger. Nulls when the
   # message carries no usage data — never estimated.
   def usage_from(message)
-    {
-      input_tokens: message.respond_to?(:input_tokens) ? message.input_tokens : nil,
-      output_tokens: message.respond_to?(:output_tokens) ? message.output_tokens : nil
-    }
+    tokens = message.tokens
+    { input_tokens: tokens&.input, output_tokens: tokens&.output }
   end
 
   def extract_content(message)

@@ -5,7 +5,7 @@ RubyLLM.configure do |config|
   config.anthropic_api_key = Rails.application.credentials.dig(:llm, :anthropic) || ENV["ANTHROPIC_API_KEY"]
   config.request_timeout = 240
   config.log_level = Rails.env.development? ? :debug : :warn
-  config.use_new_acts_as = true
+  config.default_model = "gpt-5.4" # Keep the existing demo chat default.
 
   # In test env, provide placeholder keys so acts_as_chat model resolution
   # doesn't raise ConfigurationError when no real keys are configured.

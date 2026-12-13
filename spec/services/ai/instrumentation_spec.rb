@@ -13,14 +13,14 @@ RSpec.describe Ai::Instrumentation do
 
   let(:mock_chat) { instance_double(RubyLLM::Chat) }
   let(:mock_message) do
-    instance_double(RubyLLM::Message, content: "Hello!", blank?: false, input_tokens: 1000, output_tokens: 500)
+    instance_double(RubyLLM::Message, content: "Hello!", blank?: false, tokens: RubyLLM::Tokens.new(input: 1000, output: 500))
   end
 
   before do
     allow(RubyLLM).to receive(:chat).and_return(mock_chat)
     allow(mock_chat).to receive(:with_temperature).and_return(mock_chat)
     allow(mock_chat).to receive(:with_instructions).and_return(mock_chat)
-    allow(mock_chat).to receive(:with_tool).and_return(mock_chat)
+    allow(mock_chat).to receive(:with_tools).and_return(mock_chat)
     allow(mock_chat).to receive(:ask).and_return(mock_message)
   end
 
@@ -66,7 +66,7 @@ RSpec.describe Ai::Instrumentation do
     end
 
     it "records null tokens and cost when the response carries no usage data" do
-      allow(mock_chat).to receive(:ask).and_return(double("Message", content: "Hi", blank?: false))
+      allow(mock_chat).to receive(:ask).and_return(instance_double(RubyLLM::Message, content: "Hi", blank?: false, tokens: nil))
 
       build_client.ask("Hi")
 
