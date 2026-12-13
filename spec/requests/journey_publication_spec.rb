@@ -722,4 +722,181 @@ RSpec.describe "Journey publication", type: :request do
       expect(positions).to eq(positions.sort)
     end
   end
+
+  # A cut must not turn the permitted nonmatch maple-lantern-extra into a
+  # bounded pair. The oracle is the bounded pattern and literal expected text,
+  # not the substring check of expect_private, which rejects the nonmatch.
+  describe "safe evidence cuts" do
+    let(:bounded) { /(?<![A-Za-z0-9_-])maple-lantern(?![A-Za-z0-9_-])/i }
+
+    def deliver_subject(subject, message_id: "cut-mail")
+      profile
+      post "/webhooks/postmark", params: {
+        OriginalRecipient: address, MessageID: message_id, Subject: subject, TextBody: "A welcome offer."
+      }, headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+      profile.events.email.order(:id).last
+    end
+
+    def record_body(body = nil)
+      params = { profile_id: profile.id, kind: "cart", subject: "Added a backpack", occurred_at: Time.current.iso8601 }
+      params[:body] = body unless body.nil?
+      post "/api/v1/journeys/#{report.id}/event", params: params, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include("ok" => true, "result" => include("id" => a_kind_of(Integer)))
+      report.events.find(response.parsed_body.dig("result", "id"))
+    end
+
+    def publish(events)
+      events.select(&:email?).each { |event| event.create_frame!(thumbnail: "small", screenshot: "large") }
+      copy = {
+        title: "A welcome offer", intro: "The observed sequence.",
+        findings: [{ heading: "The evidence", text: "The sequence includes an offer.", sources: events.map(&:id) }]
+      }
+      allow(Ai::Client).to receive(:from_prompt).and_return(instance_double(Ai::Clients::RubyLLM, ask: copy.to_json))
+      perform_enqueued_jobs(only: JourneyEditionJob) { transition("generate") }
+      %w[approve publish].each do |operation|
+        transition(operation)
+        expect(response).to have_http_status(:ok)
+      end
+      expect(report.reload).to be_published
+    end
+
+    def published_entries(events)
+      publish(events)
+      sign_in_as(users(:regular_user))
+      get report_path(report.slug)
+      expect(response).to have_http_status(:ok)
+      Nokogiri::HTML5.parse(response.body)
+    end
+
+    it "clips stored subjects and observation bodies at a safe word and reads them back" do
+      subject_lead = "X " * 118
+      body_lead = "X " * 2493
+      email = deliver_subject("#{subject_lead}.maple-lantern-extra")
+      observation = record_body("#{body_lead}.maple-lantern-extra")
+
+      expect(email.subject).to eq(subject_lead.rstrip)
+      expect(email.subject.length).to eq(235)
+      expect(observation.body).to eq(body_lead.rstrip)
+      expect(observation.body.length).to eq(4985)
+      [email.subject, observation.body].each { |field| expect(field).not_to match(bounded) }
+
+      get "/api/v1/journeys/#{report.id}", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(response.headers["Cache-Control"]).to eq("private, no-store")
+      rows = response.parsed_body.dig("result", "events").index_by { |row| row.fetch("id") }
+      expect(rows.keys).to eq([email.id, observation.id])
+      [email, observation].each do |event|
+        expect(rows.fetch(event.id)).to include("subject" => event.subject, "body" => event.body)
+        expect(rows.fetch(event.id).values_at("subject", "body").join("\n")).not_to match(bounded)
+      end
+
+      document = published_entries([email, observation])
+      entries = document.css("#event-#{email.id}, #event-#{observation.id}")
+      expect(entries.map { |entry| entry["id"] }).to eq(["event-#{email.id}", "event-#{observation.id}"])
+      expect(document.at_css("#event-#{email.id} h3").text).to eq(subject_lead.rstrip)
+      entries.each do |entry|
+        expect(entry.to_html).not_to match(bounded)
+        expect(entry.text).not_to match(bounded)
+      end
+    end
+
+    it "stores fitting nonmatches exactly and keeps the empty-field defaults" do
+      text = "15% off; maple-lantern-extra; Free shipping at $75"
+      expect(deliver_subject(text).subject).to eq(text)
+      expect(record_body(text).body).to eq(text)
+      expect(deliver_subject("   ", message_id: "blank-mail").subject).to eq("Untitled email")
+      expect(record_body.body).to eq("")
+    end
+
+    it "keeps the first stored subject when a delivery is repeated" do
+      first = deliver_subject("#{'X ' * 118}.maple-lantern-extra")
+      expect { deliver_subject("A replacement subject") }.not_to change(profile.events, :count)
+      expect(first.reload.subject).to eq(("X " * 118).rstrip)
+    end
+  end
+
+  describe "report excerpts" do
+    let(:bounded) { /(?<![A-Za-z0-9_-])maple-lantern(?![A-Za-z0-9_-])/i }
+
+    # Publishes a report directly with one email per body, so no AI or
+    # screenshot work runs, and returns the parsed report for a signed-in reader.
+    def read_report(*bodies)
+      events = bodies.each_with_index.map do |body, index|
+        event = profile.events.create!(kind: :email, subject: "Offer #{index + 1}", body: body,
+          occurred_at: Time.current + index.minutes, delivery_digest: Digest::SHA256.hexdigest("excerpt-#{index}"))
+        event.create_frame!(thumbnail: "small", screenshot: "large")
+        event
+      end
+      report.update!(status: :published, published_at: Time.current, edition: {
+        "title" => "A welcome offer", "intro" => "The observed sequence.", "event_ids" => events.map(&:id),
+        "findings" => [{ "heading" => "The evidence", "text" => "The messages show an offer.", "sources" => events.map(&:id) }]
+      })
+      sign_in_as(users(:regular_user))
+      get report_path(report.slug)
+      expect(response).to have_http_status(:ok)
+      events.each_with_index { |event, index| expect(event.reload.body).to eq(bodies.fetch(index)) }
+      [Nokogiri::HTML5.parse(response.body), events]
+    end
+
+    def excerpt(document, event)
+      paragraph = document.at_css("#event-#{event.id} > div > p")
+      expect(paragraph).to be_present
+      expect(paragraph.text.length).to be <= 260
+      paragraph
+    end
+
+    it "drops an unsafe final word before the omission text and keeps the full dialog text" do
+      lead = ("X " * 120) + "OK "
+      document, events = read_report("#{lead}.maple-lantern-extra")
+
+      expect(excerpt(document, events.sole).text).to eq("#{lead.rstrip}...")
+      expect(response.body).not_to match(bounded)
+      expect(document.text).not_to match(bounded)
+      expect(document.at_css("#event-#{events.sole.id} dialog details p").text).to eq("#{lead}.maple-lantern-extra")
+    end
+
+    it "renders fitting bodies exactly, including a nonmatch and the exact limit" do
+      bodies = ["15% off; maple-lantern-extra; Free shipping at $75", ("X " * 129) + "OK"]
+      document, events = read_report(*bodies)
+
+      events.zip(bodies).each { |event, body| expect(excerpt(document, event).text).to eq(body) }
+    end
+
+    it "keeps the prose prefix, punctuation and spacing" do
+      document, events = read_report("Free shipping. " * 20)
+
+      expect(excerpt(document, events.sole).text).to eq("#{('Free shipping. ' * 17).rstrip}...")
+    end
+
+    it "shows stored markup as escaped literal text" do
+      document, events = read_report("<b>Offer</b> & " + ("Free shipping. " * 20))
+      paragraph = excerpt(document, events.sole)
+
+      expect(paragraph.text).to eq("#{('<b>Offer</b> & ' + ('Free shipping. ' * 16)).rstrip}...")
+      expect(paragraph.css("b")).to be_empty
+      expect(paragraph.to_html).to include("&lt;b&gt;Offer&lt;/b&gt; &amp;")
+    end
+
+    it "omits the excerpt for blank bodies and shows only the omission text when no word fits" do
+      document, events = read_report("", " \n\t ", "Z" * 261)
+
+      events.first(2).each do |event|
+        expect(document.at_css("#event-#{event.id}")).to be_present
+        expect(document.at_css("#event-#{event.id} > div > p")).to be_nil
+      end
+      expect(excerpt(document, events.last).text).to eq("...")
+    end
+
+    it "explains early previews on the Support overview" do
+      sign_in_as(users(:regular_user))
+      get "/support"
+      expect(response).to have_http_status(:ok)
+      overview = Nokogiri::HTML5.parse(response.body).at_css("section#overview")
+      expect(overview.text.squish).to include(
+        "Long report previews may end early to keep tracking addresses private. The full stored email text remains in the email dialog."
+      )
+    end
+  end
 end

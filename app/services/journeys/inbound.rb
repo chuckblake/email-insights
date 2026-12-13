@@ -18,7 +18,7 @@ class Journeys::Inbound
     profile.events.create_or_find_by!(delivery_digest: key) do |event|
       event.kind = :email
       event.occurred_at = Time.current
-      event.subject = Journeys::Redactor.clean(payload["Subject"]).first(250).presence || "Untitled email"
+      event.subject = Journeys::Redactor.clip(Journeys::Redactor.clean(payload["Subject"]), 250).presence || "Untitled email"
       event.body = body
       event.clean_html = html
     end

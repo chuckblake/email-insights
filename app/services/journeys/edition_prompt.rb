@@ -25,7 +25,7 @@ class Journeys::EditionPrompt
   def content
     evidence = @events.map do |event|
       { id: event.id, profile: event.journey_profile.label, type: event.kind,
-        at: event.occurred_at.iso8601, subject: event.subject, text: event.body.first(1_200) }
+        at: event.occurred_at.iso8601, subject: event.subject, text: Journeys::Redactor.clip(event.body, 1_200) }
     end
     Ai::Prompt.render("journeys/edition", brand: @report.brand, evidence: evidence)
   end

@@ -2,13 +2,13 @@
 title: Readable journey alias redaction
 domain: data
 status: active
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 sources:
   - app/services/journeys/address_words.rb
   - app/services/journeys/redactor.rb
   - config/initializers/filter_parameter_logging.rb
   - docs/email-insights/publication.md
-source_hash: dabda972e0a322c6
+source_hash: 984d950f37a2eaa2
 ---
 
 # Readable journey alias redaction
@@ -27,7 +27,7 @@ Readable addresses are easy to repeat, so a pair in a subject, body, label or pu
 - `app/services/journeys/redactor.rb` — `clean`, `safe?` and `message`. `READABLE` holds the boundary grammar. `projections` returns seven views (`[literal, joined, compact, tagless, bare, tree, flat]`) after decoding percent and entity encodings. `joined` and `compact` remove tags with the plain `MARKUP` rule. `tagless` and `bare` remove them with `ELEMENT`, which reads comments and quoted attribute values as a browser does. `tree` is the decoded `Nokogiri::HTML5.fragment(...).text` from `tree_text`, so text that tree construction moves (stray table text goes before the table) is read in browser order; it is nil, and fails closed, when the parser raises `ArgumentError`. `compact`, `bare` and `flat` also remove whitespace. `decode` reads character references the way a browser does: after `CGI.unescapeHTML` it sends leftovers (HTML5 names such as `&NewLine;`, references without a semicolon such as `&#45`) to `Nokogiri::HTML5.fragment` through `references`. `glued_pairs` reads each window of glued chunks twice, as written and with the whitespace that decoding adds removed again; `strike_glue` strikes the settled form only when the pair shows in that form alone.
 - `config/initializers/filter_parameter_logging.rb` — filters `label`, `brand` and `edition` in every controller, beside the Postmark, `subject` and `body` filters.
 - `docs/email-insights/publication.md` — operator-facing rule, false positives and screenshot limits.
-- Dependants that call the redactor: `Journeys::Inbound`, the journeys API `event` action, `JourneyProfile` label validation, `JourneyReport` brand validation and `Journeys::Edition`.
+- Dependants that call the redactor: `Journeys::Inbound`, the journeys API `event` action, `JourneyProfile` label validation, `JourneyReport` brand validation, `Journeys::Edition`, `Journeys::EditionPrompt` and the report view `app/views/reports/_messages.html.erb`.
 
 ## How to extend it
 
@@ -35,7 +35,7 @@ Readable addresses are easy to repeat, so a pair in a subject, body, label or pu
 2. Change the vocabulary only in `AddressWords::WORDS`. Keep words neutral and common, and leave out words that often form compounds in marketing copy.
 3. Judge the pair rule on the joined text a reader sees, not on pieces. A letter, digit, underscore or hyphen beside the pair makes another word, so `maple-lantern-extra`, `1maple-lantern` and `maple-maple` stay readable.
 4. In `message`, run pair detection on text nodes and alt text in rendering order, before and after masking. Do not run it on the spaced rendered visible text: the renderer adds a space after every node, which turns the nonmatch `1maple-lantern` into a bounded pair. Do check that the rendered text keeps that order: `reordered?` compares the reparsed output with the checked reading, both without whitespace, and any difference sends the email to the plain-text fallback.
-5. Shorten any new text with `clip` and never with `first`, `truncate` or a plain slice. It cuts at whitespace, because a cut inside `maple-lantern-extra` would make a pair. It also drops trailing words while the whitespace-free, decoded tail is a bounded pair, because the renderer puts spaces between inline nodes (`.maple-lantern -extra`). The 250-character subject and 5,000-character observation limits are applied after redaction, outside the redactor; see EMA-13. The report view's 260-character excerpt has the same gap (EMA-14), and so does the 1,200-character evidence excerpt in the AI prompt (EMA-15). These existing cuts can still turn a permitted nonmatch such as `.maple-lantern-extra` into a readable pair until those issues land.
+5. Shorten any new text with `clip` and never with `first`, `truncate` or a plain slice. It cuts at whitespace, because a cut inside `maple-lantern-extra` would make a pair. It also drops trailing words while the whitespace-free, decoded tail is a bounded pair, because the renderer puts spaces between inline nodes (`.maple-lantern -extra`). Every existing cut calls it: the 250-character email subject in `Journeys::Inbound` and the 5,000-character observation body in the journeys API `event` action (both after `clean`), the 260-character report excerpt in `reports/_messages` (`clip(body, 257)` plus `...`, only for longer bodies) and the 1,200-character evidence excerpt in `Journeys::EditionPrompt`. A cut that finds no safe word returns `""`; each caller keeps its own fallback (`Untitled email`, a bare `...` or empty text).
 6. Add every new public input name to the log parameter filter before validation runs, so rejected input is never logged.
 
 ## Common pitfalls

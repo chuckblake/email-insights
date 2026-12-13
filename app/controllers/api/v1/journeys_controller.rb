@@ -63,7 +63,7 @@ class Api::V1::JourneysController < Api::V1::BaseController
       profile = @report.profiles.find(params.require(:profile_id))
       event = profile.events.create!(
         kind: params[:kind], subject: Journeys::Redactor.clean(params.require(:subject)),
-        body: Journeys::Redactor.clean(params[:body]).first(5_000),
+        body: Journeys::Redactor.clip(Journeys::Redactor.clean(params[:body]), 5_000),
         occurred_at: Time.iso8601(params.require(:occurred_at).to_s)
       )
       render_ok(result: { id: event.id })
