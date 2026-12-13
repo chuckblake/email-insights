@@ -1,0 +1,39 @@
+name: Deploy to Render
+
+"on":
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+concurrency:
+  group: render-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.created && !github.event.deleted
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Advance Render's linked branch to the release commit
+        run: |
+          set -euo pipefail
+          commit="$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo '::error::Release tags must point to a commit on main.'
+            exit 1
+          fi
+          latest="$(git tag --merged origin/main --sort=-version:refname \
+            | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !found++ { print }')"
+          if [[ "$GITHUB_REF_NAME" != "$latest" || "$commit" != "$(git rev-parse --verify "refs/tags/$latest^{commit}")" ]]; then
+            echo '::error::The tag moved or a newer release exists. Refusing to deploy.'
+            exit 1
+          fi
+          # Only a fast-forward can deploy. A late run cannot roll back production.
+          git push origin "$commit:refs/heads/render-production"
+          echo "Published $GITHUB_REF_NAME ($commit) to render-production."
