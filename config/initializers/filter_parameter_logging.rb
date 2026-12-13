@@ -7,6 +7,8 @@ Rails.application.config.filter_parameters += [
 ]
 
 # Postmark sends raw mail as top-level JSON. Keep its payload out of request logs.
+# Journey labels, brands and whole draft editions are filtered before validation,
+# so rejected input that holds a tracking alias is never logged either.
 Rails.application.config.filter_parameters += [
-  /\A(?:From.*|To.*|Cc.*|Bcc.*|OriginalRecipient|ReplyTo|Subject|MessageID|MailboxHash|Headers|Attachments|HtmlBody|TextBody|StrippedTextReply|RawEmail|body|subject)\z/i
+  /\A(?:From.*|To.*|Cc.*|Bcc.*|OriginalRecipient|ReplyTo|Subject|MessageID|MailboxHash|Headers|Attachments|HtmlBody|TextBody|StrippedTextReply|RawEmail|body|subject|label|brand|edition)\z/i
 ]

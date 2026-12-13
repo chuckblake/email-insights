@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "ferrum"
 
 RSpec.describe "Journey publication", type: :request do
   include ActiveJob::TestHelper
@@ -43,6 +44,22 @@ RSpec.describe "Journey publication", type: :request do
 
   def transition(operation)
     post "/api/v1/journeys/#{report.id}/transition", params: { operation: operation }, headers: headers, as: :json
+  end
+
+  # Returns what Rails logs at INFO while the block runs. The logger is always
+  # detached, and an empty log fails the example.
+  def capture_log
+    output = StringIO.new
+    logger = ActiveSupport::Logger.new(output)
+    logger.level = Logger::INFO
+    Rails.logger.broadcast_to(logger)
+    begin
+      yield
+    ensure
+      Rails.logger.stop_broadcasting_to(logger)
+    end
+    expect(output.string).not_to be_empty
+    output.string
   end
 
   def draft_with(email)
@@ -112,17 +129,7 @@ RSpec.describe "Journey publication", type: :request do
 
     def expect_filtered_delivery(headers: {})
       profile
-      output = StringIO.new
-      logger = ActiveSupport::Logger.new(output)
-      logger.level = Logger::INFO
-      Rails.logger.broadcast_to(logger)
-      begin
-        post "/webhooks/postmark", params: marked_mail, headers: headers, as: :json
-      ensure
-        Rails.logger.stop_broadcasting_to(logger)
-      end
-
-      log = output.string
+      log = capture_log { post "/webhooks/postmark", params: marked_mail, headers: headers, as: :json }
       expect(log).to include("POST", "/webhooks/postmark", "Parameters:", "[FILTERED]")
       markers = marked_mail.except("HtmlBody", "Attachments").values +
         ["private-html-marker", marked_mail.dig("Attachments", 0, "Content"), "hook-secret", hook.fetch("Authorization").split.last]
@@ -286,6 +293,433 @@ RSpec.describe "Journey publication", type: :request do
       transition("withdraw")
       get report_path(report.slug)
       expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe "readable alias privacy" do
+    let(:alias_address) { "maple-lantern@inbox.example" }
+    let(:token) { "0123456789abcdef" * 2 }
+    let(:offers) { "15% off; Free shipping at $75" }
+    let(:markers) do
+      [alias_address, "MAPLE-LANTERN", "maple%252Dlantern", "maple&#45;lantern", "ma<b>ple</b>-la<span>ntern</span>",
+        "ma<b>ple</b>-la<span>ntern</span>@inbox.example", "maple%<b> 2D</b>lantern", "maple&<b> #45;</b>lantern",
+        "ei-<b>#{token.first(8)}</b><span>#{token.last(24)}</span>"].join("; ")
+    end
+    # Digest-backed like a legacy manual profile; provisioning still issues hex.
+    let(:readable) { report.profiles.create!(label: "Reader", address_digest: JourneyProfile.digest(alias_address)) }
+    let(:alias_mail) do
+      {
+        "OriginalRecipient" => alias_address, "From" => "alias-sender@sender.example", "MessageID" => "alias-message",
+        "Subject" => "#{markers}; #{offers}", "TextBody" => "#{markers}; #{offers}; TEXT_MARKER",
+        "HtmlBody" => "<p>#{markers}; #{offers}; HTML_MARKER</p>",
+        "Headers" => [{ "Name" => "To", "Value" => alias_address }], "Attachments" => [{ "Content" => "ATTACHMENT_MARKER" }]
+      }
+    end
+    let(:mail_markers) do
+      [alias_address, "alias-sender@sender.example", "alias-message", "TEXT_MARKER", "HTML_MARKER", "ATTACHMENT_MARKER"]
+    end
+    let(:rejection) { { "ok" => false, "error" => "Check the issue date, public labels, evidence and required fields." } }
+
+    # The criterion's reading of an output, written without the Redactor: tags
+    # and whitespace are removed before each percent/entity decode, until stable.
+    def normalized(value)
+      current = value.to_s
+      10.times do
+        candidate = CGI.unescapeHTML(URI::DEFAULT_PARSER.unescape(current.gsub(/<[^>]*>/m, "").gsub(/[[:space:]\p{Cf}]/, "")))
+        return candidate.downcase if candidate == current
+
+        current = candidate
+      end
+      raise "the output did not settle within ten rounds"
+    end
+
+    def strings_in(value)
+      case value
+      when Hash then value.values.flat_map { |entry| strings_in(entry) }
+      when Array then value.flat_map { |entry| strings_in(entry) }
+      when String then [value]
+      else []
+      end
+    end
+
+    def expect_private(value, markers: ["maple-lantern", token])
+      [value.to_json, *strings_in(value)].each do |string|
+        [string, Nokogiri::HTML5.fragment(string).text].each do |reading|
+          markers.each { |marker| expect(normalized(reading)).not_to include(normalized(marker)) }
+        end
+      end
+    end
+
+    def expect_offers(value)
+      expect(value).to include("15% off", "Free shipping at $75")
+    end
+
+    def expect_request_log(log, verb:, path:, status:, markers: [])
+      expect(log).to match(/Started #{verb} "#{Regexp.escape(path)}"/)
+      expect(log).to match(/Completed #{status}\b/)
+      expect(log).to include("Parameters:", "[FILTERED]")
+      markers.each { |marker| expect(log).not_to include(marker) }
+      expect_private(log, markers: ["maple-lantern", token, *markers])
+    end
+
+    def receive_alias_mail
+      readable
+      post "/webhooks/postmark", params: alias_mail, headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+      readable.events.email.sole
+    end
+
+    def generate_draft(email)
+      copy = {
+        title: "An editorial review", intro: "The customer received an introductory offer.",
+        findings: [{ heading: "The first offer", text: "The message offered a saving.", sources: [email.id] }]
+      }
+      client = instance_double(Ai::Clients::RubyLLM, ask: copy.to_json)
+      expect(Ai::Client).to receive(:from_prompt) do |prompt|
+        expect_private(prompt.content)
+        client
+      end
+      perform_enqueued_jobs(only: JourneyEditionJob) { transition("generate") }
+      expect(response).to have_http_status(:ok)
+      expect(report.reload).to be_draft
+    end
+
+    def capture_with_ferrum(email)
+      documents = []
+      frame = instance_double(Ferrum::Frame)
+      page = instance_double(Ferrum::Page, main_frame: frame, command: nil, resize: nil)
+      browser = instance_double(Ferrum::Browser, create_page: page, quit: nil)
+      allow(Ferrum::Browser).to receive(:new).and_return(browser)
+      allow(frame).to receive(:content=) { |document| documents << document }
+      allow(page).to receive(:evaluate).and_return(1_300)
+      allow(page).to receive(:screenshot).and_return(Base64.strict_encode64("synthetic frame"))
+
+      Journeys::Capture.call(email)
+
+      expect(email.reload.frame).to be_present
+      expect(documents.size).to eq(1)
+      expect_private(documents.first)
+      expect_offers(Nokogiri::HTML5.fragment(documents.first).text)
+    end
+
+    it "stores scrubbed evidence from an authenticated delivery and keeps the mail out of its log" do
+      readable
+      log = capture_log do
+        expect { post "/webhooks/postmark", params: alias_mail, headers: hook, as: :json }.to change(readable.events, :count).by(1)
+      end
+      expect(response).to have_http_status(:ok)
+      email = readable.events.email.sole
+      expect_private([email.subject, email.body, email.clean_html])
+      [email.subject, email.body, Nokogiri::HTML5.fragment(email.clean_html).text].each { |value| expect_offers(value) }
+      expect_request_log(log, verb: "POST", path: "/webhooks/postmark", status: 200,
+        markers: mail_markers + ["hook-secret", hook.fetch("Authorization").split.last])
+      capture_with_ferrum(email)
+    end
+
+    it "rejects an unauthenticated delivery without writes and keeps the mail out of its log" do
+      readable
+      log = capture_log do
+        expect { post "/webhooks/postmark", params: alias_mail, as: :json }.not_to change(JourneyEvent, :count)
+      end
+      expect(response).to have_http_status(:unauthorized)
+      expect_request_log(log, verb: "POST", path: "/webhooks/postmark", status: 401, markers: mail_markers)
+    end
+
+    it "keeps the offers' spacing when a split encoding is redacted from stored evidence" do
+      split = "maple%<b> 2D</b>lantern; #{offers}"
+      readable
+      post "/webhooks/postmark", params: alias_mail.merge("Subject" => split, "HtmlBody" => "<p>#{split}</p>"), headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+      email = readable.events.email.sole
+      expect(email.subject).to eq("[redacted]; #{offers}")
+      expect(email.body).to eq("[redacted]; #{offers}")
+
+      post "/api/v1/journeys/#{report.id}/event", params: { profile_id: readable.id, kind: "website", subject: split, body: split,
+        occurred_at: Time.current.iso8601 }, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      get "/api/v1/journeys/#{report.id}", headers: headers
+      rows = response.parsed_body.dig("result", "events")
+      expect(rows.size).to eq(2)
+      expect(rows.map { |row| row["subject"] }).to all(eq("[redacted]; #{offers}"))
+      expect(rows.map { |row| row["body"] }).to all(eq("[redacted]; #{offers}"))
+    end
+
+    it "keeps hex joined from a split encoding out of stored evidence and the screenshot" do
+      tagged = "ei-#{token.first(8)}%<b>38</b>#{token.last(23)}; #{offers}"
+      spaced = "ei-#{token.first(8)}%<b> 38</b>#{token.last(23)}; #{offers}"
+      readable
+      post "/webhooks/postmark", params: alias_mail.merge("Subject" => spaced, "HtmlBody" => "<p>#{tagged}</p>"), headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+      email = readable.events.email.sole
+      expect_private([email.subject, email.body, email.clean_html])
+      [email.subject, email.body, Nokogiri::HTML5.fragment(email.clean_html).text].each { |value| expect_offers(value) }
+      capture_with_ferrum(email)
+
+      post "/api/v1/journeys/#{report.id}/event", params: { profile_id: readable.id, kind: "website", subject: spaced, body: tagged,
+        occurred_at: Time.current.iso8601 }, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      get "/api/v1/journeys/#{report.id}", headers: headers
+      expect_private(response.parsed_body)
+      rows = response.parsed_body.dig("result", "events")
+      expect(rows.size).to eq(2)
+      rows.each { |row| [row["subject"], row["body"]].each { |value| expect_offers(value) } }
+    end
+
+    it "keeps quoted-tag aliases and hex that decoding spaces again out of stored evidence and the screenshot" do
+      quoted = "ma<b title='>'>ple</b>-lantern; #{offers}"
+      respaced = "ei-#{token.first(8)}% 25% 2038#{token.last(23)}; #{offers}"
+      readable
+      post "/webhooks/postmark", params: alias_mail.merge("Subject" => quoted, "HtmlBody" => "<p>#{respaced}</p>"), headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+      post "/webhooks/postmark", params: alias_mail.merge("MessageID" => "alias-text", "Subject" => respaced, "TextBody" => quoted,
+        "HtmlBody" => ""), headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+      emails = readable.events.email.order(:id).to_a
+      expect(emails.size).to eq(2)
+      emails.each do |email|
+        expect_private([email.subject, email.body, email.clean_html])
+        [email.subject, email.body, Nokogiri::HTML5.fragment(email.clean_html).text].each { |value| expect_offers(value) }
+        capture_with_ferrum(email)
+      end
+
+      post "/api/v1/journeys/#{report.id}/event", params: { profile_id: readable.id, kind: "website", subject: quoted, body: respaced,
+        occurred_at: Time.current.iso8601 }, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      get "/api/v1/journeys/#{report.id}", headers: headers
+      expect_private(response.parsed_body)
+      rows = response.parsed_body.dig("result", "events")
+      expect(rows.size).to eq(3)
+      rows.each { |row| [row["subject"], row["body"]].each { |value| expect_offers(value) } }
+    end
+
+    it "keeps respaced encodings and browser character references out of stored evidence and the screenshot" do
+      respaced = "maple% 25% 202Dlantern; #{offers}"
+      named = "maple-&NewLine;lantern; #{offers}"
+      unterminated = "maple&#45lantern; #{offers}"
+      readable
+      post "/webhooks/postmark", params: alias_mail.merge("Subject" => respaced, "HtmlBody" => "<p>#{named}</p>"), headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+      post "/webhooks/postmark", params: alias_mail.merge("MessageID" => "alias-text", "Subject" => named, "TextBody" => unterminated,
+        "HtmlBody" => ""), headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+      emails = readable.events.email.order(:id).to_a
+      expect(emails.size).to eq(2)
+      emails.each do |email|
+        expect_private([email.subject, email.body, email.clean_html])
+        [email.subject, email.body, Nokogiri::HTML5.fragment(email.clean_html).text].each { |value| expect_offers(value) }
+        capture_with_ferrum(email)
+      end
+
+      post "/api/v1/journeys/#{report.id}/event", params: { profile_id: readable.id, kind: "website", subject: unterminated, body: respaced,
+        occurred_at: Time.current.iso8601 }, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      get "/api/v1/journeys/#{report.id}", headers: headers
+      expect_private(response.parsed_body)
+      rows = response.parsed_body.dig("result", "events")
+      expect(rows.size).to eq(3)
+      rows.each { |row| [row["subject"], row["body"]].each { |value| expect_offers(value) } }
+    end
+
+    it "keeps an alias that HTML table parsing joins out of stored evidence and the screenshot" do
+      tabled = "<table><tr><td>-lantern</td></tr>maple</table>; #{offers}"
+      readable
+      post "/webhooks/postmark", params: alias_mail.merge("Subject" => tabled, "HtmlBody" => "<p>#{tabled}</p>"), headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+      post "/webhooks/postmark", params: alias_mail.merge("MessageID" => "alias-text", "Subject" => tabled, "TextBody" => tabled,
+        "HtmlBody" => ""), headers: hook, as: :json
+      expect(response).to have_http_status(:ok)
+      emails = readable.events.email.order(:id).to_a
+      expect(emails.size).to eq(2)
+      emails.each do |email|
+        expect_private([email.subject, email.body, email.clean_html])
+        [email.subject, email.body, Nokogiri::HTML5.fragment(email.clean_html).text].each { |value| expect_offers(value) }
+        capture_with_ferrum(email)
+      end
+
+      post "/api/v1/journeys/#{report.id}/event", params: { profile_id: readable.id, kind: "website", subject: tabled, body: tabled,
+        occurred_at: Time.current.iso8601 }, headers: headers, as: :json
+      expect(response).to have_http_status(:ok)
+      get "/api/v1/journeys/#{report.id}", headers: headers
+      expect_private(response.parsed_body)
+      rows = response.parsed_body.dig("result", "events")
+      expect(rows.size).to eq(3)
+      rows.each { |row| [row["subject"], row["body"]].each { |value| expect_offers(value) } }
+    end
+
+    it "keeps text that the parser moves in the rendered email out of stored evidence and the screenshot" do
+      # The renderer writes a caption as a span, which the parser moves before its table.
+      captioned = "<table><tbody><tr><td>-lantern</td></tr></tbody><caption>maple</caption></table>; #{offers}"
+      hex = "<table><tbody><tr><td>#{token.last(24)}</td></tr></tbody><caption>ei-#{token.first(8)}</caption></table>; #{offers}"
+      readable
+      [[captioned, "alias-caption"], [hex, "alias-hex"]].each do |body, id|
+        post "/webhooks/postmark", params: alias_mail.merge("MessageID" => id, "Subject" => body, "HtmlBody" => body),
+          headers: hook, as: :json
+        expect(response).to have_http_status(:ok)
+      end
+      emails = readable.events.email.order(:id).to_a
+      expect(emails.size).to eq(2)
+      emails.each do |email|
+        expect_private([email.subject, email.body, email.clean_html])
+        [email.subject, email.body, Nokogiri::HTML5.fragment(email.clean_html).text].each { |value| expect_offers(value) }
+        capture_with_ferrum(email)
+      end
+
+      get "/api/v1/journeys/#{report.id}", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect_private(response.parsed_body)
+    end
+
+    ["maple-lantern", "maple-lantern@inbox.example"].each do |marker|
+      it "rejects the brand #{marker.inspect} without saving, echoing or logging it" do
+        week = (report.week_of + 7.days).iso8601
+        request_headers = headers
+        log = capture_log do
+          expect { post "/api/v1/journeys", params: { brand: marker, week_of: week }, headers: request_headers, as: :json }
+            .not_to change(JourneyReport, :count)
+        end
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body).to eq(rejection)
+        expect_request_log(log, verb: "POST", path: "/api/v1/journeys", status: 422, markers: [marker])
+      end
+
+      it "rejects the label #{marker.inspect} without saving, echoing or logging it" do
+        path = "/api/v1/journeys/#{report.id}/profile"
+        request_headers = headers
+        log = capture_log do
+          expect { post path, params: { label: marker }, headers: request_headers, as: :json }
+            .not_to change { [JourneyProfile.count, JourneyAddressReservation.count] }
+        end
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body).to eq(rejection)
+        expect_request_log(log, verb: "POST", path: path, status: 422, markers: [marker])
+      end
+    end
+
+    it "returns the provisioned address once and keeps it out of logs and later responses" do
+      path = "/api/v1/journeys/#{report.id}/profile"
+      request_headers = headers
+      log = capture_log { post path, params: { label: "New subscriber" }, headers: request_headers, as: :json }
+      expect(response).to have_http_status(:ok)
+      result = response.parsed_body.fetch("result")
+      expect(result.keys).to contain_exactly("id", "label", "address")
+      provisioned = result.fetch("address")
+      local_part = provisioned.split("@").first
+      expect(local_part).to be_present
+      expect_request_log(log, verb: "POST", path: path, status: 200, markers: [provisioned, local_part])
+      hidden = ["maple-lantern", token, provisioned, local_part]
+
+      ["/api/v1/journeys", "/api/v1/journeys/#{report.id}"].each do |route|
+        get route, headers: request_headers
+        expect(response).to have_http_status(:ok)
+        expect_private(response.parsed_body, markers: hidden)
+      end
+
+      post "/api/v1/journeys/#{report.id}/event", params: { profile_id: result.fetch("id"), kind: "cart",
+        subject: "Added an item #{provisioned}", body: "Cart activity #{local_part}", occurred_at: Time.current.iso8601 },
+        headers: request_headers, as: :json
+      expect(response).to have_http_status(:ok)
+      expect_private(response.parsed_body, markers: hidden)
+      stored = JourneyEvent.find(response.parsed_body.dig("result", "id"))
+      expect_private([stored.subject, stored.body], markers: hidden)
+
+      generate_draft(receive_alias_mail)
+      edition = report.reload.edition.except("event_ids").merge("title" => "A reviewed customer journey")
+      patch "/api/v1/journeys/#{report.id}", params: { edition: edition }, headers: request_headers, as: :json
+      expect(response).to have_http_status(:ok)
+      expect_private(response.parsed_body, markers: hidden)
+
+      transition("withdraw")
+      expect(response).to have_http_status(:ok)
+      expect_private(response.parsed_body, markers: hidden)
+    end
+
+    context "with a generated draft" do
+      before { generate_draft(receive_alias_mail) }
+
+      %w[title intro heading text].product(["maple-lantern", "maple-lantern@inbox.example"]).each do |field, marker|
+        it "rejects #{field} copy holding #{marker.inspect} and keeps the prior edition" do
+          prior = report.reload.edition.deep_dup
+          edition = prior.except("event_ids").deep_dup
+          edition.merge!("title" => "TITLE_MARKER", "intro" => "INTRO_MARKER")
+          edition["findings"].first.merge!("heading" => "HEADING_MARKER", "text" => "FINDING_MARKER")
+          copy = %w[title intro].include?(field) ? edition : edition["findings"].first
+          copy[field] = "#{marker} FIELD_MARKER"
+          path = "/api/v1/journeys/#{report.id}"
+          request_headers = headers
+          log = capture_log { patch path, params: { edition: edition }, headers: request_headers, as: :json }
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.parsed_body).to eq(rejection)
+          expect(report.reload.edition).to eq(prior)
+          expect_request_log(log, verb: "PATCH", path: path, status: 422,
+            markers: [marker, "TITLE_MARKER", "INTRO_MARKER", "HEADING_MARKER", "FINDING_MARKER", "FIELD_MARKER"])
+        end
+      end
+
+      it "accepts a safe edit and returns an alias-free show result" do
+        edition = report.reload.edition.except("event_ids").merge("title" => "A reviewed customer journey")
+        patch "/api/v1/journeys/#{report.id}", params: { edition: edition }, headers: headers, as: :json
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body.dig("result", "edition", "title")).to eq("A reviewed customer journey")
+        expect(report.reload.edition.fetch("title")).to eq("A reviewed customer journey")
+        expect_private(response.parsed_body)
+      end
+    end
+
+    it "keeps evidence private through observations, review, publication and the reader report" do
+      email = receive_alias_mail
+      capture_with_ferrum(email)
+      other = report.profiles.create!(label: "Cart visitor", address_digest: JourneyProfile.digest("lantern-maple@inbox.example"))
+      hidden = ["maple-lantern", "lantern-maple", token]
+      observations = [
+        ["Chronology later", "2026-12-14T08:30:00-05:00"],
+        ["Chronology earlier", "2026-12-14T08:00:00-05:00"],
+        ["Chronology same time", "2026-12-14T08:30:00-05:00"]
+      ].map do |subject, occurred_at|
+        post "/api/v1/journeys/#{report.id}/event", params: { profile_id: readable.id, kind: "cart",
+          subject: "#{subject}: #{markers}", body: "#{markers}; #{offers}", occurred_at: occurred_at }, headers: headers, as: :json
+        expect(response).to have_http_status(:ok)
+        expect_private(response.parsed_body, markers: hidden)
+        event = readable.events.find(response.parsed_body.dig("result", "id"))
+        expect_private([event.subject, event.body], markers: hidden)
+        expect_offers(event.body)
+        event
+      end
+      older = staff.account.journey_reports.create!(brand: "Earlier issue", slug: "earlier-issue", week_of: report.week_of - 7.days)
+
+      get "/api/v1/journeys", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect_private(response.parsed_body, markers: hidden)
+      index = response.parsed_body.fetch("result")
+      weeks = index.map { |entry| entry.fetch("week_of") }
+      expect(weeks).to eq(weeks.sort.reverse)
+      expect(index.map { |entry| entry.fetch("id") }).to include(report.id, older.id)
+
+      get "/api/v1/journeys/#{report.id}", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect_private(response.parsed_body, markers: hidden)
+      shown = response.parsed_body.fetch("result")
+      expect(shown.fetch("profiles").map { |entry| entry.fetch("id") }).to eq([readable.id, other.id].sort)
+      timeline = (observations + [email]).sort_by { |event| [event.occurred_at, event.id] }.map(&:id)
+      expect(shown.fetch("events").map { |entry| entry.fetch("id") }).to eq(timeline)
+
+      generate_draft(email)
+      expect_private(report.reload.edition, markers: hidden)
+      %w[approve publish].each do |operation|
+        transition(operation)
+        expect(response).to have_http_status(:ok)
+        expect_private(response.parsed_body, markers: hidden)
+      end
+      expect(report.reload).to be_published
+
+      sign_in_as(users(:regular_user))
+      get report_path(report.slug)
+      expect(response).to have_http_status(:ok)
+      expect_private(response.body, markers: hidden)
+      expect(response.body).to include("An editorial review")
+      positions = ["Chronology earlier", "Chronology later", "Chronology same time"].map { |subject| response.body.index(subject) }
+      expect(positions).to all(be_a(Integer))
+      expect(positions).to eq(positions.sort)
     end
   end
 end
