@@ -344,11 +344,11 @@ The first `CategoryJob` to execute writes the cache. The remaining jobs get cach
 
 ### Under the Hood
 
-`cached_content` constructs a `RubyLLM::Content::Raw` with `cache_control: { type: "ephemeral" }` on the content block. RubyLLM passes this through to the Anthropic API as a native content block. No Anthropic SDK needed.
+`cached_content` pairs text or an HTTP(S) PDF attachment with a question. The RubyLLM 2 adapter stages the source as a user message, marks it with `cache_until_here` for Anthropic models, and asks the question once. Other providers get the same messages without the cache marker.
 
 ## Chat Persistence
 
-Only available via the RubyLLM provider. Requires the `Chat` model from `ruby_llm:install`.
+RubyLLM 2 uses the app’s `Chat` and `Message` models and manages its own model registry, tool calls and usage records. The upgrade migrates existing conversations in place. Back up the database before upgrading and drain old chat writers before the migration. Restoring the old schema requires a backup.
 
 ```ruby
 # Start a new persisted chat
@@ -404,7 +404,7 @@ app/services/
 │   ├── pricing.rb               # Model list-price table (CUSTOMIZE)
 │   ├── response_parser.rb       # JSON extraction
 │   └── clients/
-│       ├── ruby_llm.rb          # RubyLLM provider (handles Content::Raw for caching)
+│       ├── ruby_llm.rb          # RubyLLM provider (stages prompt cache boundaries)
 │       ├── anthropic.rb         # Anthropic SDK provider (legacy)
 │       └── open_ai.rb           # OpenAI HTTP provider
 

@@ -45,7 +45,7 @@ gem "rouge"
 gem "json-schema"
 
 # AI / LLM
-gem "ruby_llm"
+gem "ruby_llm", "~> 2.2.3"
 gem "anthropic"
 gem "neighbor"                         # pgvector for embeddings
 gem "prompt_engine", git: "https://github.com/c-sonnier/prompt_engine.git", ref: "2bc9ec01b148853232faa29ede6a5f9ed94940d1" # SHA-pinned fork (supply-chain hardening) - bump deliberately
