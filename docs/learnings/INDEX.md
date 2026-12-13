@@ -9,6 +9,7 @@ _(no patterns yet)_
 ## Data Layer
 
 - [Permanent journey address reservations](data-journey-address-reservations.md) — Every journey tracking address that the app issues leaves a permanent, digest-only reservation row.
+- [Readable journey alias redaction](data-journey-readable-alias-redaction.md) — A readable journey alias is any two different words from the 2,000-word list in `Journeys::AddressWords`, joined by one hyphen (`maple-lantern`), with or without a domain.
 
 ## Background Jobs
 
