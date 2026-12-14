@@ -1,4 +1,62 @@
 <% content_for :title, "You are on the list — Email Insights" %>
 <section class="wrap early-access standalone">
-  <h1>Thanks — you are on the list.</h1>
+  <% if @beta_signup.survey_completed_at? && !@beta_signup.conversation_opt_in.nil? %>
+    <h1>Thanks — you are on the list.</h1>
+  <% elsif @beta_signup.survey_completed_at? %>
+    <p class="survey-confirmation">Thanks — you are on the list.</p>
+    <h1>Interested in helping us build Email Insights?</h1>
+    <p>We're inviting a small group of marketers to work directly with us on the first version.</p>
+    <%= form_with model: @beta_signup, url: conversation_beta_signup_path(@beta_signup.token), method: :post, class: "beta-survey" do |form| %>
+      <label class="survey-option">
+        <%= form.check_box :conversation_opt_in, aria: { describedby: "conversation-error" } %>
+        I'd be happy to participate in a 20-minute conversation.
+      </label>
+      <p id="conversation-error" role="alert"><%= @beta_signup.errors[:conversation_opt_in].first %></p>
+      <%= form.submit_button "Save", class: "button" %>
+    <% end %>
+  <% else %>
+    <p class="survey-confirmation">Thanks — you are on the list.</p>
+    <h1>Help shape Email Insights</h1>
+    <p>We're building tools to make email marketers more effective. Tell us a little about your work and where you could use the most help. It takes about 60 seconds.</p>
+    <%= form_with model: @beta_signup, url: survey_beta_signup_path(@beta_signup.token), method: :post, class: "beta-survey" do |form| %>
+      <% questions = {
+        role_key: "Which best describes you?",
+        workaround_keys: "How do you currently handle that problem?",
+        monthly_time_key: "Roughly how much time does your team spend dealing with this problem each month?",
+        product_key: "If Email Insights could do just ONE of these things for you, which would be most valuable?"
+      } %>
+      <% questions.each do |field, question| %>
+        <% choices = BetaSignup.survey_options.fetch(field).to_a %>
+        <% choices = choices.first(6).shuffle + choices.last(2) if field == :product_key %>
+        <fieldset aria-describedby="<%= field %>-error">
+          <legend><%= question %></legend>
+          <p id="<%= field %>-error" role="alert"><%= @beta_signup.errors[field].first %></p>
+          <% choices.each do |key, label| %>
+            <label class="survey-option">
+              <% if field == :workaround_keys %>
+                <%= form.check_box field, { multiple: true, include_hidden: false }, key, nil %>
+              <% else %>
+                <%= form.radio_button field, key %>
+              <% end %>
+              <%= label %>
+            </label>
+          <% end %>
+          <% if (other = BetaSignup::SPECIFY_FIELDS.key(field)) %>
+            <%= form.label other, "Please specify." %>
+            <%= form.text_field other, maxlength: 200, aria: { describedby: "#{other}-error" } %>
+            <p id="<%= other %>-error" role="alert"><%= @beta_signup.errors[other].first %></p>
+          <% end %>
+        </fieldset>
+        <% if field == :role_key %>
+          <div class="survey-text">
+            <%= form.label :frustration, "What's been your biggest email marketing frustration in the last 30 days?" %>
+            <p id="frustration-hint">Tell us what happened and why it mattered.</p>
+            <%= form.text_area :frustration, rows: 4, maxlength: 2000, aria: { describedby: "frustration-hint frustration-error" } %>
+            <p id="frustration-error" role="alert"><%= @beta_signup.errors[:frustration].first %></p>
+          </div>
+        <% end %>
+      <% end %>
+      <%= form.submit_button "Join the beta →", class: "button" %>
+    <% end %>
+  <% end %>
 </section>

@@ -12,10 +12,16 @@ Signed-out visitors see the "Coming soon — Email Insights Beta" form on `/` an
 
 - The email is stripped and lowercased, then must match `URI::MailTo::EMAIL_REGEXP` within 254 characters. Personal domains are accepted. Invalid input returns 422 with the form and "Enter a valid work email."; nothing is saved and nothing is truncated.
 - A valid email saves one `beta_signups` row (email, a random 24-character token, timestamps) and answers 303 to `/beta_signups/TOKEN/survey`. Repeating the same email, in any case or with spaces, or two simultaneous submissions, returns the first row's URL without changing it. The unique index on `email` decides the winner.
-- Every POST counts toward 10 per IP per minute, counted from the first attempt. The eleventh returns 429 with the form and "Too many attempts. Please try again later."
+- Every email capture POST counts toward 10 per IP per minute, counted from the first attempt. The eleventh returns 429 with the form and "Too many attempts. Please try again later."
 - No user, account or session is created and no email is sent. The lead has no account or creator.
 
-The survey URL currently shows only "Thanks — you are on the list." The token is a reusable, nonexpiring locator for that page. It proves nothing about identity, signs no one in and grants no report access; unknown tokens and numeric row ids return 404. The survey questions and an admin list of leads are planned separately. Until then, read leads from the `beta_signups` table.
+The reusable, nonexpiring token locates a signup. It proves no identity and grants no account or report access. Unknown tokens and numeric row IDs return an empty 404. Because a repeat signup can retrieve the URL, never display a saved email or answer on that page.
+
+1. The survey asks about role, a recent frustration (optional), current workarounds, time spent and the most valuable feature. The six product choices rotate randomly. None and Other stay last.
+2. `POST /beta_signups/TOKEN/survey` saves the first complete response. Invalid answers return 422 for correction. After completion, the page asks whether the visitor would join a 20-minute conversation.
+3. `POST /beta_signups/TOKEN/conversation` records the first answer. Saving an unchecked box means no. Leaving without saving keeps the question open. Both writes require CSRF protection and redirect back to the survey on success. Once both steps are complete, the page shows only the confirmation.
+
+Staff can open **Beta signups** from Support or visit `/admin/beta_signups` for a read-only list of all leads, newest first. A dash indicates a missing answer. “Not answered” means there is no recorded conversation choice. Only “Yes” indicates interest in a conversation.
 
 ## Start a publication
 

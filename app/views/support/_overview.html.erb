@@ -17,8 +17,16 @@
 
   <p class="text-sm text-muted-foreground leading-6">
     Public sign-up is closed during the beta. The home page collects a work email for early access instead; it creates no account.
+    After entering an email, visitors can answer five questions and choose whether to join a 20-minute conversation.
     Existing members sign in as before, with a password, a magic link or a linked Google or LinkedIn account.
   </p>
+
+  <% if Current.true_user&.staff? %>
+    <p class="text-sm text-muted-foreground leading-6">
+      Review early-access leads and conversation preferences in
+      <%= link_to "Beta signups", admin_beta_signups_path, class: "text-primary hover:underline" %>.
+    </p>
+  <% end %>
 
   <p class="text-sm text-muted-foreground leading-6">
     Long report previews may end early to keep tracking addresses private. The full stored email text remains in the email dialog.
