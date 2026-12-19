@@ -51,7 +51,7 @@ gem "neighbor"                         # pgvector for embeddings
 gem "prompt_engine", git: "https://github.com/c-sonnier/prompt_engine.git", ref: "2bc9ec01b148853232faa29ede6a5f9ed94940d1" # SHA-pinned fork (supply-chain hardening) - bump deliberately
 
 # OAuth authentication
-gem "omniauth", "~> 2.1"
+gem "omniauth", "~> 2.4"
 gem "omniauth-rails_csrf_protection"
 gem "omniauth-linkedin-openid"
 gem "omniauth-google-oauth2", "~> 1.2"
