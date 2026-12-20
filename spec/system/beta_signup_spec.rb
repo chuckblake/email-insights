@@ -3,12 +3,27 @@
 require "system_helper"
 
 RSpec.describe "Beta early access", type: :system do
-  it "takes a guest from the report gate to the homepage form and on to the survey placeholder" do
+  it "lets an agency read the evidence, opener and follow-up without leaving the page" do
+    visit root_path
+    within("#sample-pitch") do
+      expect(page).to have_css("#pitch-finding")
+      expect(page).to have_no_css("#pitch-opener")
+      find("label[for=show-opener]").click
+      expect(page).to have_css("#pitch-opener")
+      expect(page).to have_no_css("#pitch-finding")
+      find("label[for=show-followup]").click
+      expect(page).to have_css("#pitch-followup")
+      expect(page).to have_no_css("#pitch-opener")
+    end
+    expect(page).to have_field("Work email")
+  end
+
+  it "takes a guest from the report gate to the homepage form and on to the survey" do
     visit report_path("summit-supply")
     within(".gate") { click_link "Get early access" }
 
     within("#early-access") do
-      expect(page).to have_css("h2", text: "Coming soon — Email Insights Beta")
+      expect(page).to have_text("Join the pilot waitlist")
       expect(page).to have_css("label", text: "Work email", visible: true)
       fill_in "Work email", with: " Browser@Example.test "
       click_button "Get early access →"

@@ -15,11 +15,6 @@ RSpec.describe "Registrations", type: :request do
     }
   end
 
-  let(:beta_copy) do
-    "See what your competitors are sending, discover opportunities to improve your campaigns, " \
-      "and catch problems in your own email marketing."
-  end
-
   # Public sign-up ships closed. Examples that need it open say so locally.
   def open_registrations
     allow(Rails.application.config).to receive(:registrations_open).and_return(true)
@@ -41,9 +36,16 @@ RSpec.describe "Registrations", type: :request do
         get public_send(path)
 
         expect(response).to have_http_status(:ok)
+        assert_select "title", text: /Prospect research for email marketing agencies/
+        assert_select "header a[href=?]", "/#sample-pitch"
+        assert_select "#sample-pitch" do
+          assert_select "h2", text: "Summit Supply"
+          assert_select "#pitch-finding", text: /orders over \$75/
+          assert_select "#pitch-opener", text: /screenshots/
+          assert_select "#pitch-followup", text: /new subscribers/
+        end
         assert_select "section#early-access" do
-          assert_select "h2", text: "Coming soon — Email Insights Beta"
-          assert_select "p", text: beta_copy
+          assert_select "p", text: /pilot waitlist/
           assert_select "form[action=?][method=post]", beta_signups_path do
             assert_select "label[for=beta_signup_email]", text: "Work email"
             assert_select "input#beta_signup_email[type=email][name=?][required]", "beta_signup[email]"
@@ -60,6 +62,7 @@ RSpec.describe "Registrations", type: :request do
 
         expect(response).to have_http_status(:ok)
         assert_select "#early-access", count: 0
+        assert_select "#sample-pitch", count: 0
         assert_select "main a[href=?]", report_path("summit-supply"), text: "Explore the sample"
       end
 
@@ -132,7 +135,7 @@ RSpec.describe "Registrations", type: :request do
       get new_registration_path
 
       expect(response).to have_http_status(:ok)
-      assert_select "main h1", text: "Coming soon — Email Insights Beta"
+      assert_select "main h1", text: "Join the agency pilot"
       expect_early_access_link("main")
       assert_select "main a[href=?]", new_session_path, text: "Sign in"
       assert_select "form[action=?]", registration_path, count: 0

@@ -17,7 +17,7 @@
   <% else %>
     <p class="survey-confirmation">Thanks — you are on the list.</p>
     <h1>Help shape Email Insights</h1>
-    <p>We're building tools to make email marketers more effective. Tell us a little about your work and where you could use the most help. It takes about 60 seconds.</p>
+    <p>Tell us how you research potential clients or improve your own email program. This takes about a minute.</p>
     <%= form_with model: @beta_signup, url: survey_beta_signup_path(@beta_signup.token), method: :post, class: "beta-survey" do |form| %>
       <% questions = {
         role_key: "Which best describes you?",
@@ -27,7 +27,7 @@
       } %>
       <% questions.each do |field, question| %>
         <% choices = BetaSignup.survey_options.fetch(field).to_a %>
-        <% choices = choices.first(6).shuffle + choices.last(2) if field == :product_key %>
+        <% choices = choices[0...-2].shuffle + choices.last(2) if field == :product_key %>
         <fieldset aria-describedby="<%= field %>-error">
           <legend><%= question %></legend>
           <p id="<%= field %>-error" role="alert"><%= @beta_signup.errors[field].first %></p>
@@ -49,7 +49,7 @@
         </fieldset>
         <% if field == :role_key %>
           <div class="survey-text">
-            <%= form.label :frustration, "What's been your biggest email marketing frustration in the last 30 days?" %>
+            <%= form.label :frustration, "In the last 30 days, what made winning a client or improving an email campaign difficult?" %>
             <p id="frustration-hint">Tell us what happened and why it mattered.</p>
             <%= form.text_area :frustration, rows: 4, maxlength: 2000, aria: { describedby: "frustration-hint frustration-error" } %>
             <p id="frustration-error" role="alert"><%= @beta_signup.errors[:frustration].first %></p>

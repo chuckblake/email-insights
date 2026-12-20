@@ -1,0 +1,30 @@
+<%# locals: (beta_signup:) %>
+<section class="wrap hero agency-hero">
+  <div class="agency-intro">
+    <p class="agency-audience">For email marketing agencies</p>
+    <h1>Give brands<br>a reason<br>to <mark>reply.</mark></h1>
+    <p class="agency-copy">Give us ten Shopify stores. We follow their newsletters for a week and show you which brands to pitch, what to fix and how to open the conversation.</p>
+    <section id="early-access" class="early-access" aria-label="Agency pilot">
+      <%= render "beta_signups/form", beta_signup: beta_signup %>
+      <p>Join the pilot waitlist. We’ll ask about your agency next.</p>
+    </section>
+  </div>
+  <%= render "reports/sample_pitch" %>
+</section>
+
+<section class="method agency-method" id="method" aria-label="How it works">
+  <div class="wrap">
+    <div>
+      <h2>Pick ten stores</h2>
+      <p>Once you’re in the pilot, share ten Shopify sites and the service you want to sell. You won’t need access to anyone’s store.</p>
+    </div>
+    <div>
+      <h2>We follow for a week</h2>
+      <p>We sign up as shoppers and compare each email with the page it links to. A reviewer checks the screenshots, timing and offer terms.</p>
+    </div>
+    <div>
+      <h2>Decide who to pitch</h2>
+      <p>For each clear opportunity, you get the evidence, a fix and two emails to adapt. We flag stores to skip. You decide what to send.</p>
+    </div>
+  </div>
+</section>

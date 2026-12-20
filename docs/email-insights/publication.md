@@ -2,13 +2,13 @@
 
 The homepage and archive are at `/` and `/reports`. The fictional Summit Supply issue works on an empty database. Readers can inspect the cover and counts anonymously. Signing in returns members to the requested report. Member content and image downloads enforce the same access check on the server. The older Monday Experiment remains under the existing staff tools.
 
-The homepage illustrates the fictional Summit Supply report. Published issues appear first in the archive. Signed-in members see "Read the latest report" (or "Explore the sample" when nothing is published) in place of the form.
+The guest homepage introduces a prospect research pilot for email marketing agencies. The first cohort focuses on Shopify stores. The Summit Supply example uses fictional evidence from the sample report. The Finding, First email and Follow-up controls switch between the observation and two drafts, without sending anything. The archive remains below the example and includes published issues first. Signed-in members keep the weekly report introduction and "Read the latest report" (or "Explore the sample" when nothing is published).
 
 ## Beta early access
 
 Public sign-up is closed during the beta (`registrations_open` ships `false` in `config/initializers/registrations.rb`). Registration POSTs and new-user Google or LinkedIn callbacks redirect to sign-in and create nothing; saved users still sign in with a password, a magic link or OAuth. Every former sign-up link (masthead, report gate, sign-in page, site header, `/registration/new`) now reads "Get early access" and points to `/#early-access`.
 
-Signed-out visitors see the "Coming soon — Email Insights Beta" form on `/` and `/reports`. It posts a work email to `POST /beta_signups`:
+Signed-out visitors see the agency pilot waitlist on `/` and `/reports`. The existing form posts a work email to `POST /beta_signups`.
 
 - The email is stripped and lowercased, then must match `URI::MailTo::EMAIL_REGEXP` within 254 characters. Personal domains are accepted. Invalid input returns 422 with the form and "Enter a valid work email."; nothing is saved and nothing is truncated.
 - A valid email saves one `beta_signups` row (email, a random 24-character token, timestamps) and answers 303 to `/beta_signups/TOKEN/survey`. Repeating the same email, in any case or with spaces, or two simultaneous submissions, returns the first row's URL without changing it. The unique index on `email` decides the winner.
@@ -17,11 +17,21 @@ Signed-out visitors see the "Coming soon — Email Insights Beta" form on `/` an
 
 The reusable, nonexpiring token locates a signup. It proves no identity and grants no account or report access. Unknown tokens and numeric row IDs return an empty 404. Because a repeat signup can retrieve the URL, never display a saved email or answer on that page.
 
-1. The survey asks about role, a recent frustration (optional), current workarounds, time spent and the most valuable feature. The six product choices rotate randomly. None and Other stay last.
+1. The survey asks about role, a recent frustration (optional), current workarounds, time spent and the most valuable feature. The seven product choices rotate randomly, including agency prospecting (`prospecting`). None and Other stay last. The existing survey keys and saved answers remain valid.
 2. `POST /beta_signups/TOKEN/survey` saves the first complete response. Invalid answers return 422 for correction. After completion, the page asks whether the visitor would join a 20-minute conversation.
 3. `POST /beta_signups/TOKEN/conversation` records the first answer. Saving an unchecked box means no. Leaving without saving keeps the question open. Both writes require CSRF protection and redirect back to the survey on success. Once both steps are complete, the page shows only the confirmation.
 
 Staff can open **Beta signups** from Support or visit `/admin/beta_signups` for a read-only list of all leads, newest first. A dash indicates a missing answer. “Not answered” means there is no recorded conversation choice. Only “Yes” indicates interest in a conversation.
+
+## Run a private agency pilot
+
+The waitlist captures interest only. Staff handle research manually. There is no automatic agency onboarding, outreach or storefront access.
+
+1. Agree on ten target stores, the agency's service and any exclusions. Use an isolated private collection. This version uses the weekly report system, which reserves one slot per Monday. Keep private research out of the scheduler's current and upcoming slots. Never approve or publish a pilot.
+2. Use one fresh profile per store. Submit the email-only newsletter form once. Record the exact offer, registration time and acknowledgement. Keep form acceptance, email receipt and confirmed subscription separate.
+3. Review any double opt-in in the original inbound message in Postmark. Record the result and time. The cleaned copy has no working links. Leave unresolved profiles pending. Stagger signups and check screenshot jobs before adding more on a memory-constrained worker.
+4. Over seven days, compare offer wording, terms, timing and destinations from the same shopper's journey. Save relevant event IDs. Check captures for omitted artwork, unique codes, personal details and tracking links. Review the original with an authorized operator before making a claim.
+5. For each store, record a pitch, an open question or a reason to skip. Provide evidence, one proposed change, an opener and a follow-up for verified opportunities. A quiet inbox alone proves no defect. Measure which drafts the agency would use, research time saved and whether it requests another batch. Keep sending decisions with the agency.
 
 ## Start a publication
 

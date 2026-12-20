@@ -62,6 +62,7 @@ class BetaSignup < ApplicationRecord
       "unsure" => "I'm not sure."
     }.freeze,
     product_key: {
+      "prospecting" => "Agency prospecting — Find opportunities in a brand’s emails and draft a pitch for my agency.",
       "competitive_intelligence" => "Competitive intelligence — Track my competitors' emails, promotions, offers and sending frequency.",
       "journey_research" => "Customer journey research — See exactly how other companies handle welcome sequences, abandoned carts and post-purchase emails.",
       "email_monitoring" => "Email monitoring — Alert me when my own automated emails stop working, arrive late or contain errors.",

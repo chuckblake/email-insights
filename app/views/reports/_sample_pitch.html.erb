@@ -1,0 +1,55 @@
+<%# Public illustration based only on the fictional Summit Supply journey. %>
+<section class="pitch" id="sample-pitch" aria-labelledby="pitch-brand">
+  <div class="pitch-heading">
+    <h2 id="pitch-brand">Summit Supply</h2>
+    <span>Fictional sample</span>
+  </div>
+  <fieldset class="pitch-switch">
+    <legend>Sample pitch</legend>
+    <input type="radio" name="pitch-view" id="show-finding" aria-controls="pitch-finding" checked>
+    <label for="show-finding">Finding</label>
+    <input type="radio" name="pitch-view" id="show-opener" aria-controls="pitch-opener">
+    <label for="show-opener">First email</label>
+    <input type="radio" name="pitch-view" id="show-followup" aria-controls="pitch-followup">
+    <label for="show-followup">Follow-up</label>
+
+    <div class="pitch-page" id="pitch-finding">
+      <div class="pitch-comparison">
+        <div>
+          <p>Email <time datetime="09:00">9:00 am</time></p>
+          <div class="pitch-capture">
+            <%= render "reports/alpine" %>
+            <strong>Free shipping</strong>
+          </div>
+        </div>
+        <div>
+          <p>Store <time datetime="09:05">9:05 am</time></p>
+          <div class="pitch-capture">
+            <div class="pitch-window" aria-hidden="true"><i></i><i></i><i></i></div>
+            <strong>Free shipping<br><span>on orders over $75</span></strong>
+            <div class="pitch-landscape" aria-hidden="true">
+              <%= render "reports/alpine" %>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pitch-note">
+        <h3>The $75 minimum appears after the click.</h3>
+        <p>Try putting the threshold in the email so shoppers know if their order qualifies.</p>
+      </div>
+    </div>
+    <div class="pitch-page pitch-draft" id="pitch-opener">
+      <h3>Summit’s free shipping offer</h3>
+      <p>Hi Jamie,</p>
+      <p>I joined Summit’s list this week. Thursday’s email offered free shipping. When I clicked through, I saw it was for orders over $75.</p>
+      <p>I put the screenshots side by side and drafted a version that shows the minimum before the click. Want me to send it over?</p>
+    </div>
+    <div class="pitch-page pitch-draft" id="pitch-followup">
+      <h3>Re: Summit’s free shipping offer</h3>
+      <p>Hi Jamie,</p>
+      <p>Here’s the line I’d test in Thursday’s email.</p>
+      <blockquote>Pack for the weekend. Get free shipping on orders over $75.</blockquote>
+      <p>Does the same minimum apply to new subscribers, or do they get a different offer?</p>
+    </div>
+  </fieldset>
+</section>
