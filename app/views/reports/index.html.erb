@@ -1,28 +1,11 @@
-<% content_for :title, "Email Insights — Weekly customer journey reports" %>
-<section class="wrap hero">
-  <div class="lead">
-    <h1>One brand.<br><mark>Every email.</mark><br>Every week.</h1>
-    <p class="subhead">What happens after signup?</p>
-    <p class="intro">We sign up, browse and leave items in the cart. See how brands follow up in <strong>one new report every Monday</strong>, with screenshots and timing for each email.</p>
-    <% if logged_in? %>
-      <%= link_to @reports.first.example? ? "Explore the sample" : "Read the latest report", report_path(@reports.first.slug), class: "button" %>
-    <% else %>
-      <section class="early-access" id="early-access" aria-labelledby="early-access-heading">
-        <h2 id="early-access-heading">Coming soon — Email Insights Beta</h2>
-        <p>See what your competitors are sending, discover opportunities to improve your campaigns, and catch problems in your own email marketing.</p>
-        <%= render "beta_signups/form", beta_signup: @beta_signup %>
-      </section>
-    <% end %>
-  </div>
-  <%= render "sample_preview", sample: @sample %>
-</section>
-<section class="method" id="method" aria-label="How it works">
-  <div class="wrap">
-    <div><h2>Different shoppers</h2><p>One shopper browses. Another leaves a full cart. We compare what lands in each inbox.</p></div>
-    <div><h2>One timeline</h2><p>Follow each shopper day by day. Open any email to see its subject line, offer and design.</p></div>
-    <div><h2>Reviewed findings</h2><p>AI drafts the analysis. An editor checks each finding against the emails you can read in the report.</p></div>
-  </div>
-</section>
+<% if logged_in? %>
+  <% content_for :title, "Email Insights — Weekly customer journey reports" %>
+  <%= render "member_intro", latest: @reports.first, sample: @sample %>
+<% else %>
+  <% content_for :title, "Email Insights — Prospect research for email marketing agencies" %>
+  <% content_for :description, "Pitch Shopify brands with evidence from their own newsletters. Get a documented finding, a proposed fix and an outreach draft for your agency." %>
+  <%= render "agency_intro", beta_signup: @beta_signup %>
+<% end %>
 <section class="archive" id="reports" data-controller="journeys">
   <div class="wrap">
     <div class="bar library"><h2>Journey reports</h2>

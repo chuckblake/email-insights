@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="turbo-cache-control" content="no-cache">
     <title><%= content_for(:title) || "Email Insights" %></title>
-    <meta name="description" content="A new customer journey report every week. Compare real email sequences, timing and offers across shopper profiles.">
+    <meta name="description" content="<%= content_for(:description) || "Compare real email sequences, timing and offers across shopper profiles." %>">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" if show_admin_menu? %>
@@ -24,8 +24,13 @@
         </svg>Email Insights
       <% end %>
       <nav aria-label="Main">
-        <%= link_to "Reports", root_path(anchor: "reports") %>
-        <%= link_to "Sample report", report_path("summit-supply") %>
+        <% if logged_in? %>
+          <%= link_to "Reports", root_path(anchor: "reports") %>
+          <%= link_to "Sample report", report_path("summit-supply") %>
+        <% else %>
+          <%= link_to "Sample pitch", root_path(anchor: "sample-pitch") %>
+          <%= link_to "Journey reports", root_path(anchor: "reports") %>
+        <% end %>
         <%= link_to "How it works", root_path(anchor: "method") %>
       </nav>
       <div class="actions">

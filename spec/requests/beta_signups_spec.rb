@@ -259,10 +259,10 @@ RSpec.describe "Beta signups", type: :request do
       get survey_url
       main = main_content
       expect(main.at_css("h1").text).to eq("Help shape Email Insights")
-      expect(main.text.squish).to include("We're building tools to make email marketers more effective. Tell us a little about your work and where you could use the most help. It takes about 60 seconds.")
+      expect(main.text.squish).to include("Tell us how you research potential clients or improve your own email program. This takes about a minute.")
       expect(main.css("legend, label[for=beta_signup_frustration]").map(&:text)).to eq([
         "Which best describes you?",
-        "What's been your biggest email marketing frustration in the last 30 days?",
+        "In the last 30 days, what made winning a client or improving an email campaign difficult?",
         "How do you currently handle that problem?",
         "Roughly how much time does your team spend dealing with this problem each month?",
         "If Email Insights could do just ONE of these things for you, which would be most valuable?"
@@ -286,14 +286,14 @@ RSpec.describe "Beta signups", type: :request do
       end
     end
 
-    it "reshuffles only the six substantive products, including on validation failure" do
+    it "reshuffles only the substantive products, including on validation failure" do
       canonical = BetaSignup.survey_options[:product_key].keys
       original_seed = srand(18)
       orders = [18, 32, 98].map do |seed|
         srand(seed)
         seed == 18 ? get(survey_url) : submit_step(survey_url, { role_key: "" })
         values = main_content.css("input[name='beta_signup[product_key]']").map { |i| i["value"] }
-        expect(values.take(6)).to match_array(canonical.take(6))
+        expect(values[0...-2]).to match_array(canonical - %w[none other])
         expect(values.last(2)).to eq(%w[none other])
         values
       end
@@ -305,6 +305,13 @@ RSpec.describe "Beta signups", type: :request do
   end
 
   describe "POST /beta_signups/:token/survey" do
+    it "keeps agency prospecting interest on the original early access record" do
+      submit_step(survey_url, answers.merge(role_key: "agency", product_key: "prospecting"))
+
+      expect(response).to have_http_status(:see_other)
+      expect(lead.reload.product_key).to eq("prospecting")
+    end
+
     it "saves the answers only and resumes the unanswered follow-up without disclosing them" do
       original = lead.attributes.slice("email", "token", "created_at")
       counts = [BetaSignup.count, *identity_counts]

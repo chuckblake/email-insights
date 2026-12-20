@@ -116,7 +116,7 @@ RSpec.describe BetaSignup do
         role_key: %w[single_company team_lead agency freelance founder technical other],
         workaround_keys: %w[manual platform paid_tool ai colleague reactive no_solution other],
         monthly_time_key: %w[under_1 hours_1_3 hours_4_8 hours_9_20 over_20 not_addressed unsure],
-        product_key: %w[competitive_intelligence journey_research email_monitoring quality_assurance recommendations benchmarking none other]
+        product_key: %w[prospecting competitive_intelligence journey_research email_monitoring quality_assurance recommendations benchmarking none other]
       )
       expect(catalogs[:monthly_time_key]["hours_1_3"]).to eq("1–3 hours")
       expect(catalogs[:product_key]["other"]).to eq("Something else — please specify.")
