@@ -379,7 +379,9 @@ RSpec.describe JourneyProfile, type: :model do
       original_path = connection.select_value("SHOW search_path")
       connection.execute("CREATE SCHEMA #{schema}")
       %w[journey_reports journey_profiles journey_events].each do |table|
-        connection.execute("CREATE TABLE #{schema}.#{table} (LIKE public.#{table} INCLUDING DEFAULTS)")
+        # INCLUDING IDENTITY: newer Rails makes "id" an identity column, which
+        # INCLUDING DEFAULTS alone does not copy (it only copies a serial default).
+        connection.execute("CREATE TABLE #{schema}.#{table} (LIKE public.#{table} INCLUDING DEFAULTS INCLUDING IDENTITY)")
       end
       connection.execute("INSERT INTO #{schema}.journey_reports SELECT * FROM public.journey_reports WHERE id IN (#{collecting.id}, #{withdrawn.id})")
       connection.execute("INSERT INTO #{schema}.journey_profiles SELECT * FROM public.journey_profiles WHERE id IN (#{profiles.map(&:id).join(', ')})")
