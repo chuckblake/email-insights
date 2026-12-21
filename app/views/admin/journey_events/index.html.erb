@@ -1,0 +1,47 @@
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
+<%= render "admin/shared/breadcrumb", title: "Event history" %>
+<div class="[overflow-wrap:anywhere]">
+  <%= admin_page_header(title: @profile.label, description: "Event history") %>
+</div>
+
+<%= turbo_frame_tag "admin_journey_events_table" do %>
+  <div class="admin-table overflow-x-auto [contain:inline-size]">
+    <div class="min-w-[800px]">
+      <%= render "admin/shared/table_header", columns: [
+        { label: "Time", col_span: "col-span-3" },
+        { label: "Kind", col_span: "col-span-2" },
+        { label: "Subject", col_span: "col-span-7" }
+      ] %>
+      <div class="admin-table__body">
+        <% @events.each do |event| %>
+          <%= render "admin/shared/table_row" do %>
+            <div class="col-span-3 admin-table__cell"><%= event.occurred_at.utc.iso8601 %></div>
+            <div class="col-span-2 admin-table__cell"><%= event.kind %></div>
+            <div class="col-span-7 admin-table__cell [overflow-wrap:anywhere]">
+              <% if event.email? %>
+                <%= link_to event.subject, admin_journey_profile_event_path(@profile, event),
+                  class: "text-indigo-600 underline hover:text-indigo-900", data: { turbo_frame: "_top" } %>
+              <% else %>
+                <%= event.subject %>
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+        <% if @events.empty? %>
+          <%= render "admin/shared/table_empty_state", icon: :mailers, title: "No events",
+            description: "This profile has no recorded activity." %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between py-3">
+    <div class="text-sm text-gray-500">
+      <%= page_entries_info @events, entry_name: "event" %>
+    </div>
+    <%= paginate @events, theme: "admin" %>
+  </div>
+<% end %>
