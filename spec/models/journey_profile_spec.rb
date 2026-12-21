@@ -385,10 +385,11 @@ RSpec.describe JourneyProfile, type: :model do
       connection.execute("INSERT INTO #{schema}.journey_profiles SELECT * FROM public.journey_profiles WHERE id IN (#{profiles.map(&:id).join(', ')})")
       # Two profiles share one digest; the backfill reserves it once.
       connection.execute("UPDATE #{schema}.journey_profiles SET address_digest = #{connection.quote(profiles.first.address_digest)} WHERE id = #{profiles.last.id}")
+      # LIKE INCLUDING DEFAULTS omits identity generation, so supply event IDs explicitly.
       profiles.first(2).each_with_index do |profile, index|
         connection.execute(<<~SQL)
-          INSERT INTO #{schema}.journey_events (journey_profile_id, kind, subject, occurred_at, created_at, updated_at)
-          VALUES (#{profile.id}, 'email', 'Synthetic evidence #{index}', now(), now(), now())
+          INSERT INTO #{schema}.journey_events (id, journey_profile_id, kind, subject, occurred_at, created_at, updated_at)
+          VALUES (#{index + 1}, #{profile.id}, 'email', 'Synthetic evidence #{index}', now(), now(), now())
         SQL
       end
       begin

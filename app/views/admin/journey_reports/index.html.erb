@@ -1,0 +1,46 @@
+<%= render "admin/shared/breadcrumb", title: "Journey reports" %>
+<%= admin_page_header(title: "Journey reports", description: "Mail activity across all accounts, including withdrawn reports") %>
+
+<div class="admin-grid">
+  <%= admin_stat_card(label: "Reports", value: @reports_count) %>
+  <%= admin_stat_card(label: "Tracking addresses", value: @profiles_count) %>
+  <%= admin_stat_card(label: "Emails received in the last 7 days", value: @recent_emails_count) %>
+</div>
+
+<%= turbo_frame_tag "admin_journey_reports_table" do %>
+  <div class="admin-table overflow-x-auto [contain:inline-size]">
+    <div class="min-w-[1050px]">
+      <%= render "admin/shared/table_header", columns: [
+        { label: "Brand" },
+        { label: "Account" },
+        { label: "Tracking addresses" },
+        { label: "Emails received" },
+        { label: "Newest email" },
+        { label: "Created" }
+      ] %>
+      <div class="admin-table__body [overflow-wrap:anywhere]">
+        <% @reports.each do |report| %>
+          <%= render "admin/shared/table_row" do %>
+            <div class="col-span-2 admin-table__cell"><%= report.brand %></div>
+            <div class="col-span-2 admin-table__cell"><%= report.account.name %></div>
+            <div class="col-span-2 admin-table__cell"><%= report.profiles_count %></div>
+            <div class="col-span-2 admin-table__cell"><%= report.emails_count %></div>
+            <div class="col-span-2 admin-table__cell"><%= report.newest_email_at&.utc&.iso8601 || "none" %></div>
+            <div class="col-span-2 admin-table__cell"><%= report.created_at.utc.strftime("%Y-%m-%d") %></div>
+          <% end %>
+        <% end %>
+        <% if @reports.empty? %>
+          <%= render "admin/shared/table_empty_state", icon: :mailers, title: "No journey reports",
+            description: "Reports appear here as soon as they are created." %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between py-3">
+    <div class="text-sm text-gray-500">
+      <%= page_entries_info @reports, entry_name: "report" %>
+    </div>
+    <%= paginate @reports, theme: "admin" %>
+  </div>
+<% end %>

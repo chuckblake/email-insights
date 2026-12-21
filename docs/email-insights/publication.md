@@ -41,6 +41,12 @@ The waitlist captures interest only. Staff handle research manually. There is no
 4. On [Render](render.md), Puma starts the worker and scheduler. For a separate worker deployment, start `bin/jobs`. The scheduler checks every 15 minutes. A collecting issue with email evidence is queued for analysis on Sunday at 9 a.m. New York time. An approved issue becomes visible Monday at 9 a.m. in that timezone. A later approval publishes on the next check within that week. Empty, failed and unapproved issues stay private. Reserve one issue for each Monday. An issue withdrawn after publication still uses its slot.
 5. Keep `JOURNEYS_PAID_ONLY` unset so every signed-in member can read issues. Setting it to `true` requires staff status or an existing paid account. Review pricing, customer copy and checkout before enabling it. The MVP does not start subscriptions or send newsletters.
 
+## Check mail activity
+
+Staff can open `/admin/journey_reports` from Support for a read-only list of stored reports across all accounts and statuses, including withdrawn reports. The list shows 20 reports per page, newest activity first. Activity is the latest email receipt time or, if no mail has arrived, the report creation time.
+
+The totals cover all pages and count reports, attached tracking profiles and emails received in the last 168 hours. Each row shows the brand, account, tracking address count, all-time email count, newest email time and report creation date. Dates and times use UTC. The list never displays tracking addresses.
+
 ## Operate with an agent
 
 Use a dedicated staff user in the editorial account. Issue its revocable API key in Settings → API Key. Give agents the OpenAPI document from `/api/v1/openapi`. Send `Authorization: Bearer <key>` and JSON. A normal member key cannot administer issues. A staff key can affect only its own account's issues. Published editions are visible across accounts.
@@ -82,7 +88,7 @@ Each signup and browsing action is carried out separately by an operator or an a
 - `approve` freezes the reviewed edition for automatic release. A changed event list before approval requires another draft. Messages arriving after approval stay out of the edition. To include new evidence before publication, use `reopen` and generate again.
 - `publish` applies the same date and approval rules immediately. The public URL uses the returned slug under `/reports/`.
 - `reopen` clears an unpublished draft and preserves evidence. A stuck generation can be reopened after 30 minutes.
-- `withdraw` removes the report and images from reader access, and stops new mail collection. It is terminal. Source records remain private in the editorial account.
+- `withdraw` permanently ends reader access to the report and images and stops new mail collection. Readers cannot access the retained source records. The staff API remains scoped to the editorial account. Staff can still see the withdrawn report's mail activity in the read-only admin list across accounts.
 
 ## Evidence handling and limitations
 
