@@ -47,6 +47,12 @@ Staff can open `/admin/journey_reports` from Support for a read-only list of sto
 
 The totals cover all pages and count reports, attached tracking profiles and emails received in the last 168 hours. Each row shows the brand, account, tracking address count, all-time email count, newest email time and report creation date. Dates and times use UTC. The list never displays tracking addresses.
 
+Staff can read one received email at `/admin/journey_profiles/:journey_profile_id/events/:id`, using the profile and event IDs from the staff journey API. There is no list link to this page yet. The request must come from a signed-in staff user. Guests and non-staff users get a redirect to `/` with "Not authorized." and no mail data. The page works across accounts and report statuses, including withdrawn reports. It returns 404 for a missing record, for an event that belongs to another profile and for an event that is not an email.
+
+The page shows the scrubbed subject, the receipt time in UTC (ISO 8601 with seconds, ending in `Z`) and the complete stored plain text, escaped. When the email has cleaned HTML, the page shows it in one iframe titled "Cleaned email". The frame has an empty `sandbox` attribute, no `src` and a `srcdoc` built by `Journeys::Capture.document`. That document starts with a Content-Security-Policy of `default-src 'none'; style-src 'unsafe-inline'`, the same one the screenshot uses. Scripts and remote images were removed when the mail arrived, and the frame cannot run script or load remote assets. Mail with no HTML, or only blank HTML, shows no frame. The page sends `Cache-Control: private, no-store` and Turbo `no-cache`. It has no controls that change journey data and never shows a tracking address or digest.
+
+The page can only show what ingest stored. When a visible readable tracking address appears in the message, the redactor can fall back to plain text, so the frame may lose formatting. Text drawn inside images is not checked.
+
 ## Operate with an agent
 
 Use a dedicated staff user in the editorial account. Issue its revocable API key in Settings → API Key. Give agents the OpenAPI document from `/api/v1/openapi`. Send `Authorization: Bearer <key>` and JSON. A normal member key cannot administer issues. A staff key can affect only its own account's issues. Published editions are visible across accounts.
@@ -88,7 +94,7 @@ Each signup and browsing action is carried out separately by an operator or an a
 - `approve` freezes the reviewed edition for automatic release. A changed event list before approval requires another draft. Messages arriving after approval stay out of the edition. To include new evidence before publication, use `reopen` and generate again.
 - `publish` applies the same date and approval rules immediately. The public URL uses the returned slug under `/reports/`.
 - `reopen` clears an unpublished draft and preserves evidence. A stuck generation can be reopened after 30 minutes.
-- `withdraw` permanently ends reader access to the report and images and stops new mail collection. Readers cannot access the retained source records. The staff API remains scoped to the editorial account. Staff can still see the withdrawn report's mail activity in the read-only admin list across accounts.
+- `withdraw` permanently ends reader access to the report and images and stops new mail collection. Readers cannot access the retained source records. The staff API remains scoped to the editorial account. Staff can still see the withdrawn report's mail activity in the read-only admin list across accounts, and can open its received emails at their admin detail URLs.
 
 ## Evidence handling and limitations
 

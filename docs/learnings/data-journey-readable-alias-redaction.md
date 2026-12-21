@@ -8,7 +8,7 @@ sources:
   - app/services/journeys/redactor.rb
   - config/initializers/filter_parameter_logging.rb
   - docs/email-insights/publication.md
-source_hash: d2d06c24794addee
+source_hash: 7662c52f164d9ca5
 ---
 
 # Readable journey alias redaction

@@ -57,6 +57,9 @@ Rails.application.routes.draw do
     root to: "dashboard#index"
     resources :beta_signups, only: :index
     resources :journey_reports, only: :index
+    resources :journey_profiles, only: [] do
+      resources :events, only: :show, controller: "journey_events"
+    end
     resources :users do
       collection { get :search }
       post :impersonate, to: "impersonations#create", on: :member

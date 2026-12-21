@@ -25,7 +25,7 @@ _(no patterns yet)_
 
 ## Admin
 
-_(no patterns yet)_
+- [Staff view of a received journey email](admin-journey-email-detail.md) — `GET /admin/journey_profiles/:journey_profile_id/events/:id` shows one stored email to staff: the subject, the receipt time, the full plain text (escaped) and, when `clean_html` is present, the cleaned HTML in a sandboxed iframe.
 
 ## Ops
 

@@ -1,0 +1,27 @@
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
+<%= render "admin/shared/breadcrumb", title: "Email" %>
+<div class="[overflow-wrap:anywhere]">
+  <%= admin_page_header(title: @event.subject) %>
+</div>
+
+<%= admin_card do %>
+  <%= admin_detail_list do %>
+    <%= admin_detail_item(label: "Received") do %>
+      <% received_at = @event.occurred_at.utc.iso8601 %>
+      <time id="journey-event-time" datetime="<%= received_at %>"><%= received_at %></time>
+    <% end %>
+    <%= admin_detail_item(label: "Plain text") do %>
+      <p id="journey-event-body" class="whitespace-pre-wrap [overflow-wrap:anywhere]"><%= @event.body %></p>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% if @event.clean_html.present? %>
+  <%= admin_card(title: "Cleaned HTML") do %>
+    <%= tag.iframe(title: "Cleaned email", sandbox: "", srcdoc: Journeys::Capture.document(@event),
+      class: "w-full h-[65vh]") %>
+  <% end %>
+<% end %>
