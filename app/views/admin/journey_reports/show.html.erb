@@ -1,0 +1,56 @@
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
+<%= render "admin/shared/breadcrumb", title: "Tracking addresses" %>
+<div class="[overflow-wrap:anywhere]">
+  <%= admin_page_header(title: @report.brand, description: "Tracking addresses") %>
+</div>
+
+<p id="journey-fingerprint-note" class="mb-4 text-sm text-gray-600">
+  The full address is shown one time, when it is issued. Only its fingerprint is kept.
+</p>
+
+<% observation_kinds = %w[registration browse cart click website gap] %>
+<% headers = ["Label", "Fingerprint", "Issued", "Emails received", "First email", "Newest email"] + observation_kinds.map(&:capitalize) %>
+<div class="admin-table overflow-x-auto [contain:inline-size]">
+  <div class="min-w-[1400px]">
+    <%= render "admin/shared/table_header", columns: headers.map { |label| { label:, col_span: "col-span-1" } } %>
+    <div class="admin-table__body [overflow-wrap:anywhere]">
+      <% @profiles.each do |profile| %>
+        <% email_count = @kind_counts.fetch([profile.id, "email"], 0) %>
+        <%= render "admin/shared/table_row" do %>
+          <div class="col-span-1 admin-table__cell">
+            <%= link_to profile.label, admin_journey_profile_events_path(profile),
+              class: "text-indigo-600 underline hover:text-indigo-900" %>
+          </div>
+          <div class="col-span-1 admin-table__cell"><%= profile.address_digest.first(8) %></div>
+          <div class="col-span-1 admin-table__cell"><%= profile.created_at.utc.strftime("%Y-%m-%d") %></div>
+          <div class="col-span-1 admin-table__cell"><%= email_count %></div>
+          <% if email_count.positive? %>
+            <div class="col-span-1 admin-table__cell"><%= @first_email_at.fetch(profile.id).utc.iso8601 %></div>
+            <div class="col-span-1 admin-table__cell"><%= @newest_email_at.fetch(profile.id).utc.iso8601 %></div>
+          <% else %>
+            <div class="col-span-2 admin-table__cell">
+              <span>No email yet</span>
+              <% age = @now - profile.created_at %>
+              <% if age > 72.hours %>
+                <span class="inline-flex items-center gap-1 text-yellow-800">
+                  <%= icon(:warning, size: "w-4 h-4", css_class: "shrink-0") %>
+                  Issued <%= age.div(1.day.to_i) %> days ago, nothing received
+                </span>
+              <% end %>
+            </div>
+          <% end %>
+          <% observation_kinds.each do |kind| %>
+            <div class="col-span-1 admin-table__cell"><%= @kind_counts.fetch([profile.id, kind], 0) %></div>
+          <% end %>
+        <% end %>
+      <% end %>
+      <% if @profiles.empty? %>
+        <%= render "admin/shared/table_empty_state", icon: :mailers, title: "No tracking addresses",
+          description: "This report has no tracking profiles." %>
+      <% end %>
+    </div>
+  </div>
+</div>
