@@ -7,6 +7,7 @@ RSpec.describe "Admin journey events", type: :request do
 
   let(:inbound_domain) { "inbox.example" }
   let(:tracking_address) { "maple-lantern@#{inbound_domain}" }
+  let(:receipt_time) { Time.iso8601("2026-12-20T08:09:10.456-05:00") }
 
   def sign_in_staff
     users(:regular_user).update!(role: :user, staff: true)
@@ -23,9 +24,210 @@ RSpec.describe "Admin journey events", type: :request do
     report.profiles.create!(label:, address_digest: JourneyProfile.digest(address))
   end
 
-  def create_email(profile, subject: "Private subject", body: "Private text", clean_html: nil)
-    profile.events.create!(kind: :email, subject:, body:, clean_html:, delivery_digest: SecureRandom.hex(32),
-      occurred_at: Time.iso8601("2026-12-20T08:09:10.456-05:00"))
+  def create_email(profile, subject: "Private subject", body: "Private text", clean_html: nil, occurred_at: receipt_time)
+    profile.events.create!(kind: :email, subject:, body:, clean_html:, occurred_at:, delivery_digest: SecureRandom.hex(32))
+  end
+
+  def create_event(profile, kind:, subject:, occurred_at: receipt_time)
+    profile.events.create!(kind:, subject:, occurred_at:)
+  end
+
+  describe "GET /admin/journey_profiles/:journey_profile_id/events" do
+    let(:report) { create_report(account: accounts(:other_account)) }
+    let(:profile) { create_profile(report, label: "History recipient") }
+
+    def expect_history_denied
+      email = create_email(profile)
+      get admin_journey_profile_events_path(profile)
+
+      expect(response).to have_http_status(:found)
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to eq("Not authorized.")
+      expect(response.body).not_to include(profile.label, email.subject, email.body, profile.address_digest,
+        email.delivery_digest, tracking_address)
+      expect(Nokogiri::HTML5(response.body).css(".admin-table__row")).to be_empty
+    end
+
+    context "as a guest" do
+      it "redirects without disclosing the history" do
+        expect_history_denied
+      end
+    end
+
+    context "as a non-staff member" do
+      %i[user admin].each do |role|
+        it "refuses the #{role} role without disclosing the history" do
+          users(:regular_user).update!(role:, staff: false)
+          sign_in_as(users(:regular_user))
+          expect_history_denied
+        end
+      end
+    end
+
+    context "as staff without the admin role" do
+      before { sign_in_staff }
+
+      let(:frame_selector) { "turbo-frame#admin_journey_events_table" }
+
+      def history_page(path = admin_journey_profile_events_path(profile), headers: {})
+        get path, headers: headers
+        expect(response).to have_http_status(:ok)
+        page = Nokogiri::HTML5(response.body)
+        expect(page.at_css(frame_selector)).to be_present
+        page
+      end
+
+      def rows(page)
+        page.css("#{frame_selector} .admin-table__row").map do |row|
+          row.css(".admin-table__cell").map { |cell| cell.text.squish }
+        end
+      end
+
+      def expected_rows(events)
+        events.map { |event| [event.occurred_at.utc.iso8601, event.kind, event.subject] }
+      end
+
+      %i[default_account other_account].product(%i[collecting published withdrawn]).each do |account, status|
+        it "opens a #{status} history in #{account}" do
+          target = create_profile(create_report(account: accounts(account), status:))
+          email = create_email(target)
+
+          page = history_page(admin_journey_profile_events_path(target))
+
+          expect(page.at_css("h1").text.squish).to eq(target.label)
+          expect(rows(page)).to eq(expected_rows([email]))
+        end
+      end
+
+      it "shows only this profile's events by descending time and then descending ID across all seven kinds" do
+        registration = create_event(profile, kind: :registration, subject: "Registered", occurred_at: receipt_time - 2.days)
+        click = create_event(profile, kind: :click, subject: "Clicked an offer")
+        newest = create_email(profile, subject: "Newest receipt", occurred_at: receipt_time + 1.day)
+        browse = create_event(profile, kind: :browse, subject: "Browsed", occurred_at: receipt_time - 1.day)
+        cart = create_event(profile, kind: :cart, subject: "Added to cart", occurred_at: receipt_time - 1.hour)
+        gap = create_event(profile, kind: :gap, subject: "Observed a gap", occurred_at: receipt_time - 3.days)
+        website = create_event(profile, kind: :website, subject: "Viewed the website")
+        sibling = create_profile(report, label: "Checkout", address: "checkout@inbox.example")
+        other = create_profile(create_report, address: "other@inbox.example")
+        create_email(sibling, subject: "Private sibling receipt")
+        create_email(other, subject: "Private other report receipt")
+
+        page = history_page
+
+        expect(page.at_css("h1").text.squish).to eq(profile.label)
+        headers = page.css("#{frame_selector} .admin-table__header-cell")
+        expect(headers.map { |cell| cell.text.squish }).to eq(%w[Time Kind Subject])
+        expect(rows(page)).to eq(expected_rows([newest, website, click, cart, browse, registration, gap]))
+        expect(rows(page)[1].first).to eq("2026-12-20T13:09:10Z")
+        expect(response.body).not_to include("Private sibling receipt", "Private other report receipt")
+      end
+
+      it "includes events outside the published edition" do
+        selected = create_email(profile, occurred_at: receipt_time - 1.hour)
+        unselected = create_event(profile, kind: :cart, subject: "Observation outside the edition")
+        report.update!(status: :published, published_at: receipt_time, edition: { "event_ids" => [selected.id] })
+
+        expect(rows(history_page)).to eq(expected_rows([unselected, selected]))
+      end
+
+      it "shows the label and no rows for an empty profile even when a sibling has mail" do
+        sibling = create_profile(report, label: "Checkout", address: "checkout@inbox.example")
+        email = create_email(sibling)
+
+        page = history_page
+
+        expect(page.at_css("h1").text.squish).to eq(profile.label)
+        expect(page.css(".admin-table__row")).to be_empty
+        expect(page.at_css("#{frame_selector} .admin-table__empty").text).to include("No events")
+        expect(response.body).not_to include(email.subject)
+      end
+
+      it "pages 21 tied emails by descending ID with entry counts and a full-page detail link on page two" do
+        emails = Array.new(21) { |index| create_email(profile, subject: "Paged receipt #{index + 1}") }
+
+        page_one = history_page
+
+        expect(rows(page_one)).to eq(expected_rows(emails.reverse.first(20)))
+        frame = page_one.at_css(frame_selector)
+        expect(frame.text.squish).to match(/\b1\s*[-–]\s*20 of 21\b/)
+        link = frame.at_css('nav[aria-label="Pagination"] a[href$="?page=2"]')
+        expect(link).to be_present
+        expect(link["data-turbo-action"]).to eq("advance")
+
+        page_two = history_page(link["href"], headers: { "Turbo-Frame" => "admin_journey_events_table" })
+
+        expect(rows(page_two)).to eq(expected_rows([emails.first]))
+        frame = page_two.at_css(frame_selector)
+        expect(frame.text.squish).to match(/\b21\s*[-–]\s*21 of 21\b/)
+        subject_link = frame.css(".admin-table__cell")[2].at_css("a")
+        expect(subject_link["href"]).to eq(admin_journey_profile_event_path(profile, emails.first))
+        expect(subject_link["data-turbo-frame"]).to eq("_top")
+      end
+
+      it "escapes the complete subjects and links only the email to its matching detail outside the frame" do
+        subject = "Offer <em>now</em> & more " + ("Complete stored copy " * 8) + "final words"
+        email = create_email(profile, subject:)
+        observations = %i[registration browse cart click website gap].map do |kind|
+          create_event(profile, kind:, subject: "#{kind} <em>plain subject</em> & more")
+        end
+
+        page = history_page
+
+        expect(rows(page)).to eq(expected_rows(observations.reverse + [email]))
+        subjects = page.css("#{frame_selector} .admin-table__row .admin-table__cell:last-child")
+        expect(subjects.css("em")).to be_empty
+        expect(subjects.css("a").size).to eq(1)
+        link = subjects.last.at_css("a")
+        expect(link.text.squish).to eq(email.subject)
+        expect(link["href"]).to eq(admin_journey_profile_event_path(profile, email))
+        expect(link["data-turbo-frame"]).to eq("_top")
+
+        get link["href"]
+        expect(response).to have_http_status(:ok)
+        expect(Nokogiri::HTML5(response.body).at_css("h1").text).to eq(email.subject)
+      end
+
+      { readable: "maple-lantern", legacy: "ei-0123456789abcdef0123456789abcdef" }.each do |type, local_part|
+        it "shows scrubbed subjects without the #{type} address, digests or message content" do
+          address = "#{local_part}@#{inbound_domain}"
+          target = create_profile(report, address:)
+          email = create_email(target, subject: "Scrubbed [redacted] receipt", clean_html: "<p>Private formatting</p>")
+
+          page = history_page(admin_journey_profile_events_path(target))
+
+          expect(rows(page)).to eq(expected_rows([email]))
+          expect(response.body).not_to include(address, local_part, inbound_domain, target.address_digest,
+            email.delivery_digest, email.body, "Private formatting")
+        end
+      end
+
+      it "returns 404 without private content for a missing profile" do
+        email = create_email(profile)
+        get admin_journey_profile_events_path(JourneyProfile.maximum(:id) + 1)
+
+        expect(response).to have_http_status(:not_found)
+        expect(response.body).not_to include(profile.label, email.subject, email.body)
+      end
+
+      it "repeats reads without caching the history, changing records or offering write controls" do
+        email = create_email(profile)
+
+        expect do
+          2.times do
+            page = history_page
+            expect(response.headers["Cache-Control"]).to eq("private, no-store")
+            expect(page.css('head meta[name="turbo-cache-control"][content="no-cache"]').size).to eq(1)
+            content = page.at_css("main.admin-content")
+            expect(content.css("form, button, input, [data-turbo-method], [data-method]:not([data-method='get'])")).to be_empty
+          end
+        end.not_to change {
+          [
+            JourneyReport.count, JourneyProfile.count, JourneyEvent.count, JourneyFrame.count, JourneyAddressReservation.count,
+            report.reload.attributes, profile.reload.attributes, email.reload.attributes, profile.events.order(:id).ids
+          ]
+        }
+      end
+    end
   end
 
   describe "GET /admin/journey_profiles/:journey_profile_id/events/:id" do
@@ -266,8 +468,16 @@ RSpec.describe "Admin journey events", type: :request do
     end
   end
 
-  describe "write requests to /admin/journey_profiles/:journey_profile_id/events/:id" do
-    it "does not route mutations" do
+  describe "write requests to /admin/journey_profiles/:journey_profile_id/events" do
+    %i[post put patch delete].each do |method|
+      it "does not route #{method.to_s.upcase} to the collection" do
+        path = admin_journey_profile_events_path(1)
+        expect(path).to eq("/admin/journey_profiles/1/events")
+        expect { Rails.application.routes.recognize_path(path, method:) }.to raise_error(ActionController::RoutingError)
+      end
+    end
+
+    it "does not route mutations to an individual event" do
       path = admin_journey_profile_event_path(1, 2)
       expect(path).to eq("/admin/journey_profiles/1/events/2")
       %i[post put patch delete].each do |method|
@@ -278,6 +488,7 @@ RSpec.describe "Admin journey events", type: :request do
 
   describe "GET /support" do
     let(:guidance) { "Email details show cleaned content without scripts or remote images." }
+    let(:history_guidance) { "Select an email subject in the event history to read it." }
 
     def overview
       get support_path
@@ -286,16 +497,16 @@ RSpec.describe "Admin journey events", type: :request do
     end
 
     context "as staff without the admin role" do
-      it "explains the cleaned email content" do
+      it "explains how to open an email and what cleaned content it shows" do
         sign_in_staff
-        expect(overview).to include(guidance)
+        expect(overview).to include(guidance, history_guidance)
       end
     end
 
     context "as a non-staff member" do
       it "omits the staff guidance" do
         sign_in_as(users(:regular_user))
-        expect(overview).not_to include(guidance)
+        expect(overview).not_to include(guidance, history_guidance)
       end
     end
   end

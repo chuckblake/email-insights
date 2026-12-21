@@ -58,7 +58,7 @@ Rails.application.routes.draw do
     resources :beta_signups, only: :index
     resources :journey_reports, only: :index
     resources :journey_profiles, only: [] do
-      resources :events, only: :show, controller: "journey_events"
+      resources :events, only: [:index, :show], controller: "journey_events"
     end
     resources :users do
       collection { get :search }
