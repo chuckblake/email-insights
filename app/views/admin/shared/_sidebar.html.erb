@@ -45,6 +45,12 @@
         <% end %>
       </li>
       <li>
+        <%= link_to admin_journey_reports_path, class: "admin-sidebar__nav-link #{'active' if %w[journey_reports journey_events].include?(controller_name)}" do %>
+          <%= admin_icon(:mailers, size: "admin-sidebar__nav-icon") %>
+          <span class="admin-sidebar__nav-label" data-sidebar-target="label">Journeys</span>
+        <% end %>
+      </li>
+      <li>
         <%= link_to admin_payments_path, class: "admin-sidebar__nav-link #{'active' if controller_name == 'payments'}" do %>
           <%= admin_icon(:payments, size: "admin-sidebar__nav-icon") %>
           <span class="admin-sidebar__nav-label" data-sidebar-target="label">Payments</span>

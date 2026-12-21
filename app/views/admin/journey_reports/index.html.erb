@@ -21,7 +21,10 @@
       <div class="admin-table__body [overflow-wrap:anywhere]">
         <% @reports.each do |report| %>
           <%= render "admin/shared/table_row" do %>
-            <div class="col-span-2 admin-table__cell"><%= report.brand %></div>
+            <div class="col-span-2 admin-table__cell">
+              <%= link_to report.brand, admin_journey_report_path(report),
+                class: "text-indigo-600 underline hover:text-indigo-900", data: { turbo_frame: "_top" } %>
+            </div>
             <div class="col-span-2 admin-table__cell"><%= report.account.name %></div>
             <div class="col-span-2 admin-table__cell"><%= report.profiles_count %></div>
             <div class="col-span-2 admin-table__cell"><%= report.emails_count %></div>
