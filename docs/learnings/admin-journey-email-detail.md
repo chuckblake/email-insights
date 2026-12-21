@@ -1,0 +1,53 @@
+---
+title: Staff view of a received journey email
+domain: admin
+status: active
+last_updated: 2026-12-20
+sources:
+  - app/controllers/admin/journey_events_controller.rb
+  - app/views/admin/journey_events/show.html.erb
+  - app/services/journeys/capture.rb
+  - config/routes.rb
+  - docs/email-insights/publication.md
+source_hash: 251dbf96af7f756a
+---
+
+# Staff view of a received journey email
+
+## What it is
+
+`GET /admin/journey_profiles/:journey_profile_id/events/:id` shows one stored email to staff: the subject, the receipt time, the full plain text (escaped) and, when `clean_html` is present, the cleaned HTML in a sandboxed iframe. The frame is `tag.iframe(title: "Cleaned email", sandbox: "", srcdoc: Journeys::Capture.document(@event))`. `sandbox=""` turns on every restriction and there is no `src`. The `srcdoc` document starts with a `default-src 'none'` Content-Security-Policy meta tag.
+
+## Why it exists
+
+Staff need to read what a brand sent without opening a mail client. The HTML is sender-controlled and the page sits in a staff admin session that can read across accounts, so containment must not depend on one layer. The ingest scrub, the escaped `srcdoc` attribute, the empty sandbox and the policy tag each cover the others.
+
+## Where it lives
+
+- `config/routes.rb` — `resources :journey_profiles, only: []` with a nested `resources :events, only: :show, controller: "journey_events"` in the admin namespace.
+- `app/controllers/admin/journey_events_controller.rb` — inherits `Admin::BaseController` (true-user staff check), sets `Cache-Control: private, no-store`, and scopes the lookup through `@profile.events.email`.
+- `app/views/admin/journey_events/show.html.erb` — admin breadcrumb, header and detail helpers; Turbo `no-cache` through the layout's `:head` slot.
+- `app/services/journeys/capture.rb` — `document` is shared with the screenshot job. The page must reuse it unchanged so staff see what the screenshot sees.
+- `docs/email-insights/publication.md` — operator description under "Check mail activity".
+- Specs: `spec/requests/admin/journey_events_spec.rb` and `spec/derived_from_ac/ema_26_acceptance_spec.rb`.
+
+## How to extend it
+
+1. Pass the document to the frame only through `tag.iframe(srcdoc: …)`, which escapes the attribute. Never interpolate email HTML into the page, never use `raw` or `html_safe` on it, and never add `allow-*` tokens to `sandbox`.
+2. Look records up with `find_by` through the profile's `events.email` association and answer misses with `render file: Rails.public_path.join("404.html"), layout: false, status: :not_found`. This keeps a different profile's event, a non-email event and a missing record on the same 404.
+3. Keep the page read-only. New journey data or a new link to this page belongs in its own change with its own Support text (see `CLAUDE.md` rule 7).
+4. In request specs, parse the response and the decoded `srcdoc` as two separate documents. Assert the sandbox and policy on the frame, and assert absence of scripts and remote assets in the decoded document.
+5. Use two synthetic emails when you test through `Journeys::Inbound.call`: one formatted, one repeating the tracking address. Alias redaction can fall back to plain text and discard formatting (see `data-journey-readable-alias-redaction.md`).
+
+## Common pitfalls
+
+- `find` or `find!` with the usual `RecordNotFound` handling is not enough here. In the test environment (`consider_all_requests_local = true`, `show_exceptions = :rescuable`) the 404 rendered Rails diagnostic HTML, and the response body still contained the other event's subject and body. The suite failed for that reason until the lookup used `find_by` and the static 404 page. The cause was not investigated further, and production behavior was not tested. Treat the diagnostic page as a leak path for any environment that serves local diagnostics.
+- `Journeys::Redactor` appends a space to every rendered text node, and Nokogiri keeps it. Compare formatted element text with `strip` and do not compare exact edge whitespace.
+- Blank means nil, empty and whitespace only. `clean_html.present?` handles all three. Inbound mail with no HTML normally still has an escaped paragraph, so build a null-HTML example directly with a unique `delivery_digest`.
+- Text drawn inside images is not read by the redactor, and the sandbox does not hide it. This page does not remove the need for the reviewer check described in the publication guide.
+
+## See also
+
+- [`data-journey-readable-alias-redaction.md`](data-journey-readable-alias-redaction.md) — what the redactor removes before the page sees the mail.
+- [`data-journey-address-reservations.md`](data-journey-address-reservations.md) — why the page never shows an address or digest.
+- `docs/email-insights/publication.md` — operator guidance for this page.
