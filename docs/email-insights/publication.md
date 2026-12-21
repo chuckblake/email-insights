@@ -43,11 +43,13 @@ The waitlist captures interest only. Staff handle research manually. There is no
 
 ## Check mail activity
 
-Staff can open `/admin/journey_reports` from Support for a read-only list of stored reports across all accounts and statuses, including withdrawn reports. The list shows 20 reports per page, newest activity first. Activity is the latest email receipt time or, if no mail has arrived, the report creation time.
+Staff can select **Journeys** in the admin sidebar or open `/admin/journey_reports` from Support. The read-only list includes reports across all accounts and statuses, including withdrawn reports. It shows 20 reports per page, newest activity first. Activity is the latest email receipt time or, if no mail has arrived, the report creation time.
 
 The totals cover all pages and count reports, attached tracking profiles and emails received in the last 168 hours. Each row shows the brand, account, tracking address count, all-time email count, newest email time and report creation date. Dates and times use UTC. The list never displays tracking addresses.
 
-Open `/admin/journey_reports/:id` with the report ID to see one row per tracking profile in ascending profile ID order. Each row shows when the address was issued, how many emails arrived, the first and newest receipt times and counts for each type of observation. If an address goes more than 72 hours without mail, a warning beside “No email yet” shows the number of full 24-hour days since it was issued. Other activity does not clear the warning.
+Select a brand to open its report. Use Back to return to the same page of the list. You can also open `/admin/journey_reports/:id` with the report ID.
+
+The report shows one row per tracking profile in ascending profile ID order. Each row shows when the address was issued, how many emails arrived, the first and newest receipt times and counts for each type of observation. If an address goes more than 72 hours without mail, a warning beside “No email yet” shows the number of full 24-hour days since it was issued. Other activity does not clear the warning.
 
 Select a tracking label to see its event history, or use the profile ID from the staff journey API to open `/admin/journey_profiles/:journey_profile_id/events`. The history lists all stored events for that profile, including events outside the published edition. It shows 20 events per page, newest first, with the UTC time, kind and full scrubbed subject.
 

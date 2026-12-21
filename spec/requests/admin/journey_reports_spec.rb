@@ -41,6 +41,34 @@ RSpec.describe "Admin journey reports", type: :request do
     expect(Nokogiri::HTML5(response.body).css(".admin-table__row")).to be_empty
   end
 
+  let(:journeys_selector) do
+    "nav[aria-label='Primary navigation'] a.admin-sidebar__nav-link[href='#{admin_journey_reports_path}']"
+  end
+
+  describe "GET /admin" do
+    context "as staff without the admin role" do
+      it "links to the report list from Journeys in the primary sidebar" do
+        sign_in_staff
+        get admin_root_path
+
+        expect(response).to have_http_status(:ok)
+        links = Nokogiri::HTML5(response.body).css(journeys_selector)
+        expect(links.size).to eq(1)
+        link = links.first
+        expect(link.css(".tabler-mail-outline.admin-sidebar__nav-icon").size).to eq(1)
+        labels = link.css(".admin-sidebar__nav-label[data-sidebar-target='label']")
+        expect(labels.map { |label| label.text.squish }).to eq(["Journeys"])
+        expect(link["class"].split).not_to include("active")
+        expect(link["data-turbo-method"]).to be_nil
+        expect(link["target"]).to be_nil
+
+        get link["href"]
+        expect(response).to have_http_status(:ok)
+        assert_select "turbo-frame#admin_journey_reports_table"
+      end
+    end
+  end
+
   describe "GET /admin/journey_reports" do
     context "as a guest" do
       it "redirects without disclosing report data" do
@@ -68,8 +96,8 @@ RSpec.describe "Admin journey reports", type: :request do
 
       let(:frame_selector) { "turbo-frame#admin_journey_reports_table" }
 
-      def report_page(path = admin_journey_reports_path)
-        get path
+      def report_page(path = admin_journey_reports_path, headers: {})
+        get path, headers: headers
         expect(response).to have_http_status(:ok)
         page = Nokogiri::HTML5(response.body)
         expect(page.at_css(frame_selector)).to be_present
@@ -86,6 +114,61 @@ RSpec.describe "Admin journey reports", type: :request do
         page.css(".admin-stat-card").to_h do |card|
           [card.at_css(".admin-stat-card__label").text.squish, card.at_css(".admin-stat-card__value").text.squish]
         end
+      end
+
+      def expect_brand_links(page, reports)
+        report_rows = page.css("#{frame_selector} .admin-table__row")
+        expect(report_rows.size).to eq(reports.size)
+        report_rows.zip(reports).each do |row, report|
+          cell = row.at_css(".admin-table__cell")
+          expect(cell.text.squish).to eq(report.brand)
+          links = cell.css("a")
+          expect(links.size).to eq(1)
+          link = links.first
+          expect(link.text.squish).to eq(report.brand)
+          expect(link["href"]).to eq(admin_journey_report_path(report))
+          expect(link["data-turbo-frame"]).to eq("_top")
+          expect(link["data-turbo-method"]).to be_nil
+          expect(link["target"]).to be_nil
+        end
+      end
+
+      it "keeps Journeys active on the list, report, event history and received email" do
+        report = create_report("Outdoor Co")
+        profile = create_profile(report)
+        email = create_event(profile, 1.hour.ago)
+        paths = [
+          admin_journey_reports_path, admin_journey_report_path(report),
+          admin_journey_profile_events_path(profile), admin_journey_profile_event_path(profile, email)
+        ]
+
+        paths.each do |path|
+          get path
+          expect(response).to have_http_status(:ok)
+          links = Nokogiri::HTML5(response.body).css("#{journeys_selector}.active")
+          expect(links.map { |link| link.text.squish }).to eq(["Journeys"])
+        end
+      end
+
+      it "links each escaped brand to its own full-page report on both pages" do
+        recent = Array.new(20) { |index| create_report("Brand #{index}", created_at: index.minutes.ago) }
+        oldest = create_report("Other & Co", created_at: 1.day.ago)
+
+        page_one = report_page
+        expect_brand_links(page_one, recent)
+        pagination = page_one.at_css(frame_selector).at_css('nav[aria-label="Pagination"]')
+        page_link = pagination.css("a").find { |link| link.text.squish == "2" }
+        expect(page_link).to be_present
+        expect(page_link["href"]).to eq(admin_journey_reports_path(page: 2))
+        expect(page_link["data-turbo-action"]).to eq("advance")
+
+        page_two = report_page(page_link["href"], headers: { "Turbo-Frame" => "admin_journey_reports_table" })
+        expect_brand_links(page_two, [oldest])
+        expect(response.body).to include("Other &amp; Co")
+
+        get page_two.at_css("#{frame_selector} .admin-table__row a")["href"]
+        expect(response).to have_http_status(:ok)
+        expect(Nokogiri::HTML5(response.body).at_css("h1").text.squish).to eq(oldest.brand)
       end
 
       it "shows an empty list and zero totals without the fictional sample" do
@@ -527,6 +610,7 @@ RSpec.describe "Admin journey reports", type: :request do
 
   describe "GET /support" do
     let(:guidance) { "Journey reports at /admin/journey_reports show mail activity across accounts." }
+    let(:brand_guidance) { "In Admin, open Journeys and select a brand to see its tracking addresses." }
     let(:label_guidance) { "Select a tracking label on a report to see its event history." }
 
     def overview
@@ -538,9 +622,9 @@ RSpec.describe "Admin journey reports", type: :request do
     end
 
     context "as staff without the admin role" do
-      it "links to the report list and explains how to open a label's history" do
+      it "links to the report list and explains how to reach a tracking history from the sidebar" do
         sign_in_staff
-        expect(overview).to include(guidance, label_guidance)
+        expect(overview).to include(guidance, brand_guidance, label_guidance)
         assert_select "#overview a[href=?]", admin_journey_reports_path, text: admin_journey_reports_path
       end
     end
@@ -548,7 +632,7 @@ RSpec.describe "Admin journey reports", type: :request do
     context "as a non-staff member" do
       it "omits the report guidance" do
         sign_in_as(users(:regular_user))
-        expect(overview).not_to include(guidance, label_guidance)
+        expect(overview).not_to include(guidance, brand_guidance, label_guidance)
         expect(Nokogiri::HTML5(response.body).text.squish).not_to include(label_guidance)
         assert_select "#overview a[href=?]", admin_journey_reports_path, count: 0
       end
@@ -558,7 +642,7 @@ RSpec.describe "Admin journey reports", type: :request do
       it "omits the report guidance" do
         users(:admin_user).update!(staff: false)
         sign_in_as(users(:admin_user))
-        expect(overview).not_to include(guidance, label_guidance)
+        expect(overview).not_to include(guidance, brand_guidance, label_guidance)
         assert_select "#overview a[href=?]", admin_journey_reports_path, count: 0
       end
     end
