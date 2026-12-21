@@ -20,8 +20,8 @@ RSpec.describe "Admin journey reports", type: :request do
       week_of: Date.new(2035, 1, 1) + @report_number.weeks)
   end
 
-  def create_profile(report, label: "Newsletter", address: "#{report.slug}-#{label}@inbox.example")
-    report.profiles.create!(label:, address_digest: JourneyProfile.digest(address))
+  def create_profile(report, label: "Newsletter", address: "#{report.slug}-#{label}@inbox.example", created_at: Time.current)
+    report.profiles.create!(label:, address_digest: JourneyProfile.digest(address), created_at:)
   end
 
   def create_event(profile, occurred_at, kind: :email)
@@ -235,6 +235,279 @@ RSpec.describe "Admin journey reports", type: :request do
     end
   end
 
+  describe "GET /admin/journey_reports/:id" do
+    let(:report) { create_report("Private brand", account: accounts(:other_account)) }
+    let(:address) { "maple-lantern@inbox.example" }
+    let(:explanation) { "The full address is shown one time, when it is issued. Only its fingerprint is kept." }
+
+    around do |example|
+      Time.use_zone("Pacific/Honolulu") { example.run }
+    end
+
+    def expect_private_address(page, profile, address)
+      [response.body, page.text].each do |output|
+        expect(output).not_to include(profile.address_digest, address, address.split("@").first)
+      end
+    end
+
+    def expect_profile_access_denied
+      profile = create_profile(report, label: "Private signup", address:)
+
+      get admin_journey_report_path(report)
+
+      expect(response).to have_http_status(:found)
+      expect(response).to redirect_to(root_path)
+      expect(flash[:alert]).to eq("Not authorized.")
+      expect(response.body).not_to include(report.brand, profile.label, profile.address_digest.first(8))
+      page = Nokogiri::HTML5(response.body)
+      expect(page.css(".admin-table__row")).to be_empty
+      expect_private_address(page, profile, address)
+    end
+
+    context "as a guest" do
+      it "redirects without disclosing profile data" do
+        expect_profile_access_denied
+      end
+    end
+
+    context "as a non-staff member" do
+      it "redirects without disclosing profile data" do
+        sign_in_as(users(:regular_user))
+        expect_profile_access_denied
+      end
+    end
+
+    context "as an admin without staff status" do
+      it "redirects without disclosing profile data" do
+        users(:admin_user).update!(staff: false)
+        sign_in_as(users(:admin_user))
+        expect_profile_access_denied
+      end
+    end
+
+    context "as staff without the admin role" do
+      before { sign_in_staff }
+
+      def tracking_page(target = report)
+        get admin_journey_report_path(target)
+        expect(response).to have_http_status(:ok)
+        page = Nokogiri::HTML5(response.body)
+        expect(page.at_css("h1").text.squish).to eq(target.brand)
+        page
+      end
+
+      def cells(row)
+        row.css(".admin-table__cell").map { |cell| cell.text.squish }
+      end
+
+      def row_for(page, profile)
+        link = page.at_css(".admin-table__row a[href='#{admin_journey_profile_events_path(profile)}']")
+        expect(link).to be_present
+        link.ancestors(".admin-table__row").first
+      end
+
+      def expect_no_mail(row, observations:, days: nil)
+        values = cells(row)
+        expect(values.size).to eq(11)
+        expect(values[3]).to eq("0")
+        expect(values[4]).to start_with("No email yet")
+        expect(row.css(".admin-table__cell")[4]["class"].split).to include("col-span-2")
+        expect(row.text.scan("No email yet").size).to eq(1)
+        expect(values.drop(5)).to eq(observations)
+
+        icons = row.css(".tabler-alert-triangle-outline")
+        if days
+          warning = "Issued #{days} days ago, nothing received"
+          expect(icons.size).to eq(1)
+          expect(icons.first.parent.text.squish).to eq(warning)
+          expect(row.text.squish.scan(warning).size).to eq(1)
+        else
+          expect(icons).to be_empty
+          expect(row.text).not_to include("nothing received")
+        end
+      end
+
+      %i[default_account other_account].product(%i[collecting withdrawn]).each do |account, status|
+        it "opens a #{status} report in #{account}" do
+          target = create_report("Accessible brand", account: accounts(account), status:)
+          profile = create_profile(target)
+
+          page = tracking_page(target)
+
+          expect(page.css(".admin-table__row").size).to eq(1)
+          expect(cells(row_for(page, profile)).first).to eq(profile.label)
+        end
+      end
+
+      it "lists only this report's profiles by ID with UTC issue dates and links to their histories" do
+        target = create_report("Withdrawn brand", account: accounts(:other_account), status: :withdrawn)
+        first = create_profile(target, label: "Zulu signup", address:,
+          created_at: Time.new(2026, 12, 16, 0, 15, 0, "+02:00"))
+        second_address = "secondrecipient@inbox.example"
+        second = create_profile(target, label: "Alpha signup", address: second_address,
+          created_at: Time.new(2026, 12, 14, 23, 30, 0, "-07:00"))
+        other = create_report("Unrequested brand")
+        outside_address = "outsiderecipient@inbox.example"
+        outside = create_profile(other, label: "Unrequested signup", address: outside_address)
+        email = create_event(first, 1.day.ago)
+        email.update!(body: "Private message text")
+        create_event(second, 1.day.ago)
+        create_event(outside, 1.day.ago)
+
+        page = tracking_page(target)
+
+        expect(page.css(".admin-table__header-cell").map { |cell| cell.text.squish }).to eq(
+          ["Label", "Fingerprint", "Issued", "Emails received", "First email", "Newest email",
+           "Registration", "Browse", "Cart", "Click", "Website", "Gap"]
+        )
+        rows = page.css(".admin-table__row")
+        expect(rows.map { |row| cells(row).first(3) }).to eq([
+          [first.label, first.address_digest.first(8), "2026-12-15"],
+          [second.label, second.address_digest.first(8), "2026-12-15"]
+        ])
+        expect(page.text.squish.scan(explanation).size).to eq(1)
+        expect(response.body.scan(explanation).size).to eq(1)
+        expect(response.body).not_to include(other.brand, outside.label, outside.address_digest.first(8),
+          email.delivery_digest, email.subject, email.body)
+        expect_private_address(page, first, address)
+        expect_private_address(page, second, second_address)
+        expect_private_address(page, outside, outside_address)
+
+        [first, second].zip(rows).each do |profile, row|
+          links = row.at_css(".admin-table__cell").css("a")
+          expect(links.size).to eq(1)
+          expect(links.first.text.squish).to eq(profile.label)
+          expect(links.first["href"]).to eq(admin_journey_profile_events_path(profile))
+          expect(links.first["data-turbo-method"]).to be_nil
+          expect(row.css("form")).to be_empty
+
+          get links.first["href"]
+          expect(response).to have_http_status(:ok)
+          expect(Nokogiri::HTML5(response.body).at_css("h1").text.squish).to eq(profile.label)
+        end
+      end
+
+      it "shows the explanation and an empty state with no rows when there are no profiles" do
+        page = tracking_page
+
+        expect(page.css(".admin-table__row")).to be_empty
+        expect(page.at_css(".admin-table__empty").text).to include("No tracking addresses")
+        expect(page.text.squish.scan(explanation).size).to eq(1)
+      end
+
+      it "counts all stored events per profile and kind and uses only email times, even outside the edition" do
+        profile = create_profile(report, created_at: 10.days.ago)
+        create_event(profile, Time.iso8601("2026-12-19T01:25:08.456+05:30"))
+        create_event(profile, Time.new(2026, 12, 16, 23, 15, 2, "-07:00"))
+        selected = create_event(profile, Time.utc(2026, 12, 18, 12))
+        { registration: 1, browse: 2, cart: 3, click: 4, website: 5, gap: 6 }.each do |kind, count|
+          count.times do |index|
+            create_event(profile, index.even? ? 30.days.ago : 1.minute.ago, kind:)
+          end
+        end
+        sibling = create_profile(report, label: "Checkout")
+        2.times { create_event(sibling, 1.hour.ago) }
+        2.times { create_event(sibling, 1.hour.ago, kind: :registration) }
+        report.update!(status: :published, published_at: Time.current, edition: { "event_ids" => [selected.id] })
+
+        page = tracking_page
+
+        row = row_for(page, profile)
+        expect(cells(row)).to eq([
+          profile.label, profile.address_digest.first(8), "2026-12-10", "3",
+          "2026-12-17T06:15:02Z", "2026-12-18T19:55:08Z", "1", "2", "3", "4", "5", "6"
+        ])
+        expect(cells(row_for(page, sibling)).drop(3)).to eq([
+          "2", "2026-12-20T17:00:00Z", "2026-12-20T17:00:00Z", "2", "0", "0", "0", "0", "0"
+        ])
+        expect(row.text).not_to include("No email yet", "nothing received")
+        expect(row.css(".tabler-alert-triangle-outline")).to be_empty
+      end
+
+      it "shows a single email in both time columns with zero observations and no warning" do
+        profile = create_profile(report, created_at: 10.days.ago)
+        create_event(profile, Time.new(2026, 12, 19, 23, 30, 5, "-07:00"))
+
+        row = row_for(tracking_page, profile)
+
+        expect(cells(row)).to eq([
+          profile.label, profile.address_digest.first(8), "2026-12-10", "1",
+          "2026-12-20T06:30:05Z", "2026-12-20T06:30:05Z", "0", "0", "0", "0", "0", "0"
+        ])
+        expect(row.text).not_to include("No email yet", "nothing received")
+        expect(row.css(".tabler-alert-triangle-outline")).to be_empty
+      end
+
+      it "keeps observation counts separate from mail and warns only for the older silent profile" do
+        older = create_profile(report, created_at: 73.hours.ago)
+        create_event(older, 1.hour.ago, kind: :registration)
+        2.times { create_event(older, 1.hour.ago, kind: :browse) }
+        create_event(older, 1.hour.ago, kind: :gap)
+        younger = create_profile(report, label: "Checkout", created_at: 2.hours.ago)
+        create_event(younger, 1.hour.ago, kind: :cart)
+        create_event(create_profile(report, label: "With mail"), Time.current)
+
+        page = tracking_page
+
+        expect_no_mail(row_for(page, older), observations: %w[1 2 0 0 0 1], days: 3)
+        expect_no_mail(row_for(page, younger), observations: %w[0 0 1 0 0 0])
+      end
+
+      [
+        [0, nil],
+        [72.hours - 1.second, nil],
+        [72.hours, nil],
+        [72.hours + 1.second, 3],
+        [73.hours, 3],
+        [96.hours - 1.second, 3],
+        [96.hours, 4],
+        [10.days, 10]
+      ].each do |age, days|
+        it "applies the strict 72-hour warning threshold at #{age.to_i} seconds without mail" do
+          profile = create_profile(report, created_at: Time.current - age)
+
+          row = row_for(tracking_page, profile)
+
+          expect_no_mail(row, observations: %w[0 0 0 0 0 0], days:)
+        end
+      end
+
+      it "returns 404 without private data for an unknown report" do
+        profile = create_profile(report, label: "Private signup", address:)
+
+        get admin_journey_report_path(JourneyReport.maximum(:id) + 1)
+
+        expect(response).to have_http_status(:not_found)
+        expect(response.body).not_to include(report.brand, profile.label, profile.address_digest.first(8))
+        expect_private_address(Nokogiri::HTML5(response.body), profile, address)
+      end
+
+      it "repeats private reads without caching, changing records or exposing write controls" do
+        profile = create_profile(report)
+        create_event(profile, 1.hour.ago)
+        reservation = JourneyAddressReservation.create!(address_digest: JourneyProfile.digest("retired@inbox.example"))
+
+        expect do
+          2.times do
+            page = tracking_page
+            expect(response.headers["Cache-Control"]).to eq("private, no-store")
+            expect(page.css('head meta[name="turbo-cache-control"][content="no-cache"]').size).to eq(1)
+            expect(page.css("form[action*='/journey'], a[href*='/journey'][data-turbo-method]")).to be_empty
+            content = page.at_css("main.admin-content")
+            expect(content.css("form, button, input, [data-turbo-method], [data-method]:not([data-method='get'])")).to be_empty
+            expect(response.body).not_to include(reservation.address_digest.first(8))
+          end
+        end.not_to change {
+          [
+            JourneyReport.count, JourneyProfile.count, JourneyEvent.count, JourneyAddressReservation.count,
+            report.reload.attributes, profile.reload.attributes, profile.events.order(:id).map(&:attributes),
+            reservation.reload.attributes
+          ]
+        }
+      end
+    end
+  end
+
   describe "write requests to /admin/journey_reports" do
     it "does not route mutations" do
       %i[post put patch delete].each do |method|
@@ -242,10 +515,19 @@ RSpec.describe "Admin journey reports", type: :request do
           .to raise_error(ActionController::RoutingError)
       end
     end
+
+    it "does not route mutations to an individual report" do
+      path = admin_journey_report_path(1)
+      expect(path).to eq("/admin/journey_reports/1")
+      %i[post put patch delete].each do |method|
+        expect { Rails.application.routes.recognize_path(path, method:) }.to raise_error(ActionController::RoutingError)
+      end
+    end
   end
 
   describe "GET /support" do
     let(:guidance) { "Journey reports at /admin/journey_reports show mail activity across accounts." }
+    let(:label_guidance) { "Select a tracking label on a report to see its event history." }
 
     def overview
       get support_path
@@ -256,9 +538,9 @@ RSpec.describe "Admin journey reports", type: :request do
     end
 
     context "as staff without the admin role" do
-      it "explains and links to the report list" do
+      it "links to the report list and explains how to open a label's history" do
         sign_in_staff
-        expect(overview).to include(guidance)
+        expect(overview).to include(guidance, label_guidance)
         assert_select "#overview a[href=?]", admin_journey_reports_path, text: admin_journey_reports_path
       end
     end
@@ -266,7 +548,8 @@ RSpec.describe "Admin journey reports", type: :request do
     context "as a non-staff member" do
       it "omits the report guidance" do
         sign_in_as(users(:regular_user))
-        expect(overview).not_to include(guidance)
+        expect(overview).not_to include(guidance, label_guidance)
+        expect(Nokogiri::HTML5(response.body).text.squish).not_to include(label_guidance)
         assert_select "#overview a[href=?]", admin_journey_reports_path, count: 0
       end
     end
@@ -275,7 +558,7 @@ RSpec.describe "Admin journey reports", type: :request do
       it "omits the report guidance" do
         users(:admin_user).update!(staff: false)
         sign_in_as(users(:admin_user))
-        expect(overview).not_to include(guidance)
+        expect(overview).not_to include(guidance, label_guidance)
         assert_select "#overview a[href=?]", admin_journey_reports_path, count: 0
       end
     end

@@ -4,13 +4,15 @@ domain: admin
 status: active
 last_updated: 2026-12-21
 sources:
+  - app/controllers/admin/journey_reports_controller.rb
+  - app/views/admin/journey_reports/show.html.erb
   - app/controllers/admin/journey_events_controller.rb
   - app/views/admin/journey_events/index.html.erb
   - app/views/admin/journey_events/show.html.erb
   - app/services/journeys/capture.rb
   - config/routes.rb
   - docs/email-insights/publication.md
-source_hash: b51e3650f23a17c2
+source_hash: 326eefaa5d4e7c27
 ---
 
 # Staff view of a received journey email
@@ -26,6 +28,8 @@ Staff need to read what a brand sent without opening a mail client. The HTML is 
 ## Where it lives
 
 - `config/routes.rb` — `resources :journey_profiles, only: []` with a nested `resources :events, only: [:index, :show], controller: "journey_events"` in the admin namespace.
+- `Admin::JourneyReportsController#show` finds the report with `find_by` (static 404 page on a miss) and sets `Cache-Control: private, no-store`. It reads all profile events with three grouped queries: `group(:journey_profile_id, :kind).count`, then `minimum` and `maximum` of `occurred_at` over `events.email`. It takes one `Time.current` for the whole request. The view takes counts with `fetch(key, 0)`, so a profile with no events still shows zeros.
+- `app/views/admin/journey_reports/show.html.erb` — the only place that displays the eight-character fingerprint (`address_digest.first(8)`). Link the label to the history using the profile ID and keep the fingerprint out of the URL, history and email detail. A profile with zero emails shows "No email yet" once, across the two time columns. The warning appears only when its age is strictly greater than 72 hours. It reads "Issued N days ago, nothing received", where N is whole 24-hour days rounded down (73 hours gives 3 days).
 - `app/controllers/admin/journey_events_controller.rb` — inherits `Admin::BaseController` (true-user staff check) and sets `Cache-Control: private, no-store`. The index pages through all `@profile.events` independently of the published edition. Only `show` scopes the lookup through `@profile.events.email`.
 - `app/views/admin/journey_events/index.html.erb` — keep full escaped subjects and admin pagination in one Turbo Frame. The paginator uses `data-turbo-action="advance"` so Back restores the page number. Link only email subjects and set `data-turbo-frame="_top"` to open the detail outside the frame.
 - `app/views/admin/journey_events/show.html.erb` — admin breadcrumb, header and detail helpers; Turbo `no-cache` through the layout's `:head` slot.
@@ -45,6 +49,8 @@ Staff need to read what a brand sent without opening a mail client. The HTML is 
 
 - `find` or `find!` with the usual `RecordNotFound` handling is not enough here. In the test environment (`consider_all_requests_local = true`, `show_exceptions = :rescuable`) the 404 rendered Rails diagnostic HTML, and the response body still contained the other event's subject and body. The suite failed for that reason until the lookup used `find_by` and the static 404 page. The cause was not investigated further, and production behavior was not tested. Treat the diagnostic page as a leak path for any environment that serves local diagnostics.
 - The request specs check the `data-turbo-action="advance"` attribute on the page links and the `_top` target on email links, and they follow the generated links. No spec drives a browser, so Back to the paged history is not observed. A system example for the full path (report, label, email) belongs with the sidebar navigation change.
+- The eight-character fingerprint is 32 bits of a SHA-256 over a space of about 4 million ordered address pairs. Someone who knows the inbound domain can search for the address offline. The page accepts this because it is staff-only, so do not show a fingerprint anywhere else and do not lengthen the display without a decision.
+- Test the 72-hour warning with a frozen clock at exactly 72 hours (no warning) and just over it (warning). Compare ages from one request time, not from a second `Time.current` per row.
 - `Journeys::Redactor` appends a space to every rendered text node, and Nokogiri keeps it. Compare formatted element text with `strip` and do not compare exact edge whitespace.
 - Blank means nil, empty and whitespace only. `clean_html.present?` handles all three. Inbound mail with no HTML normally still has an escaped paragraph, so build a null-HTML example directly with a unique `delivery_digest`.
 - Text drawn inside images is not read by the redactor, and the sandbox does not hide it. This page does not remove the need for the reviewer check described in the publication guide.

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Admin::JourneyReportsController < Admin::BaseController
+  before_action :private_cache, only: :show
+
   def index
     now = Time.current
     @reports_count = JourneyReport.count
@@ -9,7 +11,24 @@ class Admin::JourneyReportsController < Admin::BaseController
     @reports = reports_by_activity.page(params[:page]).per(20)
   end
 
+  def show
+    @report = JourneyReport.find_by(id: params[:id])
+    return render(file: Rails.public_path.join("404.html"), layout: false, status: :not_found) unless @report
+
+    @profiles = @report.profiles.order(:id)
+    events = JourneyEvent.where(journey_profile_id: @profiles.map(&:id))
+    @kind_counts = events.group(:journey_profile_id, :kind).count
+    emails = events.email.group(:journey_profile_id)
+    @first_email_at = emails.minimum(:occurred_at)
+    @newest_email_at = emails.maximum(:occurred_at)
+    @now = Time.current
+  end
+
   private
+
+  def private_cache
+    response.headers["Cache-Control"] = "private, no-store"
+  end
 
   def reports_by_activity
     # Count profiles separately so multiple emails never multiply a report's addresses.

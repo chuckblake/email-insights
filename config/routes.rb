@@ -56,7 +56,7 @@ Rails.application.routes.draw do
   namespace :admin do
     root to: "dashboard#index"
     resources :beta_signups, only: :index
-    resources :journey_reports, only: :index
+    resources :journey_reports, only: [:index, :show]
     resources :journey_profiles, only: [] do
       resources :events, only: [:index, :show], controller: "journey_events"
     end
