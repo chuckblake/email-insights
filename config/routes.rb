@@ -56,6 +56,7 @@ Rails.application.routes.draw do
   namespace :admin do
     root to: "dashboard#index"
     resources :beta_signups, only: :index
+    resources :journey_reports, only: :index
     resources :users do
       collection { get :search }
       post :impersonate, to: "impersonations#create", on: :member
